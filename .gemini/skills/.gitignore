@@ -1,0 +1,35 @@
+# pnpm
+/pnpm-phaser-actions-and-utilities
+/pnpm-phaser-animations
+/pnpm-phaser-audio-and-sound
+/pnpm-phaser-cameras
+/pnpm-phaser-curves-and-paths
+/pnpm-phaser-custom-rendering
+/pnpm-phaser-data-manager
+/pnpm-phaser-events-system
+/pnpm-phaser-filters-and-postfx
+/pnpm-phaser-game-object-components
+/pnpm-phaser-game-setup-and-config
+/pnpm-phaser-geometry-and-math
+/pnpm-phaser-graphics-and-shapes
+/pnpm-phaser-groups-and-containers
+/pnpm-phaser-input-keyboard-mouse-touch
+/pnpm-phaser-lighting
+/pnpm-phaser-loading-assets
+/pnpm-phaser-masks-and-stencils
+/pnpm-phaser-particles
+/pnpm-phaser-phaser4-core
+/pnpm-phaser-physics-arcade
+/pnpm-phaser-physics-matter
+/pnpm-phaser-render-textures
+/pnpm-phaser-scale-and-responsive
+/pnpm-phaser-scenes
+/pnpm-phaser-sprites-and-images
+/pnpm-phaser-text-and-bitmaptext
+/pnpm-phaser-tilemaps
+/pnpm-phaser-time-and-timers
+/pnpm-phaser-tweens
+/pnpm-phaser-v3-to-v4-migration
+/pnpm-phaser-v4-new-features
+/pnpm-phaser-world3d
+# pnpm end

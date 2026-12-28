@@ -2,14 +2,16 @@ import Phaser from 'phaser';
 import { GameBridge } from './bridge.ts';
 import { VIEW_HEIGHT, VIEW_WIDTH } from './config.ts';
 import { DelhiScene } from './DelhiScene.ts';
+import type { SaveGame } from './save.ts';
 
-export function createGame(parentId: string, bridge: GameBridge): Phaser.Game {
+export function createGame(parentId: string, bridge: GameBridge, save: SaveGame | null): Phaser.Game {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: parentId,
     backgroundColor: '#0e0c0a',
     pixelArt: true,
     banner: false,
+    audio: { noAudio: true }, // howler plays all sound
     physics: {
       default: 'arcade',
       arcade: {
@@ -25,7 +27,7 @@ export function createGame(parentId: string, bridge: GameBridge): Phaser.Game {
       height: VIEW_HEIGHT,
       zoom: Phaser.Scale.MAX_ZOOM,
     },
-    scene: [new DelhiScene(bridge)],
+    scene: [new DelhiScene(bridge, save)],
   });
 
   const handleResize = (): void => {

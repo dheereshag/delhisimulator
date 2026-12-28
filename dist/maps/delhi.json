@@ -1,0 +1,900 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.12.2",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "compressionlevel": -1,
+ "infinite": false,
+ "width": 32,
+ "height": 23,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "nextlayerid": 4,
+ "nextobjectid": 45,
+ "layers": [
+  {
+   "id": 1,
+   "name": "ground",
+   "type": "tilelayer",
+   "width": 32,
+   "height": 23,
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "data": [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,3,4,4,5,4,4,5,4,4,5,4,4,5,3,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,3,1,2,1,1,1,1,2,1,1,1,1,2,3,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,3,1,1,2,1,1,1,1,2,1,1,1,1,3,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,3,1,1,1,2,1,1,1,1,2,1,1,1,3,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,3,1,1,1,1,2,1,1,1,1,2,1,1,3,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,3,2,1,1,1,1,2,1,1,1,1,2,1,3,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,3,1,2,1,1,1,1,2,1,1,1,1,2,3,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,3,1,1,2,1,1,1,1,2,1,1,1,1,3,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,3,6,6,6,6,6,7,7,6,6,6,6,6,3,4,5,4,5,4,5,4,10,10,10,10,10,10,10,10,10,10,10,3,7,7,7,8,7,7,7,8,7,7,7,8,7,7,7,8,7,7,7,8,10,10,10,10,10,10,10,10,10,10,10,3,7,7,8,7,7,7,8,7,7,7,8,7,7,7,8,7,7,7,8,7,10,10,10,10,10,10,10,10,10,10,10,3,7,8,7,7,7,8,7,7,7,8,7,7,7,8,7,7,7,8,7,7,10,10,10,10,10,10,10,10,10,10,10,3,9,9,9,9,9,9,9,9,9,9,11,11,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,12,12,12,13,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15]
+  },
+  {
+   "id": 2,
+   "name": "walls",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "objects": [
+    {
+     "id": 1,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 0,
+     "y": 0,
+     "width": 256,
+     "height": 48
+    },
+    {
+     "id": 2,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 256,
+     "y": 0,
+     "width": 256,
+     "height": 160
+    },
+    {
+     "id": 3,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 0,
+     "y": 48,
+     "width": 32,
+     "height": 192
+    },
+    {
+     "id": 4,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 224,
+     "y": 48,
+     "width": 32,
+     "height": 112
+    },
+    {
+     "id": 5,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 32,
+     "y": 160,
+     "width": 80,
+     "height": 16
+    },
+    {
+     "id": 6,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 144,
+     "y": 160,
+     "width": 208,
+     "height": 16
+    },
+    {
+     "id": 7,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 352,
+     "y": 160,
+     "width": 160,
+     "height": 80
+    },
+    {
+     "id": 8,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 32,
+     "y": 224,
+     "width": 160,
+     "height": 16
+    },
+    {
+     "id": 9,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 224,
+     "y": 224,
+     "width": 128,
+     "height": 16
+    },
+    {
+     "id": 10,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 0,
+     "y": 320,
+     "width": 512,
+     "height": 48
+    },
+    {
+     "id": 11,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 0,
+     "y": 240,
+     "width": 10,
+     "height": 80
+    },
+    {
+     "id": 12,
+     "name": "wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 502,
+     "y": 240,
+     "width": 10,
+     "height": 80
+    },
+    {
+     "id": 13,
+     "name": "bed",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 34,
+     "y": 50,
+     "width": 28,
+     "height": 26
+    },
+    {
+     "id": 14,
+     "name": "phone",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 67,
+     "y": 50,
+     "width": 14,
+     "height": 12
+    },
+    {
+     "id": 15,
+     "name": "almirah",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 208,
+     "y": 46,
+     "width": 14,
+     "height": 30
+    },
+    {
+     "id": 16,
+     "name": "stove",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 33,
+     "y": 112,
+     "width": 30,
+     "height": 16
+    },
+    {
+     "id": 17,
+     "name": "bucket",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 194,
+     "y": 132,
+     "width": 12,
+     "height": 11
+    },
+    {
+     "id": 18,
+     "name": "water_drum",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 34,
+     "y": 178,
+     "width": 12,
+     "height": 13
+    },
+    {
+     "id": 19,
+     "name": "shoe_rack",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 65,
+     "y": 178,
+     "width": 30,
+     "height": 12
+    },
+    {
+     "id": 20,
+     "name": "scooter",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 88,
+     "y": 250,
+     "width": 28,
+     "height": 14
+    },
+    {
+     "id": 21,
+     "name": "stray_dog",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 258,
+     "y": 248,
+     "width": 18,
+     "height": 11
+    },
+    {
+     "id": 22,
+     "name": "chai_tapri",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 380.8,
+     "y": 236.8,
+     "width": 64,
+     "height": 18
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 3,
+   "name": "interactables",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "objects": [
+    {
+     "id": 23,
+     "name": "bed",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 46.4,
+     "y": 66.4,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Take a nap (+25 min)"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 30
+      }
+     ]
+    },
+    {
+     "id": 24,
+     "name": "phone",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 74.4,
+     "y": 55.2,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check phone"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 28
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "name": "window",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 152,
+     "y": 47.2,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Look outside"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 30
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "name": "calendar",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 104,
+     "y": 47.2,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check calendar"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 26
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "name": "almirah",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 212.8,
+     "y": 65.6,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check wardrobe"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 30
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "name": "stove",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 47.2,
+     "y": 118.4,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check stove & cylinder"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 30
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "name": "tiffin",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 58.4,
+     "y": 120,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Open lunchbox"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 26
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "name": "bucket",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 201.6,
+     "y": 136,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check bucket"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 28
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "name": "light_switch",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 103.2,
+     "y": 156.8,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Toggle tube light"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 26
+      }
+     ]
+    },
+    {
+     "id": 32,
+     "name": "fan_switch",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 152.8,
+     "y": 156.8,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Toggle fan"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 26
+      }
+     ]
+    },
+    {
+     "id": 33,
+     "name": "room_door",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 128,
+     "y": 168,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Open / close door"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 30
+      }
+     ]
+    },
+    {
+     "id": 34,
+     "name": "stairs",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 37.6,
+     "y": 201.6,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check stairs"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 26
+      }
+     ]
+    },
+    {
+     "id": 35,
+     "name": "water_drum",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 40.8,
+     "y": 183.2,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check water drum"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 26
+      }
+     ]
+    },
+    {
+     "id": 36,
+     "name": "shoe_rack",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 80,
+     "y": 181.6,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check shoe rack"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 28
+      }
+     ]
+    },
+    {
+     "id": 37,
+     "name": "neighbor_door",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 288,
+     "y": 172.8,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check Room 102"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 28
+      }
+     ]
+    },
+    {
+     "id": 38,
+     "name": "meter_box",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 329.6,
+     "y": 175.2,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check meter box"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 26
+      }
+     ]
+    },
+    {
+     "id": 39,
+     "name": "main_gate",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 208,
+     "y": 232.8,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Open / close main gate"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 32
+      }
+     ]
+    },
+    {
+     "id": 40,
+     "name": "scooter",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 99.2,
+     "y": 256.8,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check scooter"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 30
+      }
+     ]
+    },
+    {
+     "id": 41,
+     "name": "stray_dog",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 265.6,
+     "y": 253.6,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check on the dog"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 28
+      }
+     ]
+    },
+    {
+     "id": 42,
+     "name": "chai_tapri",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 412.8,
+     "y": 254.4,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Check tea stall"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 34
+      }
+     ]
+    },
+    {
+     "id": 43,
+     "name": "gully_west",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 19.2,
+     "y": 280,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Look down the lane"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 26
+      }
+     ]
+    },
+    {
+     "id": 44,
+     "name": "gully_east",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 492.8,
+     "y": 280,
+     "width": 0,
+     "height": 0,
+     "point": true,
+     "properties": [
+      {
+       "name": "prompt",
+       "type": "string",
+       "value": "[E] Look up ahead"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 26
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "name": "tiles",
+   "image": "tiles.png",
+   "imagewidth": 80,
+   "imageheight": 48,
+   "tilewidth": 16,
+   "tileheight": 16,
+   "columns": 5,
+   "tilecount": 15,
+   "margin": 0,
+   "spacing": 0,
+   "tiles": [
+    {
+     "id": 0,
+     "type": "terrazzo-0"
+    },
+    {
+     "id": 1,
+     "type": "terrazzo-1"
+    },
+    {
+     "id": 2,
+     "type": "wall-cap"
+    },
+    {
+     "id": 3,
+     "type": "wall-plaster-0"
+    },
+    {
+     "id": 4,
+     "type": "wall-plaster-1"
+    },
+    {
+     "id": 5,
+     "type": "wall-divider"
+    },
+    {
+     "id": 6,
+     "type": "corridor-0"
+    },
+    {
+     "id": 7,
+     "type": "corridor-1"
+    },
+    {
+     "id": 8,
+     "type": "facade"
+    },
+    {
+     "id": 9,
+     "type": "roof"
+    },
+    {
+     "id": 10,
+     "type": "curb"
+    },
+    {
+     "id": 11,
+     "type": "gully-0"
+    },
+    {
+     "id": 12,
+     "type": "gully-1"
+    },
+    {
+     "id": 13,
+     "type": "opposite-top"
+    },
+    {
+     "id": 14,
+     "type": "opposite-lower"
+    }
+   ]
+  }
+ ]
+}

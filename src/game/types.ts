@@ -4,12 +4,6 @@ export type ZoneId = 'room' | 'corridor' | 'gully';
 
 export type FacingDir = 'down' | 'up' | 'left' | 'right';
 
-export interface LogEntry {
-  id: number;
-  timeText: string;
-  text: string;
-}
-
 export interface RoomDevices {
   fanOn: boolean;
   lightOn: boolean;
@@ -18,9 +12,7 @@ export interface RoomDevices {
 }
 
 export interface SimState {
-  characterName: string;
   areaLabel: string;
-  roomLabel: string;
   rentNote: string;
   phase: GamePhase;
   zone: ZoneId;
@@ -33,14 +25,12 @@ export interface SimState {
   mood: number;
   aqi: number;
   temperatureC: number;
-  snoozeCount: number;
   alarmRinging: boolean;
   devices: RoomDevices;
   muted: boolean;
   audioUnlocked: boolean;
-  nearbyPrompt: string | null;
-  log: LogEntry[];
-  nextLogId: number;
+  prompt: string | null;
+  subtitle: string | null;
 }
 
 export interface AqiMeta {
@@ -51,7 +41,6 @@ export interface AqiMeta {
 export interface SimSnapshot {
   state: SimState;
   clockText: string;
-  dayPhaseText: string;
   zoneLabel: string;
   aqiMeta: AqiMeta;
   outdoorExposure: boolean;
@@ -60,6 +49,6 @@ export interface SimSnapshot {
 export interface GameCommands {
   stopAlarm: () => void;
   snoozeAlarm: () => void;
-  interact: () => void;
   toggleMute: () => void;
+  newGame: () => void;
 }

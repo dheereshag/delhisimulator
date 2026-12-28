@@ -1,30 +1,29 @@
 import Phaser from 'phaser';
 import { AudioEngine } from './audio.ts';
 import { GameBridge } from './bridge.ts';
-import { MAP_COLS, MAP_ROWS, SCRIPT, SIM_RATES, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
+import { SIM_RATES, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
 import {
   CORRIDOR_BOUNDS,
   DOOR_MAIN_GATE_RECT,
   DOOR_ROOM_RECT,
   GULLY_BOUNDS,
-  INTERACTABLES,
   PLAYER_BED_POS,
   PLAYER_WAKE_POS,
   POWER_WIRES,
   ROOM_BOUNDS,
-  SOLID_WALLS,
   resolveZone,
-  type InteractableDef,
+  type Interactable,
 } from './map.ts';
+import { deleteSave, restoreState, saveGame, type SaveGame } from './save.ts';
 import {
   advanceMinutes,
-  appendLog,
   applyNap,
   applySnooze,
   buildSnapshot,
   createInitialState,
   syncEnvironment,
 } from './simulation.ts';
+import { line } from './story.ts';
 import { registerGameTextures } from './textures.ts';
 import type { FacingDir, SimState } from './types.ts';
 
@@ -44,12 +43,12 @@ interface KeyMap {
 const WALK_SPEED = 78;
 const DEPTH_OVERLAY = 500;
 const DEPTH_CEILING = 510;
-const DEPTH_UI = 560;
 
 export class DelhiScene extends Phaser.Scene {
   private readonly bridge: GameBridge;
+  private readonly save: SaveGame | null;
   private readonly audio = new AudioEngine();
-  private state: SimState = createInitialState(SCRIPT.alarmStart);
+  private state: SimState = createInitialState();
 
   private keys!: KeyMap;
   private player!: Phaser.Physics.Arcade.Sprite;
@@ -73,30 +72,34 @@ export class DelhiScene extends Phaser.Scene {
   private morningOverlay!: Phaser.GameObjects.Rectangle;
   private gullyHaze!: Phaser.GameObjects.Rectangle;
 
-  private promptContainer!: Phaser.GameObjects.Container;
-  private promptText!: Phaser.GameObjects.Text;
-  private bubbleContainer!: Phaser.GameObjects.Container;
-  private bubbleText!: Phaser.GameObjects.Text;
-  private bubbleTimer: Phaser.Time.TimerEvent | null = null;
+  private subtitleTimer: Phaser.Time.TimerEvent | null = null;
   private snoozeRingTimer: Phaser.Time.TimerEvent | null = null;
   private shakeTimer: Phaser.Time.TimerEvent | null = null;
   private honkTimer: Phaser.Time.TimerEvent | null = null;
 
+  private map!: Phaser.Tilemaps.Tilemap;
+  private interactables: Interactable[] = [];
   private facing: FacingDir = 'down';
-  private activeInteractable: InteractableDef | null = null;
+  private activeInteractable: Interactable | null = null;
   private fanAngularSpeed = 0;
   private footstepAccum = 0;
   private flickerAccum = 0;
   private phoneAnimAccum = 0;
   private phoneBasePos = { x: 0, y: 0 };
 
-  constructor(bridge: GameBridge) {
+  constructor(bridge: GameBridge, save: SaveGame | null) {
     super('DelhiScene');
     this.bridge = bridge;
+    this.save = save;
+  }
+
+  preload(): void {
+    this.load.tilemapTiledJSON('delhi', 'maps/delhi.json');
+    this.load.image('tiles', 'maps/tiles.png');
   }
 
   create(): void {
-    this.state = createInitialState(SCRIPT.alarmStart);
+    this.state = this.save ? restoreState(this.save) : createInitialState();
     this.facing = 'down';
     this.fanAngularSpeed = 0;
     this.footstepAccum = 0;
@@ -108,21 +111,25 @@ export class DelhiScene extends Phaser.Scene {
 
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
-    this.buildMapTiles();
+    this.buildMap();
     this.buildStaticColliders();
     this.buildPropsAndDecor();
     this.buildPlayer();
     this.buildLightingAndAtmosphere();
-    this.buildWorldOverlays();
     this.setupCamera();
     this.setupInput();
     this.setupTimers();
     this.bindCommands();
 
-    // Start opening alarm scene
+    this.applyDevices();
+    this.audio.setMuted(this.state.muted);
     this.updateZoneOverlays(true);
-    this.showBubble(SCRIPT.alarmStart, PLAYER_BED_POS.x + 28, PLAYER_BED_POS.y - 26, 0);
-    this.audio.setAlarmRinging(true);
+    if (this.save) {
+      this.leaveBed(this.save);
+    } else {
+      this.showSubtitle(line('alarm_start'), 0);
+      this.audio.setAlarmRinging(true);
+    }
     this.publish();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
@@ -189,51 +196,22 @@ export class DelhiScene extends Phaser.Scene {
     }
   }
 
-  private buildMapTiles(): void {
-    for (let row = 0; row < MAP_ROWS; row++) {
-      for (let col = 0; col < MAP_COLS; col++) {
-        const x = col * TILE_SIZE + TILE_SIZE / 2;
-        const y = row * TILE_SIZE + TILE_SIZE / 2;
-        let key = 'tile-roof';
+  private buildMap(): void {
+    this.map = this.make.tilemap({ key: 'delhi' });
+    this.map.createLayer('ground', this.map.addTilesetImage('tiles')!)!.setDepth(0);
 
-        if (row <= 1 && col <= 15) {
-          key = 'tile-wall-cap';
-        } else if (row === 2 && col >= 2 && col <= 13) {
-          key = (col + row) % 3 === 0 ? 'tile-wall-plaster-1' : 'tile-wall-plaster-0';
-        } else if (row === 2 && (col === 1 || col === 14)) {
-          key = 'tile-wall-cap';
-        } else if (row >= 3 && row <= 9 && col >= 2 && col <= 13) {
-          key = (col * 7 + row * 3) % 5 === 0 ? 'tile-terrazzo-1' : 'tile-terrazzo-0';
-        } else if (row >= 3 && row <= 10 && (col === 1 || col === 14)) {
-          key = 'tile-wall-cap';
-        } else if (row === 10 && col >= 2 && col <= 13) {
-          key = col === 7 || col === 8 ? 'tile-corridor-0' : 'tile-wall-divider';
-        } else if (row === 10 && col >= 15 && col <= 21) {
-          key = col % 2 === 0 ? 'tile-wall-plaster-1' : 'tile-wall-plaster-0';
-        } else if (row >= 11 && row <= 13 && col >= 2 && col <= 21) {
-          key = (col * 5 + row) % 4 === 0 ? 'tile-corridor-1' : 'tile-corridor-0';
-        } else if (row >= 11 && row <= 14 && col === 1) {
-          key = 'tile-wall-cap';
-        } else if (row === 14 && col >= 2 && col <= 21) {
-          key = col === 12 || col === 13 ? 'tile-curb' : 'tile-facade';
-        } else if (row === 14 && col >= 22) {
-          key = 'tile-facade';
-        } else if (row === 15) {
-          key = 'tile-curb';
-        } else if (row >= 16 && row <= 19) {
-          key = (col * 3 + row * 5) % 4 === 0 ? 'tile-gully-1' : 'tile-gully-0';
-        } else if (row === 20) {
-          key = 'tile-opposite-top';
-        } else if (row >= 21) {
-          key = 'tile-opposite-lower';
-        } else {
-          key = 'tile-roof';
-        }
-
-        const tile = this.add.image(x, y, key).setDepth(0);
-        tile.setVertexRoundMode('fullAuto');
-      }
-    }
+    this.interactables = this.map.getObjectLayer('interactables')!.objects.map((object) => {
+      const props = Object.fromEntries(
+        (object.properties as Array<{ name: string; value: unknown }>).map(({ name, value }) => [name, value])
+      );
+      return {
+        id: object.name,
+        prompt: props.prompt as string,
+        x: object.x!,
+        y: object.y!,
+        radius: props.radius as number,
+      };
+    });
   }
 
   private buildStaticColliders(): void {
@@ -247,14 +225,8 @@ export class DelhiScene extends Phaser.Scene {
       return body;
     };
 
-    for (const r of SOLID_WALLS) {
-      addRectCollider(r.x, r.y, r.w, r.h);
-    }
-
-    for (const item of INTERACTABLES) {
-      if (item.collider) {
-        addRectCollider(item.collider.x, item.collider.y, item.collider.w, item.collider.h);
-      }
+    for (const wall of this.map.getObjectLayer('walls')!.objects) {
+      addRectCollider(wall.x!, wall.y!, wall.width!, wall.height!);
     }
 
     this.roomDoorBody = addRectCollider(
@@ -432,46 +404,6 @@ export class DelhiScene extends Phaser.Scene {
     }).setDepth(DEPTH_CEILING + 3);
   }
 
-  private buildWorldOverlays(): void {
-    // In-world [E] interaction prompt badge
-    const promptBg = this.add
-      .rectangle(0, 0, 120, 14, 0x171411, 0.92)
-      .setStrokeStyle(1, 0xdf8e32, 0.95);
-    this.promptText = this.add
-      .text(0, 0, '', {
-        fontFamily: 'monospace',
-        fontSize: '7px',
-        color: '#ffe0a3',
-        resolution: 3,
-      })
-      .setOrigin(0.5);
-    this.promptContainer = this.add
-      .container(0, 0, [promptBg, this.promptText])
-      .setDepth(DEPTH_UI)
-      .setVisible(false);
-    this.promptContainer.setData('bg', promptBg);
-
-    // Character thought / Hinglish bubble
-    const bubbleBg = this.add
-      .rectangle(0, 0, 130, 22, 0xf2ead6, 0.96)
-      .setStrokeStyle(1, 0x3b2f24, 1);
-    this.bubbleText = this.add
-      .text(0, 0, '', {
-        fontFamily: 'sans-serif',
-        fontSize: '7px',
-        color: '#1b1612',
-        align: 'center',
-        wordWrap: { width: 126 },
-        resolution: 3,
-      })
-      .setOrigin(0.5);
-    this.bubbleContainer = this.add
-      .container(0, 0, [bubbleBg, this.bubbleText])
-      .setDepth(DEPTH_UI + 5)
-      .setVisible(false);
-    this.bubbleContainer.setData('bg', bubbleBg);
-  }
-
   private setupCamera(): void {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
@@ -512,6 +444,7 @@ export class DelhiScene extends Phaser.Scene {
         if (this.state.phase !== 'exploring') return;
         this.state = advanceMinutes(this.state, 1);
         this.publish();
+        void saveGame(this.state, this.player);
       },
     });
 
@@ -548,22 +481,21 @@ export class DelhiScene extends Phaser.Scene {
         this.unlockAudio();
         this.handleSnoozeAlarm();
       },
-      interact: () => {
-        this.unlockAudio();
-        this.handleInteract();
-      },
       toggleMute: () => {
         this.unlockAudio();
-        const nextMuted = !this.audio.isMuted();
-        this.audio.setMuted(nextMuted);
-        this.state = { ...this.state, muted: nextMuted };
+        this.state = { ...this.state, muted: !this.state.muted };
+        this.audio.setMuted(this.state.muted);
         this.publish();
+      },
+      newGame: () => {
+        this.scene.pause(); // stops autosave from writing the save back
+        void deleteSave().then(() => window.location.reload());
       },
     });
   }
 
   private unlockAudio(): void {
-    const unlocked = this.audio.unlock();
+    const unlocked = this.audio.isUnlocked();
     if (unlocked !== this.state.audioUnlocked) {
       this.state = { ...this.state, audioUnlocked: unlocked };
       this.publish();
@@ -581,11 +513,23 @@ export class DelhiScene extends Phaser.Scene {
     this.audio.setAlarmRinging(false);
     this.audio.playWakeChime();
 
+    this.leaveBed(PLAYER_WAKE_POS);
+
+    this.state = {
+      ...this.state,
+      phase: 'exploring',
+      alarmRinging: false,
+    };
+    this.showSubtitle(line('alarm_wake'), 3200);
+    this.publish();
+  }
+
+  private leaveBed(position: { x: number; y: number }): void {
     this.sleepSprite.setVisible(false);
     this.phoneSprite.setTexture('prop-phone-off');
     this.phoneSprite.setPosition(this.phoneBasePos.x, this.phoneBasePos.y);
 
-    this.player.setPosition(PLAYER_WAKE_POS.x, PLAYER_WAKE_POS.y);
+    this.player.setPosition(position.x, position.y);
     this.player.setVisible(true);
     this.player.setFrame(0);
 
@@ -597,29 +541,17 @@ export class DelhiScene extends Phaser.Scene {
     });
 
     this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
-
-    this.state = appendLog(
-      {
-        ...this.state,
-        phase: 'exploring',
-        alarmRinging: false,
-      },
-      SCRIPT.alarmWake
-    );
-    this.showBubble(SCRIPT.alarmWake, this.player.x, this.player.y - 22, 3200);
-    this.publish();
   }
 
   private handleSnoozeAlarm(): void {
     if (this.state.phase !== 'alarm') return;
 
-    const line = SCRIPT.snoozeLines[this.state.snoozeCount % SCRIPT.snoozeLines.length];
-    this.state = applySnooze(this.state, line);
+    this.state = applySnooze(this.state);
     this.audio.setAlarmRinging(false);
     this.audio.playSnooze();
     this.phoneSprite.setTexture('prop-phone-off');
     this.phoneSprite.setPosition(this.phoneBasePos.x, this.phoneBasePos.y);
-    this.showBubble(line, PLAYER_BED_POS.x + 28, PLAYER_BED_POS.y - 26, 1750);
+    this.showSubtitle(line('alarm_snooze'), 1750);
     this.publish();
 
     if (this.snoozeRingTimer) {
@@ -630,7 +562,7 @@ export class DelhiScene extends Phaser.Scene {
       this.state = { ...this.state, alarmRinging: true };
       this.phoneSprite.setTexture('prop-phone-ring');
       this.audio.setAlarmRinging(true);
-      this.showBubble('Phir se baj gaya alarm!', PLAYER_BED_POS.x + 28, PLAYER_BED_POS.y - 26, 0);
+      this.showSubtitle(line('alarm_again'), 0);
       this.publish();
     });
   }
@@ -712,10 +644,10 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private updateActiveInteractable(): void {
-    let best: InteractableDef | null = null;
+    let best: Interactable | null = null;
     let bestDist = Infinity;
 
-    for (const item of INTERACTABLES) {
+    for (const item of this.interactables) {
       const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y + 6, item.x, item.y);
       if (dist <= item.radius && dist < bestDist) {
         best = item;
@@ -726,35 +658,24 @@ export class DelhiScene extends Phaser.Scene {
     this.activeInteractable = best;
     const promptStr = best ? this.getDynamicPrompt(best) : null;
 
-    if (promptStr !== this.state.nearbyPrompt) {
-      this.state = { ...this.state, nearbyPrompt: promptStr };
+    if (promptStr !== this.state.prompt) {
+      this.state = { ...this.state, prompt: promptStr };
       this.publish();
-    }
-
-    if (best && promptStr) {
-      this.promptText.setText(promptStr);
-      const bg = this.promptContainer.getData('bg') as Phaser.GameObjects.Rectangle;
-      bg.setSize(Math.max(66, this.promptText.width + 12), 14);
-      const px = Phaser.Math.Clamp(best.x, 56, WORLD_WIDTH - 56);
-      const py = Math.max(14, best.y - 18);
-      this.promptContainer.setPosition(px, py).setVisible(true);
-    } else {
-      this.promptContainer.setVisible(false);
     }
   }
 
-  private getDynamicPrompt(item: InteractableDef): string {
-    if (item.id === 'room-door') {
-      return this.state.devices.roomDoorOpen ? '[E] Darwaza band karo' : '[E] Darwaza kholo';
+  private getDynamicPrompt(item: Interactable): string {
+    if (item.id === 'room_door') {
+      return this.state.devices.roomDoorOpen ? '[E] Close door' : '[E] Open door';
     }
-    if (item.id === 'main-gate') {
-      return this.state.devices.mainGateOpen ? '[E] Main gate band karo' : '[E] Main gate kholo';
+    if (item.id === 'main_gate') {
+      return this.state.devices.mainGateOpen ? '[E] Close main gate' : '[E] Open main gate';
     }
-    if (item.id === 'light-switch') {
-      return this.state.devices.lightOn ? '[E] Tubelight band karo' : '[E] Tubelight chalao';
+    if (item.id === 'light_switch') {
+      return this.state.devices.lightOn ? '[E] Turn off tube light' : '[E] Turn on tube light';
     }
-    if (item.id === 'fan-switch') {
-      return this.state.devices.fanOn ? '[E] Pankha band karo' : '[E] Pankha chalao';
+    if (item.id === 'fan_switch') {
+      return this.state.devices.fanOn ? '[E] Turn off fan' : '[E] Turn on fan';
     }
     return item.prompt;
   }
@@ -762,58 +683,35 @@ export class DelhiScene extends Phaser.Scene {
   private handleInteract(): void {
     if (this.state.phase !== 'exploring' || !this.activeInteractable) return;
     const item = this.activeInteractable;
+    const { devices } = this.state;
 
     switch (item.id) {
-      case 'room-door': {
-        const open = !this.state.devices.roomDoorOpen;
-        this.roomDoorBody.enable = !open;
-        this.roomDoorSprite.setTexture(open ? 'door-room-open' : 'door-room-closed');
-        this.audio.playDoor(open);
-        const text = open ? SCRIPT.roomDoorOpen : SCRIPT.roomDoorClose;
-        this.state = appendLog(
-          { ...this.state, devices: { ...this.state.devices, roomDoorOpen: open } },
-          text
-        );
-        this.showBubble(open ? 'Charr-charr... khul gaya.' : 'Kundi laga di.', this.player.x, this.player.y - 22, 2200);
+      case 'room_door': {
+        const roomDoorOpen = !devices.roomDoorOpen;
+        this.state = { ...this.state, devices: { ...devices, roomDoorOpen } };
+        this.audio.playDoor(roomDoorOpen);
+        this.showSubtitle(line(roomDoorOpen ? 'room_door_open' : 'room_door_close'), 2200);
         break;
       }
-      case 'main-gate': {
-        const open = !this.state.devices.mainGateOpen;
-        this.mainGateBody.enable = !open;
-        this.mainGateSprite.setTexture(open ? 'door-gate-open' : 'door-gate-closed');
-        this.audio.playDoor(open);
-        const text = open ? SCRIPT.mainGateOpen : SCRIPT.mainGateClose;
-        this.state = appendLog(
-          { ...this.state, devices: { ...this.state.devices, mainGateOpen: open } },
-          text
-        );
-        this.showBubble(open ? 'Bahar poora dhuaan hai...' : 'Gate band.', this.player.x, this.player.y - 22, 2400);
+      case 'main_gate': {
+        const mainGateOpen = !devices.mainGateOpen;
+        this.state = { ...this.state, devices: { ...devices, mainGateOpen } };
+        this.audio.playDoor(mainGateOpen);
+        this.showSubtitle(line(mainGateOpen ? 'main_gate_open' : 'main_gate_close'), 2400);
         break;
       }
-      case 'light-switch': {
-        const on = !this.state.devices.lightOn;
-        this.lightSwitchSprite.setTexture(on ? 'prop-switch-on' : 'prop-switch');
-        this.tubelightSprite.setTexture(on ? 'prop-tubelight-on' : 'prop-tubelight');
+      case 'light_switch': {
+        const lightOn = !devices.lightOn;
+        this.state = { ...this.state, devices: { ...devices, lightOn } };
         this.audio.playSwitch();
-        const text = on ? SCRIPT.lightOn : SCRIPT.lightOff;
-        this.state = appendLog(
-          { ...this.state, devices: { ...this.state.devices, lightOn: on } },
-          text
-        );
-        this.showBubble(on ? 'Flicker kar rahi hai tubelight.' : 'Andhera ho gaya.', this.player.x, this.player.y - 22, 2200);
+        this.showSubtitle(line(lightOn ? 'light_on' : 'light_off'), 2200);
         break;
       }
-      case 'fan-switch': {
-        const on = !this.state.devices.fanOn;
-        this.fanSwitchSprite.setTexture(on ? 'prop-switch-on' : 'prop-switch');
+      case 'fan_switch': {
+        const fanOn = !devices.fanOn;
+        this.state = syncEnvironment({ ...this.state, devices: { ...devices, fanOn } });
         this.audio.playSwitch();
-        this.audio.setFanAmbience(on, this.state.zone === 'room');
-        const text = on ? SCRIPT.fanOn : SCRIPT.fanOff;
-        this.state = appendLog(
-          syncEnvironment({ ...this.state, devices: { ...this.state.devices, fanOn: on } }),
-          text
-        );
-        this.showBubble(on ? 'Thodi hawa aayi.' : 'Phir garmi lag rahi hai.', this.player.x, this.player.y - 22, 2200);
+        this.showSubtitle(line(fanOn ? 'fan_on' : 'fan_off'), 2200);
         break;
       }
       case 'bed': {
@@ -821,35 +719,43 @@ export class DelhiScene extends Phaser.Scene {
         return;
       }
       default: {
-        if (item.caption) {
-          this.state = appendLog(this.state, item.caption);
-        }
-        if (item.bubble) {
-          this.showBubble(item.bubble, this.player.x, this.player.y - 22, 2600);
-        }
+        this.showSubtitle(line(item.id), 2600);
         break;
       }
     }
 
+    this.applyDevices();
     this.publish();
   }
 
+  private applyDevices(): void {
+    const { roomDoorOpen, mainGateOpen, lightOn, fanOn } = this.state.devices;
+    this.roomDoorBody.enable = !roomDoorOpen;
+    this.roomDoorSprite.setTexture(roomDoorOpen ? 'door-room-open' : 'door-room-closed');
+    this.mainGateBody.enable = !mainGateOpen;
+    this.mainGateSprite.setTexture(mainGateOpen ? 'door-gate-open' : 'door-gate-closed');
+    this.lightSwitchSprite.setTexture(lightOn ? 'prop-switch-on' : 'prop-switch');
+    this.tubelightSprite.setTexture(lightOn ? 'prop-tubelight-on' : 'prop-tubelight');
+    this.fanSwitchSprite.setTexture(fanOn ? 'prop-switch-on' : 'prop-switch');
+    this.audio.setFanAmbience(fanOn, this.state.zone === 'room');
+  }
+
   private takeQuickNap(): void {
-    this.state = appendLog({ ...this.state, phase: 'napping' }, SCRIPT.napStart);
+    this.state = { ...this.state, phase: 'napping' };
     this.player.setVelocity(0, 0);
     this.player.setVisible(false);
     this.sleepSprite.setVisible(true);
-    this.showBubble(SCRIPT.napStart, PLAYER_BED_POS.x + 28, PLAYER_BED_POS.y - 26, 1200);
+    this.showSubtitle(line('nap_start'), 1200);
     this.publish();
 
     this.cameras.main.fadeOut(450, 12, 10, 8);
     this.time.delayedCall(900, () => {
-      this.state = applyNap(this.state, SCRIPT.napEnd);
+      this.state = applyNap(this.state);
       this.sleepSprite.setVisible(false);
       this.player.setPosition(PLAYER_WAKE_POS.x, PLAYER_WAKE_POS.y);
       this.player.setVisible(true);
       this.cameras.main.fadeIn(450, 12, 10, 8);
-      this.showBubble(SCRIPT.napEnd, this.player.x, this.player.y - 22, 2400);
+      this.showSubtitle(line('nap_end'), 2400);
       this.publish();
     });
   }
@@ -893,26 +799,16 @@ export class DelhiScene extends Phaser.Scene {
     }
   }
 
-  private showBubble(text: string, x: number, y: number, durationMs: number): void {
-    if (this.bubbleTimer) {
-      this.bubbleTimer.remove();
-      this.bubbleTimer = null;
-    }
-
-    this.bubbleText.setText(text);
-    const bg = this.bubbleContainer.getData('bg') as Phaser.GameObjects.Rectangle;
-    const width = Math.min(144, Math.max(76, this.bubbleText.width + 12));
-    const height = Math.max(18, this.bubbleText.height + 8);
-    bg.setSize(width, height);
-
-    const clampedX = Phaser.Math.Clamp(x, width / 2 + 8, WORLD_WIDTH - width / 2 - 8);
-    const clampedY = Math.max(height / 2 + 6, y);
-    this.bubbleContainer.setPosition(clampedX, clampedY).setVisible(true);
+  private showSubtitle(text: string, durationMs: number): void {
+    this.subtitleTimer?.remove();
+    this.subtitleTimer = null;
+    this.state = { ...this.state, subtitle: text };
 
     if (durationMs > 0) {
-      this.bubbleTimer = this.time.delayedCall(durationMs, () => {
-        this.bubbleContainer.setVisible(false);
-        this.bubbleTimer = null;
+      this.subtitleTimer = this.time.delayedCall(durationMs, () => {
+        this.subtitleTimer = null;
+        this.state = { ...this.state, subtitle: null };
+        this.publish();
       });
     }
   }
@@ -925,7 +821,7 @@ export class DelhiScene extends Phaser.Scene {
     this.shakeTimer?.remove();
     this.honkTimer?.remove();
     this.snoozeRingTimer?.remove();
-    this.bubbleTimer?.remove();
+    this.subtitleTimer?.remove();
     this.bridge.unbindCommands();
     this.audio.dispose();
   }

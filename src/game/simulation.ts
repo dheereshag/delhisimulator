@@ -14,15 +14,6 @@ export function formatClock(minuteOfDay: number): string {
   return `${hour12}:${String(minute).padStart(2, '0')} ${suffix}`;
 }
 
-export function getDayPhase(minuteOfDay: number): string {
-  const m = ((Math.floor(minuteOfDay) % 1440) + 1440) % 1440;
-  if (m < 300) return 'Raat';
-  if (m < 660) return 'Subah';
-  if (m < 960) return 'Dopahar';
-  if (m < 1170) return 'Shaam';
-  return 'Raat';
-}
-
 export function getAqiMeta(aqi: number): AqiMeta {
   if (aqi >= 401) return { label: 'Severe', color: '#c43e3b' };
   if (aqi >= 301) return { label: 'Very Poor', color: '#de6a3a' };
@@ -53,12 +44,10 @@ export function computeZoneEnvironment(
   };
 }
 
-export function createInitialState(initialLogText: string): SimState {
+export function createInitialState(): SimState {
   const env = computeZoneEnvironment('room', false);
   return {
-    characterName: INITIAL_CONFIG.characterName,
     areaLabel: INITIAL_CONFIG.areaLabel,
-    roomLabel: INITIAL_CONFIG.roomLabel,
     rentNote: INITIAL_CONFIG.rentNote,
     phase: 'alarm',
     zone: 'room',
@@ -71,7 +60,6 @@ export function createInitialState(initialLogText: string): SimState {
     mood: INITIAL_CONFIG.mood,
     aqi: env.aqi,
     temperatureC: env.temperatureC,
-    snoozeCount: 0,
     alarmRinging: true,
     devices: {
       fanOn: false,
@@ -81,28 +69,8 @@ export function createInitialState(initialLogText: string): SimState {
     },
     muted: false,
     audioUnlocked: false,
-    nearbyPrompt: null,
-    log: [
-      {
-        id: 1,
-        timeText: formatClock(INITIAL_CONFIG.minuteOfDay),
-        text: initialLogText,
-      },
-    ],
-    nextLogId: 2,
-  };
-}
-
-export function appendLog(state: SimState, text: string): SimState {
-  const entry = {
-    id: state.nextLogId,
-    timeText: formatClock(state.minuteOfDay),
-    text,
-  };
-  return {
-    ...state,
-    nextLogId: state.nextLogId + 1,
-    log: [entry, ...state.log].slice(0, 3),
+    prompt: null,
+    subtitle: null,
   };
 }
 
@@ -148,22 +116,20 @@ export function advanceMinutes(state: SimState, minutes: number): SimState {
   });
 }
 
-export function applySnooze(state: SimState, line: string): SimState {
+export function applySnooze(state: SimState): SimState {
   const advanced = advanceMinutes(state, SIM_RATES.snoozeMinutes);
-  const updated: SimState = {
+  return {
     ...advanced,
     energy: clamp(state.energy + SIM_RATES.snoozeEnergyGain),
     mood: clamp(state.mood + SIM_RATES.snoozeMoodDelta),
-    snoozeCount: state.snoozeCount + 1,
     alarmRinging: false,
   };
-  return appendLog(updated, line);
 }
 
-export function applyNap(state: SimState, wakeLine: string): SimState {
+export function applyNap(state: SimState): SimState {
   const totalMinutes = state.minuteOfDay + SIM_RATES.napMinutes;
   const dayDelta = Math.floor(totalMinutes / 1440);
-  const updated: SimState = syncEnvironment({
+  return syncEnvironment({
     ...state,
     phase: 'exploring',
     day: state.day + dayDelta,
@@ -172,14 +138,12 @@ export function applyNap(state: SimState, wakeLine: string): SimState {
     hunger: clamp(state.hunger + SIM_RATES.napHungerDelta),
     mood: clamp(state.mood + SIM_RATES.napMoodGain),
   });
-  return appendLog(updated, wakeLine);
 }
 
 export function buildSnapshot(state: SimState): SimSnapshot {
   return {
     state,
     clockText: formatClock(state.minuteOfDay),
-    dayPhaseText: getDayPhase(state.minuteOfDay),
     zoneLabel: ZONE_LABELS[state.zone],
     aqiMeta: getAqiMeta(state.aqi),
     outdoorExposure: state.zone === 'gully',

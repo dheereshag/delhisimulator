@@ -1,189 +1,99 @@
 import { GameBridge } from '../game/bridge.ts';
 import type { SimSnapshot } from '../game/types.ts';
 
-function statColor(value: number, invert = false): string {
-  const effective = invert ? 100 - value : value;
-  if (effective >= 65) return '#6db878';
-  if (effective >= 38) return '#e0b94a';
+function statColor(value: number): string {
+  if (value >= 65) return '#6db878';
+  if (value >= 38) return '#e0b94a';
   return '#d4524a';
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
-
-function renderStatBar(label: string, value: number, hint?: string): string {
-  const rounded = Math.round(value);
-  const color = statColor(rounded);
-  return `
-    <div class="stat-row">
-      <div class="stat-head">
-        <span><span class="stat-name">${label}</span>${hint ? `<span class="stat-sub">${hint}</span>` : ''}</span>
-        <span class="stat-value">${rounded}%</span>
-      </div>
-      <div class="stat-track">
-        <div class="stat-fill" style="width:${rounded}%;background:${color};"></div>
-      </div>
+const HUD_HTML = `
+  <section class="hud-corner hud-air" aria-label="Air quality">
+    <div class="hud-air-main">
+      <span class="hud-aqi" data-hud="aqi"></span>
+      <span class="hud-aqi-side">
+        <span class="hud-small">AQI</span>
+        <span class="hud-aqi-label" data-hud="aqi-label"></span>
+      </span>
     </div>
-  `;
-}
+    <div class="hud-small" data-hud="temp"></div>
+    <div class="hud-small" data-hud="place"></div>
+    <div class="hud-exposure" data-hud="exposure">Smog is hurting your health</div>
+  </section>
+
+  <section class="hud-corner hud-status" aria-label="Character status">
+    <div class="hud-clock" data-hud="clock"></div>
+    <div class="hud-money" data-hud="money"></div>
+    <div class="hud-small" data-hud="rent"></div>
+    <div class="hud-hp">
+      <span>HP</span>
+      <div class="hud-bar" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="100" data-hud="health"><div></div></div>
+    </div>
+  </section>
+
+  <div class="hud-menu">
+    <button type="button" class="hud-btn" data-cmd="toggle-mute" data-hud="mute"></button>
+    <button type="button" class="hud-btn" data-cmd="new-game">New game</button>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="hud-subtitle" data-hud="subtitle" role="status"></div>
+    <div class="hud-prompt" data-hud="prompt"></div>
+    <section class="hud-alarm" data-hud="alarm" aria-label="Alarm">
+      <button type="button" class="hud-btn hud-btn-primary" data-cmd="stop-alarm">Stop alarm (E)</button>
+      <button type="button" class="hud-btn" data-cmd="snooze-alarm">Snooze +10 min</button>
+      <div class="hud-small">WASD / arrows to move · E or Space to interact</div>
+      <div class="hud-small" data-hud="sound-hint">Click or press any key to enable sound</div>
+    </section>
+  </div>
+`;
 
 export function mountHud(container: HTMLElement, bridge: GameBridge): () => void {
+  container.innerHTML = HUD_HTML;
+  const el = (name: string): HTMLElement => container.querySelector<HTMLElement>(`[data-hud="${name}"]`)!;
+
   const render = (snapshot: SimSnapshot): void => {
-    const focusedCmd =
-      container.contains(document.activeElement)
-        ? (document.activeElement as HTMLElement | null)?.dataset.cmd ?? null
-        : null;
-    const { state, clockText, dayPhaseText, zoneLabel, aqiMeta, outdoorExposure } = snapshot;
-    const isAlarm = state.phase === 'alarm';
-    const isNapping = state.phase === 'napping';
+    const { state, clockText, zoneLabel, aqiMeta, outdoorExposure } = snapshot;
 
-    const actionHtml = isAlarm
-      ? `
-        <div class="hud-card hud-card-alarm">
-          <div class="hud-label">Alarm Baj Raha Hai</div>
-          <div class="hud-alarm-banner">
-            ${state.alarmRinging ? 'Subah ke ' + clockText + ' — phone table par vibrate ho raha hai.' : 'Snoozed... bas 10 minute aur.'}
-          </div>
-          <div class="hud-action-row">
-            <button type="button" class="hud-btn hud-btn-primary" data-cmd="stop-alarm">Stop Alarm (E)</button>
-            <button type="button" class="hud-btn hud-btn-secondary" data-cmd="snooze-alarm">Snooze +10m</button>
-          </div>
-          ${
-            !state.audioUnlocked && !state.muted
-              ? '<div class="hud-alarm-hint">Click anywhere or press any key to enable sound.</div>'
-              : ''
-          }
-        </div>
-      `
-      : isNapping
-        ? `
-          <div class="hud-card">
-            <div class="hud-label">Action</div>
-            <div class="hud-btn hud-btn-quiet">Halka nap chal raha hai...</div>
-          </div>
-        `
-        : state.nearbyPrompt
-          ? `
-            <div class="hud-card">
-              <div class="hud-label">Aas-paas</div>
-              <button type="button" class="hud-btn hud-btn-primary" style="width:100%" data-cmd="interact">${escapeHtml(state.nearbyPrompt)}</button>
-            </div>
-          `
-          : `
-            <div class="hud-card">
-              <div class="hud-label">Aas-paas</div>
-              <div class="hud-btn hud-btn-quiet">Kisi cheez ke paas jao (door, switch, window...)</div>
-            </div>
-          `;
+    el('aqi').textContent = String(Math.round(state.aqi));
+    el('aqi').style.color = aqiMeta.color;
+    el('aqi-label').textContent = aqiMeta.label;
+    el('aqi-label').style.background = aqiMeta.color;
+    el('temp').textContent = `${Math.round(state.temperatureC)} °C`;
+    el('place').textContent = `${zoneLabel} · ${state.areaLabel}`;
+    el('exposure').hidden = !outdoorExposure;
 
-    const logHtml = state.log
-      .map(
-        (entry, idx) =>
-          `<li class="hud-log-item${idx > 0 ? ' is-older' : ''}"><span class="hud-log-time">${entry.timeText}</span>${escapeHtml(entry.text)}</li>`
-      )
-      .join('');
+    el('clock').textContent = clockText;
+    el('money').textContent = `₹${Math.floor(state.balanceInr).toLocaleString('en-IN')}`;
+    el('rent').textContent = state.rentNote;
+    const hp = Math.round(state.health);
+    const bar = el('health');
+    bar.setAttribute('aria-valuenow', String(hp));
+    const fill = bar.firstElementChild as HTMLElement;
+    fill.style.width = `${hp}%`;
+    fill.style.background = statColor(hp);
 
-    container.innerHTML = `
-      <header class="hud-header">
-        <div class="hud-title-group">
-          <div class="hud-name-row">
-            <h1 class="hud-name">${escapeHtml(state.characterName)}</h1>
-            <span class="hud-zone-badge">${escapeHtml(zoneLabel)}</span>
-          </div>
-          <p class="hud-subtitle">${escapeHtml(state.roomLabel)} · ${escapeHtml(state.areaLabel)}</p>
-        </div>
-        <button
-          type="button"
-          class="hud-mute-btn"
-          data-cmd="toggle-mute"
-          data-muted="${state.muted}"
-          aria-pressed="${state.muted}"
-        >${state.muted ? 'MUTED' : 'SFX ON'}</button>
-      </header>
-
-      <section class="hud-top-grid">
-        <div class="hud-card">
-          <div class="hud-label">Day ${state.day} · ${dayPhaseText}</div>
-          <div class="hud-clock">${clockText}</div>
-          <div class="hud-meta">${state.snoozeCount > 0 ? `Snoozed ×${state.snoozeCount}` : '1s = 1 game min'}</div>
-        </div>
-        <div class="hud-card">
-          <div class="hud-label">Balance</div>
-          <div class="hud-balance">₹${Math.floor(state.balanceInr)}</div>
-          <div class="hud-rent-note">${escapeHtml(state.rentNote)}</div>
-        </div>
-      </section>
-
-      <section class="hud-card">
-        <div class="hud-label">Vitals</div>
-        <div class="hud-stats-list">
-          ${renderStatBar('Health', state.health)}
-          ${renderStatBar('Energy', state.energy, 'fatigue')}
-          ${renderStatBar('Hunger', state.hunger, 'fullness')}
-          ${renderStatBar('Mood', state.mood, 'stress')}
-        </div>
-      </section>
-
-      <section class="hud-card">
-        <div class="hud-label">Delhi Mausam & AQI</div>
-        <div class="env-row">
-          <div class="env-aqi">
-            <span class="env-aqi-num" style="color:${aqiMeta.color}">${Math.round(state.aqi)}</span>
-            <span class="env-pill" style="background:${aqiMeta.color}">${aqiMeta.label}</span>
-          </div>
-          <div class="env-temp">${Math.round(state.temperatureC)}°C</div>
-        </div>
-        <div class="env-note">
-          <span>${outdoorExposure ? 'Dhundhli dhoop & smog' : state.zone === 'corridor' ? 'Band corridor hava' : state.devices.fanOn ? 'Pankha chalu hai' : 'Band kamra, garmi'}</span>
-          ${outdoorExposure ? '<span class="env-exposure">+AQI Exposure</span>' : ''}
-        </div>
-      </section>
-
-      <section class="hud-card">
-        <div class="hud-label">Kamra & Gate</div>
-        <div class="chips-grid">
-          <div class="device-chip" data-on="${state.devices.fanOn}"><span>Fan</span><strong>${state.devices.fanOn ? 'ON' : 'OFF'}</strong></div>
-          <div class="device-chip" data-on="${state.devices.lightOn}"><span>Light</span><strong>${state.devices.lightOn ? 'ON' : 'OFF'}</strong></div>
-          <div class="device-chip" data-on="${state.devices.roomDoorOpen}"><span>Door</span><strong>${state.devices.roomDoorOpen ? 'OPEN' : 'SHUT'}</strong></div>
-          <div class="device-chip" data-on="${state.devices.mainGateOpen}"><span>Gate</span><strong>${state.devices.mainGateOpen ? 'OPEN' : 'SHUT'}</strong></div>
-        </div>
-      </section>
-
-      ${actionHtml}
-
-      <section class="hud-card hud-log-card">
-        <div class="hud-label">Dimag mein</div>
-        <ul class="hud-log-list">${logHtml}</ul>
-      </section>
-
-      <footer class="hud-controls">
-        WASD / Arrows: Move · E / Space: Interact<br />
-        Room se corridor aur Delhi gully tak jao
-      </footer>
-    `;
-
-    if (focusedCmd) {
-      const nextBtn = container.querySelector<HTMLElement>(`[data-cmd="${focusedCmd}"]`);
-      nextBtn?.focus();
-    }
+    el('mute').textContent = state.muted ? 'Sound off' : 'Sound on';
+    el('subtitle').textContent = state.subtitle;
+    el('subtitle').hidden = !state.subtitle;
+    el('prompt').textContent = state.prompt;
+    el('prompt').hidden = !state.prompt || state.phase !== 'exploring';
+    el('alarm').hidden = state.phase !== 'alarm';
+    el('sound-hint').hidden = state.audioUnlocked || state.muted;
   };
 
   const onClick = (event: MouseEvent): void => {
-    const target = (event.target as HTMLElement | null)?.closest('[data-cmd]') as HTMLElement | null;
-    if (!target) return;
-    const cmd = target.dataset.cmd;
+    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-cmd]');
     const commands = bridge.getCommands();
-    if (!commands) return;
+    if (!target || !commands) return;
 
+    const cmd = target.dataset.cmd;
     if (cmd === 'stop-alarm') commands.stopAlarm();
     else if (cmd === 'snooze-alarm') commands.snoozeAlarm();
-    else if (cmd === 'interact') commands.interact();
     else if (cmd === 'toggle-mute') commands.toggleMute();
+    else if (cmd === 'new-game' && window.confirm('Start over? Your saved progress will be deleted.')) commands.newGame();
+    // Otherwise Space (interact) would press the button again.
+    target.blur();
   };
 
   container.addEventListener('click', onClick);

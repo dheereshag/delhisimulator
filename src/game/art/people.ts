@@ -39,6 +39,9 @@ function drawLegs(p: Pix, pants: string, swing: number): void {
   const pantsDark = shade(pants, -22);
   p.rect(5, 14, 3, 8 - (swing > 0 ? 1 : 0), pants);
   p.rect(8, 14, 3, 8 - (swing < 0 ? 1 : 0), pantsDark);
+  p.rect(5, 16, 1, 4, shade(pants, 19));
+  p.rect(5, 14, 6, 1, '#392a2a');
+  p.dot(7, 14, '#c3a571');
   p.rect(5, 21 - (swing > 0 ? 1 : 0), 3, 1, '#2a2020');
   p.rect(8, 21 - (swing < 0 ? 1 : 0), 3, 1, '#2a2020');
 }
@@ -63,6 +66,10 @@ function drawTorso(p: Pix, look: Look, frame: number, dir: number, y: number, sw
   p.rect(4, 7 + y, 8, 1, topLight);
   p.rect(10, 8 + y, 2, 6, topDark);
   if (dir === 0) {
+    p.rect(5, 8 + y, 1, 5, topLight);
+    p.rect(7, 9 + y, 1, 4, topDark, 0.55);
+    p.dot(6, 8 + y, topDark);
+    p.dot(9, 8 + y, topDark);
     if (jacket) p.rect(7, 7 + y, 2, 7 - y, shirt);
     if (tie) p.rect(7, 8 + y, 2, 5, tie);
     p.rect(7, 7 + y, 2, 1, skinDark);
@@ -94,6 +101,8 @@ function drawHead(p: Pix, look: Look, dir: number, y: number): void {
   // Head
   p.rect(5, 1 + y, 6, 5, skin);
   p.rect(6, 6 + y, 4, 1, skinDark);
+  p.rect(10, 2 + y, 1, 4, skinDark);
+  p.dot(5, 4 + y, shade(skin, 25));
   p.rect(5, 0 + y, 6, 2, hair);
   p.rect(6, 0 + y, 3, 1, shade(hair, 26));
   if (dir === 0) {

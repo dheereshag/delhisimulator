@@ -281,6 +281,10 @@ Rent paid. She smiled. I think it was gas.
 Paid. The meter is already spinning. It never loved me.
 -> END
 
+=== sunday ===
+Sunday off. No shift today, no salary deduction.
+-> END
+
 === office_closed ===
 Locked. First time I've ever been sad not to be at work.
 -> END

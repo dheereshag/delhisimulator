@@ -63,7 +63,8 @@ test('custody crosses midnight, docks one shift per day and survives reload', ()
   assert.equal(jailed.day, 2);
   assert.equal(jailed.minuteOfDay, police.minuteOfDay);
   assert.equal(jailed.health, police.health - 12);
-  assert.equal(jailed.balanceInr, police.balanceInr - 540);
+  assert.equal(jailed.balanceInr, police.balanceInr);
+  assert.equal(jailed.pendingDeductionInr, 540);
   assert.equal(jailed.incident?.stage, 'jail');
   assert.equal(qualifiesToday(jailed), false);
   assert.equal(resolveIncident(jailed, 'leave'), jailed);
@@ -72,7 +73,8 @@ test('custody crosses midnight, docks one shift per day and survives reload', ()
   const loaded = restoreState(parseSave(toSave(jailed, pos, pos))!);
   assert.deepEqual(loaded.incident, jailed.incident);
   const second = resolveIncident(loaded, 'wait');
-  assert.equal(second.balanceInr, police.balanceInr - 1080);
+  assert.equal(second.balanceInr, police.balanceInr);
+  assert.equal(second.pendingDeductionInr, 1080);
   assert.ok(releasePrice(2) < releasePrice(1));
   assert.ok(releasePrice(20) > 0);
   assert.equal(resolveIncident(second, 'bribe').balanceInr, second.balanceInr - 850 - releasePrice(2));
@@ -122,12 +124,24 @@ test('daily errands allow recovery from debt without unlimited farming', () => {
 
 test('the lockup health penalty lasts through rest until medication is purchased', () => {
   const released = resolveIncident(resolveIncident(resolveIncident(dispute(), 'wait'), 'bribe'), 'leave');
-  assert.equal(buyItem(released, 'clinic', 'medicine'), released);
-  const paid = completeTask(released, 'crates');
+  const broke = { ...released, balanceInr: 0 };
+  assert.equal(buyItem(broke, 'clinic', 'medicine'), broke);
+  const paid = completeTask(broke, 'crates');
+  assert.equal(paid.balanceInr, 160);
+  assert.equal(paid.pendingDeductionInr, 540);
   const rested = advanceMinutes({ ...paid, phase: 'sleeping', health: 88 }, 60);
   assert.equal(rested.health, 88);
   assert.ok(rested.needsMedicine);
   const treated = buyItem({ ...rested, phase: 'exploring' }, 'clinic', 'medicine');
   assert.equal(treated.needsMedicine, false);
   assert.equal(treated.health, 100);
+});
+
+test('weekend detention withholds only the Saturday and Monday portions of shifts', () => {
+  const sunday = resolveIncident({ ...dispute(), day: 6 }, 'wait');
+  assert.equal(sunday.pendingDeductionInr, 1080 - 620);
+  const monday = resolveIncident(sunday, 'wait');
+  assert.equal(monday.pendingDeductionInr, 540);
+  assert.equal(monday.balanceInr, sunday.balanceInr);
+  assert.equal(available(street({ day: 7, zone: 'office' }), 'notes'), false);
 });

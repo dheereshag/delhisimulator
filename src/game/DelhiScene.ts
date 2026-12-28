@@ -44,6 +44,7 @@ import {
   type Fuel,
   hasPower,
   isBedtime,
+  isSunday,
   isWorkTime,
   kicksNeeded,
   loadWatts,
@@ -76,6 +77,7 @@ interface Target {
 interface Vehicle {
   sprite: Phaser.Physics.Arcade.Image;
   direction: 1 | -1;
+  beam: Phaser.GameObjects.Image;
   cruise: number;
   speed: number;
   honkIn: number;
@@ -140,7 +142,11 @@ export class DelhiScene extends Phaser.Scene {
   private fan!: Phaser.GameObjects.Image;
   private flame!: Phaser.GameObjects.Image;
   private pot!: Phaser.GameObjects.Image;
-  private sunbeam!: Phaser.GameObjects.Graphics;
+  private sunbeam!: Phaser.GameObjects.Image;
+  private officeBeams: Phaser.GameObjects.Image[] = [];
+  private festoons!: Phaser.GameObjects.Graphics;
+  private shopLights: Phaser.GameObjects.Image[] = [];
+  private movingShadows: Array<{ actor: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image }> = [];
   private smog!: Phaser.GameObjects.Particles.ParticleEmitter;
   private night!: Record<ZoneId, Phaser.GameObjects.Graphics>;
   private away!: Record<ZoneId, Phaser.GameObjects.Graphics>;
@@ -298,13 +304,14 @@ export class DelhiScene extends Phaser.Scene {
       office: this.addWall(DOORWAYS.office),
     };
 
+    this.add.image(0, 0, 'surfaces').setOrigin(0).setDepth(0.75);
     this.buildProps();
     this.targets = this.objects('interactables').map(({ name, x, y, props }) => ({
       id: name,
       prompt: props.prompt as string,
       radius: props.radius as number,
       at: { x, y },
-      visible: name === 'reception' || name === 'meeting' ? () => isWorkTime(this.state.minuteOfDay) : undefined,
+      visible: name === 'reception' || name === 'meeting' ? () => isWorkTime(this.state) : undefined,
     }));
 
     this.targets.push({ id: 'sabzi', prompt: '[E] Buy groceries', radius: 26, at: this.prop('veg-cart') });
@@ -323,7 +330,7 @@ export class DelhiScene extends Phaser.Scene {
       this.props.set((props.key as string) ?? name, image);
       if (name === 'window-view' || name === 'office-window') this.windows.push(image);
       if (name === 'street-light') {
-        this.lamps.push(this.glow(x + 5, y - 40, 1.1));
+        this.lamps.push(this.glow(x + 5, y - 67, 0.68), this.glow(x + 6, y + 6, 1).setScale(1.15, 0.43));
       }
     });
   }
@@ -421,7 +428,8 @@ export class DelhiScene extends Phaser.Scene {
       const sprite = this.physics.add.image(x, y, key, 0).setOrigin(0.5, 1).setFlipX(direction < 0).setDepth(y).setImmovable(true);
       sprite.body.setSize(sprite.width - 2, 8, false).setOffset(1, sprite.height - 9);
       this.trafficObstacles.push(sprite);
-      this.traffic.push({ sprite, direction, cruise: this.cruiseSpeed(key), speed: 0, honkIn: 0, bump: 0 });
+      const beam = this.glow(x, y, 1).setScale(0.68, 0.18);
+      this.traffic.push({ sprite, direction, beam, cruise: this.cruiseSpeed(key), speed: 0, honkIn: 0, bump: 0 });
     }
   }
 
@@ -493,6 +501,64 @@ export class DelhiScene extends Phaser.Scene {
     return this.add.image(x, y, 'glow').setScale(scale).setDepth(DEPTH_GLOW).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
   }
 
+  private buildShadows(): void {
+    const solid = new Set(['car', 'auto', 'cow', 'dog', 'bull', 'bush', 'tree', 'trash-bin', 'veg-cart', 'tea-stall',
+      'plant', 'sofa', 'coffee-table', 'water-cooler', 'pantry', 'cubicle', 'chair', 'meeting-table', 'boss-desk',
+      'reception-desk', 'wardrobe', 'bed', 'side-table', 'purifier', 'bucket', 'kitchen', 'shoe-rack', 'water-tank']);
+    for (const actor of [...this.children.list]) {
+      if (!(actor instanceof Phaser.GameObjects.Sprite || actor instanceof Phaser.GameObjects.Image)) continue;
+      const moving = actor instanceof Phaser.GameObjects.Sprite || actor === this.scooter || actor.body;
+      if (!moving && !solid.has(actor.texture.key)) continue;
+      const width = actor.displayWidth;
+      const shadow = this.add.image(actor.x - 2, actor.y, 'shadow').setDepth(3)
+        .setDisplaySize(width + 4, Math.min(14, width * 0.25 + 3)).setAlpha(0.78);
+      if (moving) this.movingShadows.push({ actor, shadow });
+    }
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.followShadows, this);
+  }
+
+  private followShadows(): void {
+    for (const { actor, shadow } of this.movingShadows) {
+      shadow.setVisible(actor.visible).setPosition(actor.x - 1, actor.y - 1);
+      if (actor === this.player) shadow.displayWidth = actor.displayWidth + 3;
+    }
+  }
+
+  private buildFestoonLights(): void {
+    const lights = this.add.graphics().setDepth(DEPTH_GLOW);
+    const colors = [0xff9c42, 0xff526b, 0xffdd67, 0x65ede0];
+    for (const name of SHOPFRONTS) {
+      const shop = this.prop(name);
+      const left = shop.x - shop.width / 2;
+      for (let i = 0; i < 11; i++) {
+        const x = Math.round(left + 5 + (shop.width - 10) * i / 10);
+        const y = shop.y - 56 + Math.round(4 * Math.sin(Math.PI * i / 10));
+        const color = colors[i % colors.length];
+        lights.fillStyle(color, 0.15).fillCircle(x, y, 4);
+        lights.fillStyle(color, 0.92).fillRect(x - 1, y - 1, 2, 2);
+        lights.fillStyle(0xfff8d6).fillRect(x, y, 1, 1);
+      }
+    }
+    this.festoons = lights;
+  }
+
+  private buildWindowLights(): void {
+    this.buildFestoonLights();
+    this.sunbeam = this.add.image(56, 88, 'sunlight').setOrigin(0).setDepth(DEPTH_CEILING - 1);
+    for (const window of this.windows) {
+      if (window.texture.key !== 'office-window') continue;
+      this.officeBeams.push(this.add.image(window.x - 49, window.y, 'sunlight').setOrigin(0)
+        .setDepth(DEPTH_CEILING - 1).setTint(0xadfaff).setBlendMode(Phaser.BlendModes.ADD));
+    }
+    for (const name of [...SHOPFRONTS, 'shop-clinic']) {
+      const { x, y } = this.prop(name);
+      const tint = ['shop-salon', 'shop-mobile', 'shop-clinic'].includes(name) ? 0x77dfff : 0xffb774;
+      const sign = this.glow(x - 7, y - 40, 1).setScale(1.2, 0.34).setTint(tint);
+      const spill = this.glow(x - 7, y, 1).setScale(1, 0.52).setTint(tint);
+      (name === 'shop-clinic' ? this.lamps : this.shopLights).push(sign, spill);
+    }
+  }
+
   private buildLight(): void {
     const shade = (color: number): Record<ZoneId, Phaser.GameObjects.Graphics> => {
       const one = (zone: ZoneId): Phaser.GameObjects.Graphics => {
@@ -507,10 +573,8 @@ export class DelhiScene extends Phaser.Scene {
     this.away = shade(0x14100f);
     for (const [zone, graphics] of Object.entries(this.away)) graphics.setAlpha(this.awayAlpha(zone as ZoneId));
 
-    this.sunbeam = this.add.graphics().setDepth(DEPTH_CEILING - 1);
-    this.sunbeam.fillStyle(0xffe0a0, 0.16);
-    this.sunbeam.fillPoints([[92, 96], [118, 96], [104, 142], [74, 142]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
-
+    this.buildShadows();
+    this.buildWindowLights();
     this.headlight = this.glow(0, 0, 0.9);
 
     this.buildSmog();
@@ -619,7 +683,7 @@ export class DelhiScene extends Phaser.Scene {
       this.powerCutUntold = false;
       if (!hasPower(this.state)) this.say('power_cut');
     }
-    if (this.state.phase === 'working' && !isWorkTime(this.state.minuteOfDay)) this.stopWork('work_done');
+    if (this.state.phase === 'working' && !isWorkTime(this.state)) this.stopWork('work_done');
     this.publish();
     this.autosave();
   }
@@ -644,25 +708,38 @@ export class DelhiScene extends Phaser.Scene {
     const day = daylight(minuteOfDay);
     const lit = devices.lightOn && hasPower(this.state);
     const inRoom = lit ? 1 : day * (devices.curtainsOpen ? 1 : 0.45);
-    const officeOpen = this.within(OFFICE_HOURS);
+    const officeOpen = this.officeOpen();
 
     this.night.room.setAlpha(0.62 * (1 - inRoom));
     this.night.corridor.setAlpha(0.3 * (1 - day));
     this.night.street.setAlpha(0.56 * (1 - day));
     this.night.office.setAlpha(officeOpen ? 0 : 0.6);
-    this.sunbeam.setAlpha(devices.curtainsOpen ? day : 0);
-    this.lamps.forEach((lamp) => lamp.setAlpha(0.75 * (1 - day)));
+    this.updateLighting(day, devices.curtainsOpen);
+    const working = isWorkTime(this.state);
+    for (const person of this.staff) person.setVisible(working);
+    this.vendor.setVisible(this.within(SHOP_HOURS));
+    for (const { sprite, body } of this.standing) body.enable = sprite.visible;
+    for (const name of SHOPFRONTS) this.prop(name).setTexture(this.within(SHOP_HOURS) ? name : `${name}-shut`, 0);
+  }
+
+  private updateLighting(day: number, curtainsOpen: boolean): void {
+    const { minuteOfDay } = this.state;
+    this.festoons.setAlpha(this.within(SHOP_HOURS) ? 1 - day : 0);
+    this.sunbeam.setAlpha(curtainsOpen ? day * 0.82 : 0);
+    this.sunbeam.setFlipX(minuteOfDay >= 720).setX(minuteOfDay >= 720 ? 82 : 56);
+    this.officeBeams.forEach((beam) => beam.setAlpha(day * 0.35));
+    this.lamps.forEach((lamp) => lamp.setAlpha(0.66 * (1 - day)));
+    this.shopLights.forEach((light) => light.setAlpha(this.within(SHOP_HOURS) ? 0.58 * (1 - day) : 0));
+    this.traffic.forEach(({ beam }) => beam.setAlpha(0.72 * (1 - day)));
 
     const dark = Phaser.Display.Color.ValueToColor(0x26305a);
     const { r, g, b } = Phaser.Display.Color.Interpolate.ColorWithColor(dark, Phaser.Display.Color.ValueToColor(0xffffff), 100, day * 100);
     const sky = Phaser.Display.Color.GetColor(r, g, b);
     for (const window of this.windows) window.setTint(sky);
+  }
 
-    const working = isWorkTime(minuteOfDay);
-    for (const person of this.staff) person.setVisible(working);
-    this.vendor.setVisible(this.within(SHOP_HOURS));
-    for (const { sprite, body } of this.standing) body.enable = sprite.visible;
-    for (const name of SHOPFRONTS) this.prop(name).setTexture(this.within(SHOP_HOURS) ? name : `${name}-shut`, 0);
+  private officeOpen(): boolean {
+    return !isSunday(this.state.day) && this.within(OFFICE_HOURS);
   }
 
   private within({ open, close }: { open: number; close: number }): boolean {
@@ -724,10 +801,13 @@ export class DelhiScene extends Phaser.Scene {
     this.player.setVisible(false);
     this.prop('bed').setFrame(1);
     this.say(isBedtime(this.state.minuteOfDay) ? 'sleep_start' : 'nap_start', 1200);
+    const pending = this.state.pendingDeductionInr;
     this.fadeThrough(applySleep, () => {
       if (this.state.phase === 'alarm') return this.startAlarm();
       this.leaveBed(WAKE_POS);
-      this.say('nap_end');
+      const missed = this.state.pendingDeductionInr - pending;
+      if (missed > 0) this.speak(`Slept through work. ₹${missed} off my next wages.`, 3200);
+      else this.say('nap_end');
     });
   }
 
@@ -1097,7 +1177,7 @@ export class DelhiScene extends Phaser.Scene {
     const zone = resolveZone(this.player.x, this.player.y);
     if (zone === this.state.zone) return;
     this.state = { ...this.state, zone };
-    if (zone === 'office' && this.state.arrivedAt === null) {
+    if (zone === 'office' && !isSunday(this.state.day) && this.state.arrivedAt === null) {
       this.state = { ...this.state, arrivedAt: this.state.minuteOfDay };
       this.say('office_hello');
     }
@@ -1166,6 +1246,7 @@ export class DelhiScene extends Phaser.Scene {
       vehicle.speed = Math.min(vehicle.speed + TRAFFIC_THROTTLE * dt, vehicle.cruise, safe);
       this.bumpTraffic(vehicle, dt);
       sprite.setVelocityX(vehicle.speed * direction);
+      vehicle.beam.setPosition(sprite.x + direction * (sprite.width / 2 + 12), sprite.y - 6);
 
       vehicle.honkIn -= dt;
       if (vehicle.speed < 20 && vehicle.honkIn <= 0 && Math.abs(this.player.x - sprite.x) < 200 && this.state.zone === 'street') {
@@ -1185,7 +1266,7 @@ export class DelhiScene extends Phaser.Scene {
     const [x, y, w, h] = DOORWAYS.office;
     const near = Math.abs(this.player.x - (x + w / 2)) < 34 && this.player.y > y - 26 && this.player.y < y + h + 34;
     const leaving = this.player.y < y + h + 10 && !this.doors.office.enable;
-    const open = near && !this.state.riding && !this.state.pushing && (this.state.zone === 'office' || leaving || this.within(OFFICE_HOURS));
+    const open = near && !this.state.riding && !this.state.pushing && (this.state.zone === 'office' || leaving || this.officeOpen());
     if (this.doors.office.enable !== open) return;
     this.doors.office.enable = !open;
     this.prop('glass-door').setFrame(open ? 1 : 0);
@@ -1263,7 +1344,7 @@ export class DelhiScene extends Phaser.Scene {
       case 'bed':
         return isBedtime(minuteOfDay) ? '[E] Sleep until 7 AM' : '[E] Nap for an hour';
       case 'office_door':
-        return this.within(OFFICE_HOURS) ? null : prompt;
+        return this.officeOpen() ? null : prompt;
       case 'petrol_pump':
         return '[E] Fuel & service';
       default:
@@ -1318,7 +1399,7 @@ export class DelhiScene extends Phaser.Scene {
         this.dismount();
         return this.say(this.state.petrolL > 0 ? 'scooter_off' : 'scooter_dead');
       case 'office_door':
-        return this.say('office_closed');
+        return this.say(isSunday(this.state.day) ? 'sunday' : 'office_closed');
       case 'desk':
         return this.startWork();
       case 'boss':
@@ -1651,7 +1732,7 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private startWork(): void {
-    if (!isWorkTime(this.state.minuteOfDay)) return this.say('work_closed');
+    if (!isWorkTime(this.state)) return this.say(isSunday(this.state.day) ? 'sunday' : 'work_closed');
     this.state = { ...this.state, phase: 'working', prompt: this.state.learned.includes('stopping') ? '[E]' : '[E] Stop working' };
     this.player.setPosition(DESK_POS.x, DESK_POS.y).setDepth(DESK_POS.y).setFrame(12);
     this.audio.setLoop('typing', 0.03);
@@ -1678,7 +1759,11 @@ export class DelhiScene extends Phaser.Scene {
 
   /** Pops up a line from the ink story. */
   private say(knot: string, durationMs = 2600): void {
-    const { text, speaker } = this.voice(line(knot));
+    this.speak(line(knot), durationMs);
+  }
+
+  private speak(words: string, durationMs: number): void {
+    const { text, speaker } = this.voice(words);
     this.speechTimer?.remove();
     this.speechTimer = this.time.delayedCall(durationMs, () => this.setState({ speech: null }));
     this.setState({ speech: text, speaker });

@@ -64,6 +64,7 @@ export interface SimState {
   gigDay: number;
   wear: number;
   outsideMinutes: number;
+  pendingDeductionInr: number;
   goodDays: number;
   lastBonus: number | null;
   outfit: OutfitId;

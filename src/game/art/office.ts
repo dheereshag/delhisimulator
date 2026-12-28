@@ -7,6 +7,8 @@ function skyline(p: Pix, x: number, y: number, w: number, h: number): void {
   for (let i = 0; i < w; i += 7) {
     const top = 5 + ((i * 13) % 9);
     p.rect(x + i, y + top, Math.min(6, w - i), h - top, i % 2 ? '#8497a4' : '#73879a');
+    p.rect(x + i, y + top, 1, h - top, '#526e84');
+    if (i % 3 === 0) p.rect(x + i + 1, y + top - 3, 1, 3, '#677e8d');
     for (let j = top + 2; j < h - 1; j += 3) p.rect(x + i + 1, y + j, Math.min(4, w - i - 1), 1, '#c9d8dc');
   }
 }
@@ -75,6 +77,8 @@ export const office: SpriteSet = {
       p.box(1, 1, 26, 12, '#5b8791', '#a9c8cc', '#3f626b');
       for (const x of [1, 25]) p.rect(x, 1, 2, 23, '#5b8791');
       p.rect(1, 1, 1, 23, '#a9c8cc');
+      p.rect(3, 9, 22, 3, '#2f465b', 0.48);
+      p.rect(3, 2, 22, 1, '#82b5b7');
       p.rect(4, 3, 2, 2, '#f0d060');
       p.rect(22, 3, 2, 2, '#f08a8a');
       p.box(3, 12, 22, 5, WOOD[0], WOOD[1], WOOD[2]);

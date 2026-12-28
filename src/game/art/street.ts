@@ -2,7 +2,13 @@ import { drawScooter } from './people.ts';
 import type { Pix, SpriteSet } from './pix.ts';
 
 function leaves(p: Pix, cx: number, cy: number, r: number): void {
-  p.oval(cx, cy, r, r - 3, '#3f6b3c');
+  p.oval(cx, cy, r, r - 3, '#244938');
+  p.oval(cx, cy - 2, r - 1, r - 5, '#45783e');
+  for (let i = -6; i <= 6; i += 4) {
+    p.oval(cx + i, cy - 2 + i % 3, 4, 3, '#35663e');
+    p.oval(cx + i, cy - 4 + i % 3, 3, 2, '#77a74b');
+    p.rect(cx + i - 1, cy - 6 + i % 3, 2, 1, '#b9c963');
+  }
   p.oval(cx - 3, cy - 3, r - 5, r - 7, '#578a4a');
   p.specks(cx - r + 4, cy - r + 6, r * 2 - 8, r * 2 - 14, ['#79a95c', '#2f5532'], r * 4, r);
 }
@@ -98,7 +104,13 @@ export const street: SpriteSet = {
       p.rect(19, 5, 6, 4, '#96623e');
       p.rect(19, 4, 6, 2, '#211b1a');
       p.rect(18, 9, 8, 4, '#a89a6a');
-      p.rect(33, 13, 2, 3, '#f3dd9a');
+      p.dot(23, 7, '#301c18');
+      p.rect(2, 3, 26, 1, '#f9c641');
+      p.rect(4, 14, 27, 1, '#9ac64a');
+      p.rect(6, 15, 14, 3, '#286049');
+      p.rect(23, 15, 6, 2, '#f2bd37');
+      p.rect(3, 19, 29, 1, '#193944');
+      p.rect(33, 13, 2, 3, '#fff6b9');
       p.rect(1, 14, 1, 3, '#d2453a');
     },
   },
@@ -119,6 +131,12 @@ export const street: SpriteSet = {
       p.rect(18, 11, 3, 1, '#6d747b');
       p.rect(48, 11, 2, 3, '#f3dd9a');
       p.rect(2, 11, 2, 3, '#d2453a');
+      p.line(24, 8, 28, 3, '#86a8b6');
+      p.line(26, 8, 30, 3, '#5b7783');
+      p.rect(3, 14, 46, 1, '#77868d');
+      p.rect(24, 11, 3, 1, '#64747c');
+      p.rect(33, 8, 3, 2, '#293944');
+      p.rect(46, 11, 3, 1, '#fff8b2');
       for (const x of [11, 40]) {
         p.oval(x, 17, 3, 3, '#231f20');
         p.oval(x, 17, 1, 1, '#a9b0b7');

@@ -51,6 +51,7 @@ const saveSchema = z.object({
   groceries: count,
   stock: stock.optional(),
   outsideMinutes: count.default(0),
+  pendingDeductionInr: count.default(0),
   goodDays: count.default(0),
   lastBonus: count.nullable().default(null),
   incident: z.object({

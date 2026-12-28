@@ -1,4 +1,3 @@
-import { JOB } from './config.ts';
 import { advanceMinutes } from './simulation.ts';
 import type { Menu, SimState } from './types.ts';
 
@@ -13,7 +12,6 @@ export interface Incident {
 
 const BRIBE = 900;
 const AMBULANCE = 250;
-const DAILY_LOSS = (JOB.endMinute - JOB.startMinute) * JOB.outsidePenaltyInr;
 
 export function impact(state: SimState, kind: Incident['kind'], speed: number, roll = Math.random): SimState {
   if (state.incident) return state;
@@ -110,11 +108,11 @@ export function incidentMenu(state: SimState): Menu {
   }
   const jail = stage === 'jail';
   return {
-    title: jail ? `Uttam Nagar lockup · ${days}d served · ₹${days * DAILY_LOSS} lost pay. The bill still stands.`
+    title: jail ? `Uttam Nagar lockup · ${days}d served · ₹${state.pendingDeductionInr} due from future wages. The bill still stands.`
       : 'The officer arrives. “Pay the hospital and my cut, or spend the night inside.”',
     options: [
       { id: 'bribe', label: `Bribe ₹${releasePrice(days)} + bill ₹${hospitalBill} · Debt allowed` },
-      { id: 'wait', label: `${jail ? 'Stay' : 'Refuse'} · 24h · −12 HP · −₹${DAILY_LOSS} · Next bribe ₹${releasePrice(days + 1)}` },
+      { id: 'wait', label: `${jail ? 'Stay' : 'Refuse'} · 24h · −12 HP · Missed shifts dock pay · Next bribe ₹${releasePrice(days + 1)}` },
     ],
   };
 }

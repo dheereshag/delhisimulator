@@ -86,6 +86,7 @@ function initialWork() {
     meetingBonus: 0,
     meetingDay: 0,
     outsideMinutes: 0,
+    pendingDeductionInr: 0,
     goodDays: 0,
     lastBonus: null,
     workedToday: 0,
@@ -186,10 +187,11 @@ function tick(state: SimState): SimState {
   const healthDelta = sleeping ? HEALTH.sleepGainPerMin * (state.roomAqi > 200 ? 0.6 : 1) : -drain;
 
   const detained = state.incident?.stage === 'jail';
-  const away = (detained || (state.zone !== 'office' && state.arrivedAt !== null)) && isWorkTime(state.minuteOfDay);
+  const shift = isWorkTime(state);
+  const away = (sleeping || detained || (state.zone !== 'office' && state.arrivedAt !== null)) && shift;
   const next = {
     ...state,
-    balanceInr: state.balanceInr - (away ? JOB.outsidePenaltyInr : 0),
+    pendingDeductionInr: state.pendingDeductionInr + (away ? JOB.outsidePenaltyInr : 0),
     outsideMinutes: state.outsideMinutes + Number(away),
     day: state.day + (newDay ? 1 : 0),
     minuteOfDay: (state.minuteOfDay + 1) % DAY,
@@ -197,7 +199,7 @@ function tick(state: SimState): SimState {
     roomAqi: state.roomAqi + (targetAqi - state.roomAqi) * AIR.roomMixPerMin,
     meterUnits: state.meterUnits + loadWatts(state) / 1000 / 60,
     workedToday: newDay ? 0 : state.workedToday,
-    arrivedAt: newDay ? null : state.arrivedAt ?? (state.zone === 'office' && isWorkTime(state.minuteOfDay) ? state.minuteOfDay : null),
+    arrivedAt: newDay ? null : state.arrivedAt ?? (state.zone === 'office' && shift ? state.minuteOfDay : null),
   };
   if (!newDay) return next;
   return startNextDay(state, next);
@@ -382,23 +384,30 @@ export function payChallan(state: SimState): SimState {
 
 // --- Work and rent ---
 
-export function isWorkTime(minuteOfDay: number): boolean {
-  return minuteOfDay >= JOB.startMinute && minuteOfDay < JOB.endMinute;
+export function isSunday(day: number): boolean {
+  return day % 7 === 0;
+}
+
+export function isWorkTime({ day, minuteOfDay }: SimState): boolean {
+  return !isSunday(day) && minuteOfDay >= JOB.startMinute && minuteOfDay < JOB.endMinute;
 }
 
 export function qualifiesToday(state: SimState): boolean {
-  return state.incident?.stage !== 'jail' && state.arrivedAt !== null && state.arrivedAt <= JOB.lateMinute &&
+  return !isSunday(state.day) && state.incident?.stage !== 'jail' && state.arrivedAt !== null && state.arrivedAt <= JOB.lateMinute &&
     state.workedToday >= JOB.targetMinutes && state.outsideMinutes === 0;
 }
 
 export function applyWork(state: SimState, minutes: number): SimState {
-  if (state.incident || state.zone !== 'office' || !isWorkTime(state.minuteOfDay)) return state;
+  if (state.incident || state.zone !== 'office' || !isWorkTime(state)) return state;
   const worked = Math.min(minutes, Math.max(0, JOB.endMinute - state.minuteOfDay));
   const next = advanceMinutes(state, worked);
+  const wages = worked * JOB.wageInrPerMin;
+  const withheld = Math.min(wages, next.pendingDeductionInr);
   return {
     ...next,
     workedToday: next.workedToday + worked,
-    balanceInr: next.balanceInr + worked * JOB.wageInrPerMin,
+    balanceInr: next.balanceInr + (wages - withheld),
+    pendingDeductionInr: next.pendingDeductionInr - withheld,
   };
 }
 

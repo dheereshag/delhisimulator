@@ -125,6 +125,10 @@ export const home: SpriteSet = {
       p.rect(1, 14, 16, 2, '#cfe0ea');
       for (let y = 19; y < 28; y += 4) p.rect(1, y, 16, 1, '#5b8bad');
       for (let x = 4; x < 16; x += 4) p.rect(x, 16, 1, 13, '#345a77');
+      p.rect(1, 16, 2, 12, '#d9ffff', 0.24);
+      p.rect(15, 16, 2, 12, '#17192f', 0.5);
+      p.rect(2, 26, 13, 2, '#163145', 0.5);
+      for (const x of [4, 8, 12]) p.dot(x, 27, '#eeb65c');
       if (f === 1) p.rect(5, 16, 8, 12, '#5b8bad', 0.45);
     },
   },
@@ -271,6 +275,14 @@ export const home: SpriteSet = {
       p.rect(0, 0, 30, 18, '#8f3f3d');
       p.rect(1, 1, 28, 16, '#b7624c');
       p.rect(3, 3, 24, 12, '#8f3f3d');
+      for (let x = 2; x < 29; x += 3) {
+        p.dot(x, 1, '#ffdb89');
+        p.dot(x, 16, '#ffdb89');
+      }
+      for (let y = 2; y < 17; y += 2) {
+        p.dot(0, y, '#ffe3ac');
+        p.dot(29, y, '#ffe3ac');
+      }
       for (let x = 5; x < 25; x += 6) {
         p.rect(x, 7, 3, 4, '#e0b86a');
         p.dot(x + 1, 6, '#e0b86a');

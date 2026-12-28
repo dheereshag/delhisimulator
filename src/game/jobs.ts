@@ -1,5 +1,5 @@
 import { JOB, SHOP_HOURS } from './config.ts';
-import { advanceMinutes, applyWork } from './simulation.ts';
+import { advanceMinutes, applyWork, isWorkTime } from './simulation.ts';
 import type { SimState } from './types.ts';
 
 export const JOBS = {
@@ -16,7 +16,7 @@ export function available(state: SimState, task: Task): boolean {
   const end = state.minuteOfDay + JOBS[task].minutes;
   if (task === 'pitch' || task === 'notes') {
     if (state.zone !== 'office' || state.meetingDay === state.day) return false;
-    if (state.minuteOfDay < JOB.startMinute || end > JOB.endMinute) return false;
+    if (!isWorkTime(state) || end > JOB.endMinute) return false;
     return task === 'notes' || (!state.brokenPhone && state.outfit === 'formal');
   }
   if (state.zone !== 'street' || state.gigDay === state.day) return false;

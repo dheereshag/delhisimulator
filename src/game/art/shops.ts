@@ -34,6 +34,9 @@ function building({ w, floors, wall, light, dark, ground }: Building, shut: bool
       p.rect(0, ROOF, 1, h - ROOF, light);
       p.rect(w - 2, ROOF, 2, h - ROOF, dark);
       ground(p, w, h - GROUND, shut);
+      if (!shut && ground === generalStore) awning(p, h - 33, 75, '#db4630');
+      if (!shut && ground === sweetShop) awning(p, h - 33, 75, '#ed8e2f');
+      if (!shut && ground === tailor) awning(p, h - 33, 75, '#9168bb');
       // Leaky drainpipe, damp plaster and exposed brick in the narrow gaps between shops.
       const pipe = floors % 2 ? 2 : w - 5;
       p.rect(pipe, ROOF, 3, h - ROOF - 2, '#554c42');
@@ -48,6 +51,17 @@ function building({ w, floors, wall, light, dark, ground }: Building, shut: bool
       }
     },
   };
+}
+
+function awning(p: Pix, y: number, width: number, color: string): void {
+  p.rect(2, y + 3, width, 5, INK, 0.45);
+  for (let x = 2; x < width + 2; x += 5) {
+    const fabric = (x - 2) % 10 ? color : '#fff0c8';
+    p.rect(x, y, 5, 4, fabric);
+    p.rect(x + 1, y + 4, 3, 1, fabric);
+    p.rect(x, y, 5, 1, '#ffffff', 0.32);
+    p.rect(x, y + 3, 5, 1, INK, 0.25);
+  }
 }
 
 function roof(p: Pix, w: number, light: string, dark: string): void {
@@ -73,6 +87,7 @@ function storey(p: Pix, w: number, y: number, seed: number, light: string, dark:
   const inner = w - 12;
   p.rect(6, y + 5, inner, 31, dark);
   p.rect(6, y + 5, inner, 3, INK, 0.35);
+  for (let i = 0; i < 9; i++) p.rect(6, y + 8 + i, inner, 1, '#341b3c', 0.27 - i * 0.03);
   // Door with a wire-mesh upper half
   const door = seed % 2 ? 12 : w - 24;
   p.rect(door, y + 9, 12, 27, '#5a3d2c');

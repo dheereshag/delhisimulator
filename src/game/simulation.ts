@@ -1,3 +1,4 @@
+import { creditSalary, gameOver, settleMidnight } from './finance.ts';
 import {
   AIR,
   GAS_REFILL_INR,
@@ -101,6 +102,11 @@ export function createInitialState(): SimState {
     day: 1,
     minuteOfDay: 7 * 60,
     balanceInr: 340,
+    monthPay: 0,
+    salarySlips: [],
+    lastCredit: null,
+    loan: null,
+    xpShare: 0,
     health: 82,
     mood: 'okay',
     ...initialHome(),
@@ -215,12 +221,12 @@ function startNextDay(state: SimState, next: SimState): SimState {
     next.balanceInr += next.lastBonus;
     next.goodDays = 0;
   }
-  return next;
+  return settleMidnight(next);
 }
 
 export function advanceMinutes(state: SimState, minutes: number): SimState {
   let next = state;
-  for (let i = 0; i < minutes; i++) next = tick(next);
+  for (let i = 0; i < minutes && !gameOver(next); i++) next = tick(next);
   return next;
 }
 
@@ -240,11 +246,15 @@ export function applySleep(state: SimState): SimState {
   return { ...rested, phase: night ? 'alarm' : 'exploring', alarmRinging: night, mood: night ? 'okay' : state.mood };
 }
 
+export function ringingMinute(state: SimState): SimState {
+  return { ...advanceMinutes({ ...state, phase: 'sleeping' }, 1), phase: 'alarm' };
+}
+
 export function applySnooze(state: SimState): SimState {
   return { ...advanceMinutes({ ...state, phase: 'sleeping' }, 10), phase: 'alarm', alarmRinging: false };
 }
 
-/** Out of HP: a clinic visit costs six hours and money, even if that puts him in debt. Then he wakes up at home. */
+/** Out of HP: a clinic visit costs six hours and money, and can end the run. */
 export function applyCollapse(state: SimState): SimState {
   const later = advanceMinutes({ ...state, phase: 'sleeping', zone: 'room', riding: false, pushing: false }, HEALTH.collapseMinutes);
   return {
@@ -333,6 +343,10 @@ export function kicksNeeded(roll: number, wear = 0): number {
 
 export type Fuel = 'Regular' | 'XP95';
 
+export function scooterPerformance({ xpShare, brokenMirror }: SimState) {
+  return { torque: 1 + 0.25 * xpShare, speed: (1 + 0.15 * xpShare) * (brokenMirror ? 0.55 : 1) };
+}
+
 export function fuelPrice(fuel: Fuel): number {
   return fuel === 'Regular' ? SCOOTER.petrolInrPerL : SCOOTER.xp95InrPerL;
 }
@@ -349,6 +363,7 @@ export function fillPetrol(state: SimState, wantedL: number = SCOOTER.tankL, fue
     ...state,
     fuelStock: { ...state.fuelStock, [fuel]: state.fuelStock[fuel] - litres },
     petrolL: state.petrolL + litres,
+    xpShare: (state.petrolL * state.xpShare + (fuel === 'XP95' ? litres : 0)) / (state.petrolL + litres),
     balanceInr: Math.max(0, state.balanceInr - litres * fuelPrice(fuel)),
   };
 }
@@ -357,7 +372,8 @@ export function burnPetrol(state: SimState, distancePx: number): SimState {
   if (distancePx <= 0 || !state.petrolL) return state;
   const usage = distancePx * SCOOTER.litresPerPx * (1 + state.wear / 250);
   const wear = clamp(state.wear + distancePx * 100 / SCOOTER.serviceIntervalPx);
-  return { ...state, wear, petrolL: Math.max(0, state.petrolL - usage) };
+  const petrolL = Math.max(0, state.petrolL - usage);
+  return { ...state, wear, petrolL, xpShare: petrolL ? state.xpShare : 0 };
 }
 
 export function serviceScooter(state: SimState): SimState {
@@ -377,7 +393,7 @@ export function payBribe(state: SimState): SimState {
   return { ...state, balanceInr: state.balanceInr - POLICE.bribeInr, mood: 'annoyed' };
 }
 
-/** Dearer than a bribe and payable on credit, but the receipt covers him for the rest of the day. */
+/** Dearer than a bribe, but the receipt covers him for the rest of the day. */
 export function payChallan(state: SimState): SimState {
   return { ...state, balanceInr: state.balanceInr - POLICE.challanInr, challanDay: state.day, mood: 'annoyed' };
 }
@@ -398,15 +414,14 @@ export function qualifiesToday(state: SimState): boolean {
 }
 
 export function applyWork(state: SimState, minutes: number): SimState {
-  if (state.incident || state.zone !== 'office' || !isWorkTime(state)) return state;
+  if (gameOver(state) || state.incident || state.zone !== 'office' || !isWorkTime(state)) return state;
   const worked = Math.min(minutes, Math.max(0, JOB.endMinute - state.minuteOfDay));
   const next = advanceMinutes(state, worked);
   const wages = worked * JOB.wageInrPerMin;
   const withheld = Math.min(wages, next.pendingDeductionInr);
   return {
-    ...next,
+    ...creditSalary(next, wages - withheld),
     workedToday: next.workedToday + worked,
-    balanceInr: next.balanceInr + (wages - withheld),
     pendingDeductionInr: next.pendingDeductionInr - withheld,
   };
 }

@@ -21,7 +21,7 @@ export class AudioEngine {
     snooze: sound('snooze', 0.049),
     cash: sound('cash', 0.04),
     kick: sound('kick', 0.09),
-    engineStart: sound('engine-start', 0.08),
+    engineStart: sound('engine-start', 0.18),
     thud: sound('thud', 0.09),
     whistle: sound('whistle', 0.05),
   };
@@ -64,9 +64,12 @@ export class AudioEngine {
     loop.howl.fade(loop.howl.volume(), volume, 300);
   }
 
-  setEngineRate(rate: number): void {
+  runEngine(speed: number, throttle: boolean): void {
+    this.setLoop('engine', throttle ? 0.16 : 0.10);
+    const rate = Math.round((0.96 + speed + (throttle ? 0.12 : 0)) * 40) / 40;
+    const engine = this.loops.engine.howl;
     // While sound is locked howler queues every call, and a long enough queue overflows the stack.
-    if (this.isUnlocked()) this.loops.engine.howl.rate(rate);
+    if (this.isUnlocked() && engine.rate() !== rate) engine.rate(rate);
   }
 
   playFootstep(zone: ZoneId): void {

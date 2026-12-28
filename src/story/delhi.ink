@@ -2,7 +2,7 @@
 // interactable and people knots match the object names in public/maps/delhi.json.
 
 === alarm_start ===
-7 AM. The alarm is screaming. So is my soul.
+The alarm is screaming. So is my soul.
 -> END
 
 === alarm_again ===
@@ -394,7 +394,7 @@ Raju called the next gali. Two meals, delivered before I could finish complainin
 -> END
 
 === fracture ===
-I can't balance on this leg. Life Care Hospital is just east of the petrol pump. They take credit.
+I can't balance on this leg. Life Care Hospital is just east of the petrol pump.
 -> END
 
 === cracked ===

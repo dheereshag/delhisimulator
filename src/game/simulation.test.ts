@@ -158,7 +158,7 @@ test('five full work days cover the rent', () => {
   assert.match(buildSnapshot(paid).rentNote, /due in 8 days/);
 });
 
-test('collapsing costs money, even into debt', () => {
+test('collapse fees can push cash below zero', () => {
   const after = applyCollapse(awake({ health: 0, balanceInr: 50, zone: 'street', riding: true }));
   assert.equal(after.zone, 'room');
   assert.equal(after.riding, false);

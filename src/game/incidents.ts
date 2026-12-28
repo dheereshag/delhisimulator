@@ -1,3 +1,4 @@
+import { gameOver } from './finance.ts';
 import { advanceMinutes } from './simulation.ts';
 import type { Menu, SimState } from './types.ts';
 
@@ -32,14 +33,39 @@ export function impact(state: SimState, kind: Incident['kind'], speed: number, r
   };
 }
 
-export function releasePrice(days: number): number {
-  return Math.max(100, BRIBE - 200 * days);
-}
+const shifts = [
+  { id: 'packing', task: 'Fold paper bags', hours: 4, pay: 110, strain: 0 },
+  { id: 'kitchen', task: 'Prep meals', hours: 6, pay: 180, strain: 2 },
+  { id: 'binding', task: 'Bind registers', hours: 8, pay: 250, strain: 4 },
+];
 
-function jailDay(state: SimState, incident: Incident): SimState {
+function jailDay(state: SimState, incident: Incident, choice: string): SimState {
+  const shift = shifts.find(({ id }) => id === choice);
+  if (choice !== 'wait' && (!shift || incident.stage !== 'jail')) return state;
   const jailed: Incident = { ...incident, stage: 'jail', days: incident.days + 1 };
   const later = advanceMinutes({ ...state, incident: jailed }, 1440);
-  return { ...later, needsMedicine: true, health: Math.max(1, state.health - 12), mood: 'annoyed' };
+  if (gameOver(later)) return later;
+  return {
+    ...later, needsMedicine: true, mood: 'annoyed',
+    balanceInr: later.balanceInr + (shift?.pay ?? 0),
+    health: Math.max(1, state.health - 12 - (shift?.strain ?? 0)),
+  };
+}
+
+function custodyMenu(state: SimState, { days, hospitalBill, stage }: Incident): Menu {
+  const jailed = stage === 'jail';
+  const warning = state.balanceInr < BRIBE + hospitalBill ? ' · Game over' : '';
+  return {
+    title: jailed ? `Lockup · Day ${days} · ₹${Math.floor(state.balanceInr)} cash · ₹${state.pendingDeductionInr} off wages. One shift per 24h.`
+      : 'The officer arrives. “Pay the hospital and my cut, or spend the night inside.”',
+    options: [
+      ...(jailed ? shifts.map(({ id, task, hours, pay, strain }) => ({
+        id, label: `${task} · ${hours}h · +₹${pay} · −${12 + strain} HP`,
+      })) : []),
+      { id: 'wait', label: `${jailed ? 'Rest' : 'Refuse'} · 24h · −12 HP · Missed shifts dock pay` },
+      { id: 'bribe', label: `Bribe ₹${BRIBE} + bill ₹${hospitalBill}${warning}` },
+    ],
+  };
 }
 
 function settle(state: SimState, incident: Incident, extra = 0): SimState {
@@ -53,8 +79,8 @@ function settle(state: SimState, incident: Incident, extra = 0): SimState {
 /** A disputed bill remains due even if the police intervene. */
 export function resolveIncident(state: SimState, choice: string): SimState {
   const incident = state.incident;
-  if (!incident) return state;
-  const { stage, days } = incident;
+  if (!incident || gameOver(state)) return state;
+  const { stage } = incident;
   if (stage === 'bill' || stage === 'warning') {
     if (choice === 'pay') return settle(state, incident);
     if (choice !== 'argue') return state;
@@ -62,8 +88,7 @@ export function resolveIncident(state: SimState, choice: string): SimState {
     return { ...later, health: Math.max(1, later.health), incident: { ...incident, stage: stage === 'bill' ? 'warning' : 'police' } };
   }
   if (stage === 'police' || stage === 'jail') {
-    if (choice === 'wait') return jailDay(state, incident);
-    if (choice === 'bribe') return settle(state, incident, releasePrice(days));
+    return choice === 'bribe' ? settle(state, incident, BRIBE) : jailDay(state, incident, choice);
   }
   if (stage !== 'recovery') return state;
   if (choice === 'leave') return { ...state, incident: null };
@@ -95,24 +120,16 @@ function recoveryMenu(state: SimState, incident: Incident): Menu {
 
 export function incidentMenu(state: SimState): Menu {
   const incident = state.incident!;
-  const { stage, days, hospitalBill } = incident;
+  const { stage, hospitalBill } = incident;
   if (stage === 'recovery') return recoveryMenu(state, incident);
   if (stage === 'bill' || stage === 'warning') {
     return {
       title: stage === 'bill' ? 'You hit a pedestrian. “My wrist! Who’s paying for the X-ray?”' : '“One more excuse and I’m calling the police.”',
       options: [
-        { id: 'pay', label: `Pay hospital bill · ₹${hospitalBill}` },
+        { id: 'pay', label: `Pay hospital bill · ₹${hospitalBill}${state.balanceInr < hospitalBill ? ' · Game over' : ''}` },
         { id: 'argue', label: stage === 'bill' ? 'Dispute the bill · 10 min' : 'Keep arguing · Police called · 10 min' },
       ],
     };
   }
-  const jail = stage === 'jail';
-  return {
-    title: jail ? `Uttam Nagar lockup · ${days}d served · ₹${state.pendingDeductionInr} due from future wages. The bill still stands.`
-      : 'The officer arrives. “Pay the hospital and my cut, or spend the night inside.”',
-    options: [
-      { id: 'bribe', label: `Bribe ₹${releasePrice(days)} + bill ₹${hospitalBill} · Debt allowed` },
-      { id: 'wait', label: `${jail ? 'Stay' : 'Refuse'} · 24h · −12 HP · Missed shifts dock pay · Next bribe ₹${releasePrice(days + 1)}` },
-    ],
-  };
+  return custodyMenu(state, incident);
 }

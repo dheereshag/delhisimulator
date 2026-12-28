@@ -4,7 +4,8 @@ import { GameBridge } from '../game/bridge.ts';
 import { icons, type IconId } from '../game/art/icons.ts';
 import { Pix } from '../game/art/pix.ts';
 import { healthLimit, formatClock, isSunday, qualifiesToday, unpaidBill } from '../game/simulation.ts';
-import { JOB, SCOOTER } from '../game/config.ts';
+import { gameOver, loanOffers, MONTH, TERM } from '../game/finance.ts';
+import { JOB, RENT, SCOOTER } from '../game/config.ts';
 import type { Anchors, Menu, Mood, SimSnapshot } from '../game/types.ts';
 
 function statColor(value: number): string {
@@ -35,10 +36,8 @@ const HUD_HTML = `
     <canvas class="absolute left-1/2 top-[38%] max-h-[43vh] w-[min(80vw,76vh)] -translate-1/2 [image-rendering:pixelated]" data-hud="cell" aria-label="Aman in police lockup"></canvas>
   </div>
   <section class="hud-panel left-2" data-hud="air" aria-label="Air quality">
-    <button class="hud-toggle" data-cmd="expand" aria-expanded="false" aria-controls="air-info">
-      AQI <span data-hud="aqi"></span>
-    </button>
-    <div id="air-info" class="hud-info" hidden>
+    <div class="hud-header">AQI <span data-hud="aqi"></span></div>
+    <div class="hud-info">
       <div data-hud="aqi-label"></div>
       <div data-hud="place"></div>
       <div class="text-[#ff9b6a]" data-hud="exposure">Smog is hurting you</div>
@@ -47,15 +46,16 @@ const HUD_HTML = `
 
   <section class="hud-panel right-2" data-hud="status" aria-label="Character status">
     <div class="flex items-center justify-end">
-      <button class="hud-toggle" data-cmd="expand" aria-expanded="false" aria-controls="status-info">
+      <div class="hud-header" data-hud="time">
         <span class="text-amber" data-hud="weekday"></span>
         <span data-hud="clock"></span>
-      </button>
+      </div>
+      <button class="cursor-pointer px-2 py-2 text-[11px] hover:text-amber" data-cmd="visibility" aria-pressed="true">Hide HUD</button>
       <button type="button" class="pointer-events-auto cursor-pointer border-l border-white/20 px-2 hover:text-amber focus-visible:text-amber" data-cmd="settings" aria-label="Settings">
         <svg viewBox="0 0 24 24" class="size-5 drop-shadow-[0_1px_1px_#000]" fill="currentColor" stroke="#000" stroke-width="1" fill-rule="evenodd"><path d="M10 2h4l.6 2.7 1.9.8 2.4-1.5 2.8 2.8-1.5 2.4.8 1.9 2.7.6v4l-2.7.6-.8 1.9 1.5 2.4-2.8 2.8-2.4-1.5-1.9.8L14 23h-4l-.6-2.7-1.9-.8-2.4 1.5-2.8-2.8 1.5-2.4-.8-1.9L.3 14V10l2.700-.6.8-1.900L2.300 5.100 5.100 2.300l2.400 1.500 1.900-.8zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" /></svg>
       </button>
     </div>
-    <div id="status-info" class="hud-info flex flex-col items-end gap-1" hidden>
+    <div data-hud="details" class="hud-info flex flex-col items-end gap-1">
       <div class="font-hud text-xl leading-none font-normal" data-hud="money"></div>
       <div class="text-[10px]" data-hud="rent"></div>
       <div class="flex items-center gap-1.5 text-[10px]">
@@ -75,9 +75,21 @@ const HUD_HTML = `
   <section class="absolute top-0 left-0" data-hud="popup" aria-live="polite">
     <div class="relative max-w-72 rounded-2xl border-[3px] border-ink bg-paper px-3.5 py-2.5 text-[13px] leading-snug text-ink shadow-[0_3px_0_#0005]" data-hud="bubble">
       <span class="absolute -top-3 left-3 rounded-full border-2 border-ink bg-amber px-2 text-[10px]" data-hud="speaker"></span>
+      <div data-hud="alarm" class="mb-2 flex items-center gap-3 rounded-lg bg-[#262434] px-3 py-2 text-amber" hidden>
+        <div class="dial"><i data-hud="hour"></i><i data-hud="minute"></i></div>
+        <time class="font-mono text-xl tabular-nums" data-hud="digits"></time>
+      </div>
       <div data-hud="speech"></div>
       <div class="mt-2 grid gap-0.5" data-hud="options"></div>
       <i class="absolute size-3 rotate-45 border-ink bg-paper" data-hud="tail"></i>
+    </div>
+  </section>
+
+  <section class="pointer-events-auto absolute inset-0 z-10 grid place-items-center bg-[#171723]/95" data-hud="over" hidden>
+    <div class="grid gap-4 text-center">
+      <h2 class="font-hud text-4xl text-amber">Game over</h2>
+      <p data-hud="loss"></p>
+      <button class="${BUTTON} bg-amber text-ink" data-cmd="restart">Start a new game</button>
     </div>
   </section>
 
@@ -94,6 +106,12 @@ const HUD_HTML = `
           <div class="text-white/70" data-hud="rules"></div>
         </div>
       </section>
+      <details class="rounded-xl border border-ink/30 p-3">
+        <summary class="cursor-pointer">Salary slips &amp; personal loans</summary>
+        <p class="mt-2 text-xs" data-hud="salary"></p>
+        <p class="my-2 text-xs" data-hud="loans"></p>
+        <div class="grid gap-2 text-xs" data-hud="offers"></div>
+      </details>
       <button type="button" class="${BUTTON}" data-cmd="mute" data-hud="mute"></button>
       <button type="button" class="${BUTTON}" data-cmd="new-game" data-hud="new-game"></button>
       <dl class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[11px]">
@@ -154,6 +172,32 @@ class Hud {
     this.el('new-game').textContent = this.sureAboutNewGame ? 'Delete my progress and start over' : 'New game';
   };
 
+  private renderBank(selected?: string): void {
+    const { loan, salarySlips, day, monthPay, lastCredit, balanceInr } = this.state;
+    const month = Math.ceil(day / MONTH);
+    const slips = [1, 2, 3].map((offset, i) =>
+      month <= offset ? '—' : `M${month - offset} · ${salarySlips[i] ? '₹' + salarySlips[i] : 'No slip'}`);
+    const credit = lastCredit ? `Last credit ₹${lastCredit.amount} on day ${lastCredit.day} at ${formatClock(lastCredit.minute)}.` : '';
+    this.el('salary').textContent = `Salary credits as you work. ${credit} Month ${month} · ₹${monthPay} net so far. Previous 30-day months · ${slips.join(' / ')}`;
+    const offers = this.el('offers');
+    offers.replaceChildren();
+    if (loan) {
+      this.el('loans').textContent = `${loan.bank} · ₹${loan.principal} at ${loan.rate}% p.a. · ${loan.remaining} × ₹${loan.emi} left. Next debit on day ${loan.dueDay}.`;
+      return;
+    }
+    this.el('loans').textContent = balanceInr > RENT.amountInr ? `Loans open at ₹${RENT.amountInr} cash or less.`
+      : 'Banks check three slips. Missing months count as ₹0. Minimum average ₹1,000. Instalments auto-debit every 30 days. A negative balance ends your run.';
+    for (const { bank, principal, rate, emi } of loanOffers(this.state)) {
+      const button = document.createElement('button');
+      button.className = BUTTON;
+      button.dataset.cmd = bank === selected ? 'borrow' : 'quote';
+      button.dataset.bank = bank;
+      button.textContent = bank === selected ? `Confirm ₹${principal} from ${bank} · Repay ₹${emi * TERM} total`
+        : `${bank} · ₹${principal} at ${rate}% p.a. · ${TERM} × ₹${emi}`;
+      offers.append(button);
+    }
+  }
+
   private renderStats(): void {
     const state = this.state;
     this.el('date').textContent = `Day ${state.day} · ${this.el('weekday').textContent} · ${formatClock(state.minuteOfDay)}`;
@@ -175,6 +219,7 @@ class Hud {
       return [term, detail];
     }));
     this.renderAttendance(state);
+    this.renderBank();
   }
 
   private renderAttendance = (state: SimSnapshot['state']): void => {
@@ -214,6 +259,13 @@ class Hud {
     this.el('prompt').textContent = state.prompt?.replace(/^\[E\] /, 'E · ').replace(/^\[E\]$/, 'E') ?? '';
     this.el('prompt').hidden = !state.prompt || !['exploring', 'working'].includes(state.phase) || state.menu !== null;
 
+    const alarm = state.phase === 'alarm';
+    this.el('alarm').hidden = !alarm;
+    if (alarm) {
+      this.el('digits').textContent = formatClock(state.minuteOfDay);
+      this.el('hour').style.transform = `rotate(${state.minuteOfDay / 2}deg)`;
+      this.el('minute').style.transform = `rotate(${state.minuteOfDay * 6}deg)`;
+    }
     const content = state.menu ?? state.speech;
     this.el('popup').hidden = !content;
     if (content && content !== this.shown) {
@@ -227,8 +279,7 @@ class Hud {
     [...this.el('options').children].forEach((option, i) => ((option as HTMLElement).dataset.on = String(i === state.menuIndex)));
   }
 
-  private render = ({ state, clockText, zoneLabel, aqiMeta, aqi, temperatureC, rentNote }: SimSnapshot): void => {
-    this.container.hidden = false;
+  private renderEnvironment({ clockText, zoneLabel, aqiMeta, aqi, temperatureC }: SimSnapshot): void {
     this.el('aqi').textContent = String(aqi);
     this.el('aqi').style.color = this.el('aqi-label').style.color = aqiMeta.color;
     this.el('aqi-label').textContent = aqiMeta.label;
@@ -236,16 +287,27 @@ class Hud {
     this.el('exposure').hidden = aqi <= 200;
 
     this.el('clock').textContent = clockText;
+  }
+
+  private render = (snapshot: SimSnapshot): void => {
+    const { state, rentNote } = snapshot;
+    this.container.hidden = false;
+    this.state = state;
+    if (gameOver(state)) {
+      for (const name of ['air', 'status', 'popup', 'prompt', 'jail']) this.el(name).hidden = true;
+      this.el('over').hidden = false;
+      this.el('loss').textContent = `Day ${state.day} · Your balance fell below zero (−₹${Math.abs(state.balanceInr).toFixed(2)}).`;
+      return;
+    }
+    this.renderEnvironment(snapshot);
     this.el('money').textContent = `${state.balanceInr < 0 ? '-' : ''}₹${Math.floor(Math.abs(state.balanceInr)).toLocaleString('en-IN')}`;
     this.el('money').style.color = state.balanceInr < 0 ? '#ff7a6e' : '#96e08b';
     this.el('rent').textContent = rentNote;
     this.el('mood').textContent = MOODS[state.mood];
     this.renderHealth(state);
     this.el('pantry').textContent = `Pantry · ${state.groceries} meal${state.groceries === 1 ? '' : 's'} · Gas ${state.gasPercent}%`;
-    this.el('petrol').hidden = state.zone !== 'street' && !state.riding && !state.pushing;
-    this.state = state;
     this.el('weekday').textContent = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][state.day % 7];
-    this.el('petrol-text').textContent = `${state.wear >= 75 ? 'Service due' : `Wear ${Math.round(state.wear)}%`} · ${state.petrolL.toFixed(2)} L`;
+    this.el('petrol-text').textContent = `${state.xpShare ? 'XP95 ' + Math.round(state.xpShare * 100) + '% · ' : ''}${state.wear >= 75 ? 'Service due' : `Wear ${Math.round(state.wear)}%`} · ${state.petrolL.toFixed(2)} L`;
     this.el('petrol-fill').style.width = `${(state.petrolL / SCOOTER.tankL) * 100}%`;
     this.el('petrol-fill').style.background = statColor((state.petrolL / SCOOTER.tankL) * 200);
     this.renderSettings(state.muted);
@@ -263,6 +325,9 @@ class Hud {
       popup.style.transform = 'translate(calc(50vw - 50%), calc(97vh - 100%))';
       return;
     }
+    const maxWidth = this.el('alarm').hidden ? '' : `min(18rem, ${Math.max(150, this.container.clientWidth - x - reach - 22)}px)`;
+    const bubble = this.el('bubble');
+    if (bubble.style.maxWidth !== maxWidth) bubble.style.maxWidth = maxWidth;
     const { offsetWidth: w, offsetHeight: h } = popup;
     const { clientWidth, clientHeight } = this.container;
     const besideAt = (s: number): number => (s > 0 ? x + reach + 12 : x - reach - 12 - w);
@@ -318,10 +383,16 @@ class Hud {
 
     const cmd = target.dataset.cmd;
     if (target.dataset.option) commands.chooseOption(target.dataset.option);
-    else if (cmd === 'expand') {
-      const panel = this.container.querySelector<HTMLElement>(`#${target.getAttribute('aria-controls')}`)!;
-      panel.hidden = !panel.hidden;
-      target.setAttribute('aria-expanded', String(!panel.hidden));
+    else if (cmd === 'restart') return commands.newGame();
+    else if (cmd === 'visibility') {
+      const hide = !this.el('air').hidden;
+      for (const name of ['air', 'time', 'details']) this.el(name).hidden = hide;
+      target.textContent = hide ? 'Show HUD' : 'Hide HUD';
+      target.setAttribute('aria-pressed', String(!hide));
+    } else if (cmd === 'quote') this.renderBank(target.dataset.bank);
+    else if (cmd === 'borrow' && event.detail < 2) {
+      commands.borrow(target.dataset.bank!);
+      this.renderStats();
     } else if (cmd === 'settings') {
       this.renderStats();
       commands.setPaused(true);

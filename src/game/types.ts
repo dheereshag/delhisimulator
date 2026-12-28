@@ -1,3 +1,4 @@
+import type { Loan } from './finance.ts';
 import type { Incident } from './incidents.ts';
 import type { IconId } from './art/icons.ts';
 import type { MEALS, OUTFITS, SHOPS, SHOP_ITEMS } from './config.ts';
@@ -43,6 +44,10 @@ export interface SimState {
   day: number;
   minuteOfDay: number;
   balanceInr: number;
+  monthPay: number;
+  salarySlips: number[];
+  lastCredit: { amount: number; day: number; minute: number } | null;
+  loan: Loan | null;
   health: number;
   mood: Mood;
   roomAqi: number;
@@ -70,8 +75,9 @@ export interface SimState {
   outfit: OutfitId;
   fuelStock: { Regular: number; XP95: number };
   petrolL: number;
+  xpShare: number;
   riding: boolean;
-  /** Walking next to the scooter, because the tank is dry. */
+  /** Walking the scooter by hand. */
   pushing: boolean;
   helmet: boolean;
   /** The day of his last challan. Its receipt keeps the police away until midnight. */
@@ -106,6 +112,7 @@ export interface SimSnapshot {
 }
 
 export interface GameCommands {
+  borrow: (bank: string) => void;
   toggleMute: () => void;
   newGame: () => void;
   chooseOption: (id: string) => void;

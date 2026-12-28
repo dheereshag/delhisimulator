@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { borrow, gameOver } from './finance.ts';
 import { impact, incidentMenu, resolveIncident, type Incident } from './incidents.ts';
 import { available, completeTask, JOBS, type Task } from './jobs.ts';
 import { AudioEngine } from './audio.ts';
@@ -21,7 +22,7 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './config.ts';
-import { BED_POS, BURNER_POS, DESK_POS, DOORWAYS, resolveZone, SCOOTER_START, WAKE_POS, ZONE_RECTS, type Rect } from './map.ts';
+import { BURNER_POS, DESK_POS, DOORWAYS, resolveZone, SCOOTER_START, WAKE_POS, ZONE_RECTS, type Rect } from './map.ts';
 import { deleteSave, restoreState, saveGame, type SaveGame } from './save.ts';
 import {
   advanceMinutes,
@@ -41,6 +42,8 @@ import {
   fillPetrol,
   fuelPrice,
   serviceScooter,
+  scooterPerformance,
+  ringingMinute,
   type Fuel,
   hasPower,
   isBedtime,
@@ -213,6 +216,7 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private resumePlayer(): void {
+    if (gameOver(this.state)) return;
     if (this.save) {
       this.leaveBed(this.save);
       this.bullContact = this.nearBull() ?? null;
@@ -255,7 +259,6 @@ export class DelhiScene extends Phaser.Scene {
   private updateActivity(interact: boolean, cancel: boolean): void {
     this.player.setVelocity(0, 0);
     this.rodeAt = 0;
-    this.audio.setLoop('engine', 0);
     if (this.state.menu) {
       const { up, w, down, s } = this.keys;
       const step = [down, s].some(Phaser.Input.Keyboard.JustDown) ? 1 : [up, w].some(Phaser.Input.Keyboard.JustDown) ? -1 : 0;
@@ -643,6 +646,11 @@ export class DelhiScene extends Phaser.Scene {
   private bindCommands(): void {
     const keyboard = this.input.keyboard!;
     this.bridge.bindCommands({
+      borrow: (bank) => {
+        this.state = borrow(this.state, bank);
+        this.publish();
+        this.autosave();
+      },
       toggleMute: () => {
         this.setState({ muted: !this.state.muted });
         this.autosave(); // heard once the settings window closes
@@ -653,6 +661,7 @@ export class DelhiScene extends Phaser.Scene {
       },
       chooseOption: (id) => this.choose(id),
       setPaused: (paused) => {
+        if (gameOver(this.state)) return;
         if (paused) {
           this.audio.setMuted(true);
           keyboard.disableGlobalCapture(); // so the settings window gets every key
@@ -671,12 +680,20 @@ export class DelhiScene extends Phaser.Scene {
 
   private tick(): void {
     const before = this.state;
+    if (gameOver(before)) return;
+    if (before.phase === 'alarm' && before.alarmRinging) {
+      this.state = ringingMinute(before);
+      this.afterTime(before);
+      this.publish();
+      return;
+    }
     if (before.menu) return;
     if (before.phase === 'exploring') this.state = advanceMinutes(before, 1);
     else if (before.phase === 'working') this.state = applyWork(before, WORK_MINUTES_PER_TICK);
     else return;
 
     this.afterTime(before);
+    if (gameOver(this.state)) return this.publish();
     if (this.state.health <= 0) return this.collapse();
     if (this.state.health < 20 && before.health >= 20) this.say('low_health');
     if (this.powerCutUntold && !this.state.speech && ['room', 'corridor'].includes(this.state.zone)) {
@@ -891,8 +908,8 @@ export class DelhiScene extends Phaser.Scene {
     // Said when it runs dry, and again whenever he tries to ride it like that.
     const stuck = speed === 0 && (throttle !== 0 || steer !== 0) && !this.state.speech;
     if (this.state.petrolL <= 0 && (hadPetrol || stuck)) this.say('petrol_empty', 4000);
-    this.audio.setLoop('engine', this.state.petrolL <= 0 ? 0 : throttle !== 0 ? 0.05 : 0.025);
-    this.audio.setEngineRate(0.8 + fast / TOP_SPEED);
+    if (this.state.petrolL > 0) this.audio.runEngine(fast / TOP_SPEED, throttle !== 0);
+    else this.audio.setLoop('engine', 0);
 
     this.headlight.setPosition(x + (this.player.flipX ? -40 : 40), y - 6);
     this.headlight.setAlpha(0.7 * (1 - daylight(this.state.minuteOfDay)));
@@ -905,8 +922,9 @@ export class DelhiScene extends Phaser.Scene {
   private scooterSpeed(speed: number, throttle: number, dt: number): number {
     const braking = throttle * speed < 0;
     if (throttle !== 0 && !braking && this.state.petrolL > 0) {
-      const limit = this.state.brokenMirror ? TOP_SPEED * 0.55 : TOP_SPEED;
-      const pull = THROTTLE * (1.1 - Math.abs(speed) / limit);
+      const performance = scooterPerformance(this.state);
+      const limit = TOP_SPEED * performance.speed;
+      const pull = THROTTLE * performance.torque * (1.1 - Math.abs(speed) / limit);
       speed = Phaser.Math.Clamp(speed + throttle * pull * dt, -limit, limit);
       this.player.setFlipX(throttle < 0);
     } else {
@@ -1002,8 +1020,11 @@ export class DelhiScene extends Phaser.Scene {
     this.state = resolveIncident(before, id);
     if (this.state.balanceInr < before.balanceInr) this.audio.play('cash');
     this.afterTime(before);
+    if (gameOver(this.state)) return this.publish();
     if (this.state.incident) {
-      this.showIncident();
+      const docked = this.state.pendingDeductionInr - before.pendingDeductionInr;
+      if (this.state.incident.stage === 'jail' && docked > 0) this.bossCall(docked);
+      else this.showIncident();
       return this.autosave();
     }
     this.physics.world.resume();
@@ -1014,6 +1035,16 @@ export class DelhiScene extends Phaser.Scene {
     } else if (this.state.health <= 0) return this.collapse();
     else this.publish();
     this.autosave();
+  }
+
+  private bossCall(docked: number): void {
+    const days = this.state.incident!.days;
+    const message = days === 1 ? 'Aman, where are you? HR marked you absent.' : 'Another missed shift. I need a return date.';
+    this.audio.play('snooze');
+    this.openMenu({
+      title: `Boss calling · “${message} ₹${docked} off your next wages.”`,
+      options: [{ id: 'hangup', label: 'End call · Back to lockup' }],
+    }, () => this.showIncident(), { cancel: null });
   }
 
   /** Shows more of the road in front the faster he goes. */
@@ -1029,10 +1060,12 @@ export class DelhiScene extends Phaser.Scene {
         title: `${line('helmet_ask')} · ${this.state.petrolL.toFixed(2)} L · ${Math.round(this.state.wear)}% wear`,
         options: [
           { id: 'wear', label: 'Wear the helmet', icon: 'helmet' },
+          { id: 'push', label: 'Push by hand · Engine off' },
           { id: 'skip', label: 'Skip it. Hair looks great', icon: 'hair' },
         ],
       },
       (id) => {
+        if (id === 'push') return this.interactOutside('push');
         this.state = { ...this.state, helmet: id === 'wear' };
         this.takeScooter('riding');
         this.startScooter();
@@ -1067,6 +1100,7 @@ export class DelhiScene extends Phaser.Scene {
       if (kick < needed) return this.askKick(kick < 5 ? 'kick_failed' : 'kick_failed_again', kick + 1, needed);
       this.player.setFrame(0);
       this.audio.play('engineStart');
+      this.audio.runEngine(0, false);
       this.setState({ mood: kick === 1 ? 'happy' : kick > 5 ? 'annoyed' : 'okay' });
       this.say(kick === 1 ? 'kick_first' : kick > 5 ? 'kick_finally' : 'kick_started');
     });
@@ -1119,7 +1153,7 @@ export class DelhiScene extends Phaser.Scene {
   /** Blows the whistle and walks up from the nearer pavement. */
   private callPolice(): void {
     this.policeIn = policeAfterPx(Math.random());
-    this.audio.setLoop('engine', 0.025);
+    this.audio.runEngine(0, false);
     this.audio.play('whistle');
     const { x, y, flipX } = this.player;
     const ahead = x + (flipX ? -170 : 170);
@@ -1296,8 +1330,8 @@ export class DelhiScene extends Phaser.Scene {
       Phaser.Math.Distance.BetweenPoints(this.player, this.scooter) <
       ((best?.id === 'main_gate' && this.state.devices.mainGateOpen) || best?.id === 'petrol_pump' ? 24 : Math.min(24, bestDistance))
     ) {
-      best = this.state.petrolL > 0
-        ? { id: 'scooter_on', prompt: '[E] Ride the scooter', radius: 0, at: this.scooter }
+      best = this.state.petrolL > 0 && !this.state.brokenLeg
+        ? { id: 'scooter_on', prompt: '[E] Ride or push', radius: 0, at: this.scooter }
         : { id: 'push', prompt: '[E] Push the scooter', radius: 0, at: this.scooter };
     }
 
@@ -1500,6 +1534,7 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private choose(id: string): void {
+    if (gameOver(this.state)) return;
     const option = this.state.menu?.options.find((candidate) => candidate.id === id);
     if (!option || option.disabled) return;
     this.prop('wardrobe').setFrame(0);
@@ -1655,6 +1690,7 @@ export class DelhiScene extends Phaser.Scene {
   private openPetrolPump(): void {
     if (!this.state.riding && !this.state.pushing) return this.say('petrol_walk');
     const { petrolL, wear, balanceInr, fuelStock } = this.state;
+    if (this.state.riding && petrolL > 0) this.audio.runEngine(0, false);
     const grades: Fuel[] = ['Regular', 'XP95'];
     this.openMenu(
       {
@@ -1687,7 +1723,7 @@ export class DelhiScene extends Phaser.Scene {
     const price = fuelPrice(fuel);
     this.openMenu(
       {
-        title: `${fuel} · ${rupees(price)}/L`,
+        title: `${fuel} · ${rupees(price)}/L${fuel === 'XP95' ? ' · Pure XP95 gives +25% torque and +15% top speed. Blends scale with XP95 content.' : ''}`,
         options: [
           { id: 'litre', label: `1 L · ${rupees(price)}`, disabled: litres < 1, icon: 'petrol' },
           { id: 'fill', label: `Add ${litres.toFixed(2)} L · ${rupees(litres * price)}`, icon: 'petrol' },
@@ -1781,8 +1817,8 @@ export class DelhiScene extends Phaser.Scene {
     const { worldView } = this.cameras.main;
     const { zoom } = this.scale;
     const inBed = this.state.phase === 'alarm' || this.state.phase === 'sleeping';
-    const at = this.speakerAt ?? (inBed ? BED_POS : this.player);
-    const height = !this.speakerAt && inBed ? 30 : !this.speakerAt && (this.state.riding || this.state.pushing) ? 26 : 23;
+    const at = inBed ? this.phoneHome : this.speakerAt ?? this.player;
+    const height = inBed ? 8 : !this.speakerAt && (this.state.riding || this.state.pushing) ? 26 : 23;
     // He has gone; nobody hears the rest.
     if (this.speakerAt && this.state.speech && !worldView.contains(at.x, at.y)) this.setState({ speech: null });
     // The bare E sits on the thing it works; instructions follow Aman.
@@ -1795,8 +1831,8 @@ export class DelhiScene extends Phaser.Scene {
       feetY: (at.y - worldView.y) * zoom,
       promptX: (marked.x - worldView.x) * zoom,
       promptY: (marked.y - worldView.y) * zoom,
-      beside: this.state.menu !== null || this.state.phase === 'cooking',
-      side: Math.abs(away) < 3 ? 0 : Math.sign(away),
+      beside: inBed || this.state.menu !== null || this.state.phase === 'cooking',
+      side: inBed ? 1 : Math.abs(away) < 3 ? 0 : Math.sign(away),
       reach: (this.state.riding && !this.speakerAt ? 15 : 9) * zoom,
     });
   }
@@ -1807,6 +1843,11 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private publish(): void {
+    if (gameOver(this.state)) {
+      this.audio.setMuted(true);
+      this.scene.pause();
+      this.autosave();
+    }
     this.bridge.publish(buildSnapshot(this.state));
   }
 

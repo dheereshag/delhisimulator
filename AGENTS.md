@@ -1,5 +1,7 @@
 # AGENTS.md
 
+For Phaser 4 development, consult the [Phaser reference index](docs/phaser.txt) for framework documentation, tutorials, and examples.
+
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.

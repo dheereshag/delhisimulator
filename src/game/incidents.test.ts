@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { impact, incidentMenu, releasePrice, resolveIncident } from './incidents.ts';
+import { impact, incidentMenu, resolveIncident } from './incidents.ts';
 import { available, completeTask } from './jobs.ts';
 import { parseSave, restoreState, toSave } from './save.ts';
 import { advanceMinutes, applyWork, buyItem, createInitialState, qualifiesToday } from './simulation.ts';
@@ -37,14 +37,14 @@ test('speed increases the fall chance and a helmet reduces damage', () => {
   assert.ok(fall.health > impact({ ...rider, helmet: false }, 'crash', 220, () => 0.5).health);
 });
 
-test('the pedestrian is paid once, even on credit, and Escape cannot dismiss the bill', () => {
+test('the pedestrian is paid once, even if it ends the run, and Escape cannot dismiss the bill', () => {
   const hit = impact(street({ balanceInr: 50 }), 'pedestrian', 50, () => 1);
   assert.equal(resolveIncident(hit, 'cancel'), hit);
   assert.equal(resolveIncident(hit, 'leave'), hit);
   const paid = resolveIncident(hit, 'pay');
   assert.equal(paid.balanceInr, -300);
   assert.equal(resolveIncident(paid, 'pay'), paid);
-  assert.equal(resolveIncident(paid, 'leave').incident, null);
+  assert.equal(resolveIncident(paid, 'leave'), paid);
 });
 
 test('continued argument brings the police and adds a bribe to the medical bill', () => {
@@ -75,9 +75,9 @@ test('custody crosses midnight, docks one shift per day and survives reload', ()
   const second = resolveIncident(loaded, 'wait');
   assert.equal(second.balanceInr, police.balanceInr);
   assert.equal(second.pendingDeductionInr, 1080);
-  assert.ok(releasePrice(2) < releasePrice(1));
-  assert.ok(releasePrice(20) > 0);
-  assert.equal(resolveIncident(second, 'bribe').balanceInr, second.balanceInr - 850 - releasePrice(2));
+  for (const day of [jailed, second]) {
+    assert.equal(resolveIncident(day, 'bribe').balanceInr, day.balanceInr - 850 - 900);
+  }
 });
 
 test('ambulance, overnight treatment, medication and repairs each have distinct costs', () => {
@@ -112,11 +112,12 @@ test('meeting choices pay wages plus one bonus and the fallback requires no phon
   assert.equal(available({ ...office, minuteOfDay: 1070 }, 'notes'), false);
 });
 
-test('daily errands allow recovery from debt without unlimited farming', () => {
+test('daily errands work at zero cash but cannot reverse game over', () => {
   const broke = street({ brokenPhone: true, balanceInr: -500 });
   assert.equal(available(broke, 'orders'), false);
-  const paid = completeTask(broke, 'crates');
-  assert.equal(paid.balanceInr, -340);
+  assert.equal(completeTask(broke, 'crates'), broke);
+  const paid = completeTask({ ...broke, balanceInr: 0 }, 'crates');
+  assert.equal(paid.balanceInr, 160);
   assert.equal(completeTask(paid, 'crates'), paid);
   assert.equal(available({ ...broke, brokenLeg: true }, 'crates'), false);
   assert.equal(available(advanceMinutes({ ...paid, health: 100, phase: 'sleeping' }, 1440), 'crates'), true);
@@ -144,4 +145,17 @@ test('weekend detention withholds only the Saturday and Monday portions of shift
   assert.equal(monday.pendingDeductionInr, 540);
   assert.equal(monday.balanceInr, sunday.balanceInr);
   assert.equal(available(street({ day: 7, zone: 'office' }), 'notes'), false);
+});
+
+test('a custody job pays once for each day served without creating salary slips', () => {
+  const police = dispute();
+  assert.equal(resolveIncident(police, 'binding'), police);
+  const jailed = resolveIncident(police, 'wait');
+  for (const [id, pay] of [['packing', 110], ['kitchen', 180], ['binding', 250]] as const) {
+    const paid = resolveIncident(jailed, id);
+    assert.equal(paid.day, jailed.day + 1);
+    assert.equal(paid.balanceInr, jailed.balanceInr + pay);
+    assert.equal(paid.pendingDeductionInr, jailed.pendingDeductionInr + 540);
+    assert.equal(paid.monthPay, 0);
+  }
 });

@@ -388,3 +388,35 @@ Three hours here once. We decided to meet again.
 === bought_delivery ===
 Raju called the next gali. Two meals, delivered before I could finish complaining about the fee.
 -> END
+
+=== fracture ===
+I can't balance on this leg. Life Care Hospital is just east of the petrol pump. They take credit.
+-> END
+
+=== cracked ===
+The screen looks like a map of the metro. Raju Mobile can replace it.
+-> END
+
+=== bought_screen ===
+"New glass, bhai. Now stop testing it on the road."
+-> END
+
+=== bought_mirror ===
+I can see behind me again. And go full speed.
+-> END
+
+=== bought_cast ===
+The hospital fitted a brace. I can walk and ride again. The bill hurts more than the leg.
+-> END
+
+=== bought_medicine ===
+A strip of tablets and a glass of water. Feeling better already.
+-> END
+
+=== presentation ===
+The client signed off! Accounts actually paid the bonus today.
+-> END
+
+=== errand ===
+"Cash as promised. Come back tomorrow, there's always another truck."
+-> END

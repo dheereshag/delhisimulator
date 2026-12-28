@@ -4,6 +4,7 @@ export class Pix {
   readonly h: number;
   readonly data: Uint8ClampedArray<ArrayBuffer>;
   private ox = 0;
+  private oy = 0;
 
   constructor(w: number, h: number) {
     this.w = w;
@@ -11,14 +12,15 @@ export class Pix {
     this.data = new Uint8ClampedArray(w * h * 4);
   }
 
-  /** Shifts later drawing right, to fill the next frame of a sheet. */
-  offset(x: number): void {
+  /** Places subsequent drawing at a frame or scene origin. */
+  offset(x: number, y = 0): void {
+    this.oy = y;
     this.ox = x;
   }
 
   dot(x: number, y: number, color: string, alpha = 1): void {
     x = Math.round(x) + this.ox;
-    y = Math.round(y);
+    y = Math.round(y) + this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     const i = (y * this.w + x) * 4;
     const rgb = parseInt(color.slice(1), 16);
@@ -35,7 +37,7 @@ export class Pix {
   }
 
   clear(x: number, y: number, w: number, h: number): void {
-    for (let j = y; j < y + h; j++) this.data.fill(0, (j * this.w + x + this.ox) * 4, (j * this.w + x + this.ox + w) * 4);
+    for (let j = y + this.oy; j < y + this.oy + h; j++) this.data.fill(0, (j * this.w + x + this.ox) * 4, (j * this.w + x + this.ox + w) * 4);
   }
 
   oval(cx: number, cy: number, rx: number, ry: number, color: string, alpha = 1): void {
@@ -66,7 +68,7 @@ export class Pix {
   /** Draws a dark edge around everything opaque inside the current frame. */
   outline(frameW = this.w, color = '#1d1719'): void {
     const solid = (x: number, y: number): boolean =>
-      x >= 0 && y >= 0 && x < frameW && y < this.h && this.data[(y * this.w + x + this.ox) * 4 + 3] > 200;
+      x >= 0 && y >= 0 && x < frameW && y + this.oy < this.h && this.data[((y + this.oy) * this.w + x + this.ox) * 4 + 3] > 200;
     const edge: Array<[number, number]> = [];
     for (let y = 0; y < this.h; y++)
       for (let x = 0; x < frameW; x++)

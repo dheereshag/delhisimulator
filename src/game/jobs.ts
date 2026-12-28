@@ -1,0 +1,41 @@
+import { JOB, SHOP_HOURS } from './config.ts';
+import { advanceMinutes, applyWork } from './simulation.ts';
+import type { SimState } from './types.ts';
+
+export const JOBS = {
+  pitch: { label: 'Present the deck · Formals & phone', minutes: 45, pay: 260 },
+  notes: { label: 'Take meeting minutes', minutes: 30, pay: 80 },
+  crates: { label: 'Unload ration crates · −8 HP', minutes: 40, pay: 160 },
+  orders: { label: 'Call customers · Working phone', minutes: 25, pay: 95 },
+} as const;
+
+export type Task = keyof typeof JOBS;
+
+export function available(state: SimState, task: Task): boolean {
+  if (state.incident || state.health <= 0) return false;
+  const end = state.minuteOfDay + JOBS[task].minutes;
+  if (task === 'pitch' || task === 'notes') {
+    if (state.zone !== 'office' || state.meetingDay === state.day) return false;
+    if (state.minuteOfDay < JOB.startMinute || end > JOB.endMinute) return false;
+    return task === 'notes' || (!state.brokenPhone && state.outfit === 'formal');
+  }
+  if (state.zone !== 'street' || state.gigDay === state.day) return false;
+  if (state.minuteOfDay < SHOP_HOURS.open || end > SHOP_HOURS.close) return false;
+  return task === 'orders' ? !state.brokenPhone : !state.brokenLeg && state.health > 13;
+}
+
+export function completeTask(state: SimState, task: Task): SimState {
+  if (!available(state, task)) return state;
+  const { minutes, pay } = JOBS[task];
+  const office = state.zone === 'office';
+  const later = office ? applyWork(state, minutes) : advanceMinutes(state, minutes);
+  return {
+    ...later,
+    meetingBonus: office ? pay : state.meetingBonus,
+    meetingDay: office ? state.day : state.meetingDay,
+    gigDay: office ? state.gigDay : state.day,
+    balanceInr: later.balanceInr + pay,
+    health: later.health - (task === 'crates' ? 8 : 0),
+    mood: 'happy',
+  };
+}

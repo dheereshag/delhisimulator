@@ -1,7 +1,9 @@
+import { drawLockup } from '../game/art/lockup.ts';
+import { damageList } from '../game/incidents.ts';
 import { GameBridge } from '../game/bridge.ts';
 import { icons, type IconId } from '../game/art/icons.ts';
 import { Pix } from '../game/art/pix.ts';
-import { formatClock, qualifiesToday, isWorkTime } from '../game/simulation.ts';
+import { healthLimit, formatClock, qualifiesToday, isWorkTime } from '../game/simulation.ts';
 import { JOB, SCOOTER } from '../game/config.ts';
 import type { Anchors, Menu, Mood, SimSnapshot } from '../game/types.ts';
 
@@ -29,6 +31,9 @@ const BUTTON = 'cursor-pointer rounded-lg border-2 border-ink px-3 py-1.5 hover:
 const KEY = 'rounded border border-ink/40 bg-white px-1.5 py-0.5';
 
 const HUD_HTML = `
+  <div class="absolute inset-0 bg-[#171820]" data-hud="jail" hidden>
+    <canvas class="absolute left-1/2 top-[38%] max-h-[43vh] w-[min(80vw,76vh)] -translate-1/2 [image-rendering:pixelated]" data-hud="cell" aria-label="Aman in police lockup"></canvas>
+  </div>
   <section class="outlined absolute top-1.5 left-1.5 rounded-lg bg-black/35 px-2 py-1 leading-tight" data-hud="air" aria-label="Air quality">
     <div class="flex items-center gap-1.5">
       <span class="font-hud text-2xl leading-none font-normal" data-hud="aqi"></span>
@@ -54,6 +59,7 @@ const HUD_HTML = `
       <span data-hud="petrol-text"></span> <div class="${BAR}"><div class="h-full" data-hud="petrol-fill"></div></div>
     </div>
     <div class="text-[10px]" data-hud="pantry"></div>
+    <div class="whitespace-pre-line text-[11px] text-[#ffbf83]" data-hud="damage"></div>
     <div class="text-[10px]" data-hud="mood"></div>
   </section>
 
@@ -143,11 +149,35 @@ class Hud {
     this.el('attendance').hidden = state.zone !== 'office' && !outside;
     if (this.el('attendance').hidden) return;
     this.el('shift').textContent = `${outside ? 'OUTSIDE' : 'ATTENDANCE'} · In ${arrivedAt === null ? '—' : formatClock(arrivedAt)} · ${workedToday} min worked`;
+    const bonus = state.meetingDay === day ? state.meetingBonus : 0;
     const loss = outsideMinutes * JOB.outsidePenaltyInr;
-    this.el('pay').textContent = `${outsideMinutes} min out (−₹${loss}) · Net ₹${workedToday * JOB.wageInrPerMin - loss} · Outside costs ₹${JOB.outsidePenaltyInr}/min until 6 PM`;
+    this.el('pay').textContent = `${outsideMinutes} min out (−₹${loss}) · Net ₹${workedToday * JOB.wageInrPerMin + bonus - loss} · Outside costs ₹${JOB.outsidePenaltyInr}/min until 6 PM`;
     this.el('review').textContent = `Review day ${(day - 1) % JOB.reviewDays + 1}/${JOB.reviewDays} · ${goodDays + Number(qualifiesToday(state))} qualifying · ${JOB.requiredDays} earn ₹${JOB.bonusInr}${lastBonus === null ? '' : ` · Last ₹${lastBonus}`}`;
     this.el('rules').textContent = 'Clock in by 9:30 AM · Work 8h · No exits during shift';
   };
+
+  private renderHealth(state: SimSnapshot['state']): void {
+    const hp = Math.round(state.health);
+    const limit = healthLimit(state);
+    this.el('hp').textContent = `HP ${hp}/${limit}`;
+    this.el('health').setAttribute('aria-valuemax', String(limit));
+    this.el('health').setAttribute('aria-valuenow', String(hp));
+    const fill = this.el('health').firstElementChild as HTMLElement;
+    fill.style.width = `${100 * hp / limit}%`;
+    fill.style.background = statColor(hp);
+  }
+
+  private renderConsequences(state: SimSnapshot['state']): void {
+    const jail = state.incident?.stage === 'jail';
+    this.el('jail').hidden = !jail;
+    this.el('tail').hidden = jail;
+    this.el('damage').textContent = damageList(state).join('\n');
+    if (!jail) return;
+    this.el('place').textContent = 'Uttam Nagar police lockup';
+    this.el('attendance').hidden = true;
+    this.el('exposure').hidden = true;
+    drawLockup(this.el('cell') as HTMLCanvasElement, state.outfit, state.incident!.days);
+  }
 
   private renderPopup(state: SimSnapshot['state']): void {
     this.el('prompt').textContent = state.prompt?.replace(/^\[E\] /, 'E · ').replace(/^\[E\]$/, 'E') ?? '';
@@ -179,12 +209,7 @@ class Hud {
     this.el('money').style.color = state.balanceInr < 0 ? '#ff7a6e' : '#96e08b';
     this.el('rent').textContent = rentNote;
     this.el('mood').textContent = MOODS[state.mood];
-    const hp = Math.round(state.health);
-    this.el('hp').textContent = `HP ${hp}/100`;
-    this.el('health').setAttribute('aria-valuenow', String(hp));
-    const fill = this.el('health').firstElementChild as HTMLElement;
-    fill.style.width = `${hp}%`;
-    fill.style.background = statColor(hp);
+    this.renderHealth(state);
     this.el('pantry').textContent = `Pantry · ${state.groceries} meal${state.groceries === 1 ? '' : 's'} · Gas ${state.gasPercent}%`;
     this.el('petrol').hidden = state.zone !== 'street' && !state.riding && !state.pushing;
     this.renderAttendance(state);
@@ -193,6 +218,7 @@ class Hud {
     this.el('petrol-fill').style.background = statColor((state.petrolL / SCOOTER.tankL) * 200);
     this.renderSettings(state.muted);
 
+    this.renderConsequences(state);
     this.renderPopup(state);
   };
 
@@ -201,16 +227,17 @@ class Hud {
     this.el('prompt').style.transform = `translate(${promptX}px, ${promptY + 8}px) translateX(-50%)`;
     const popup = this.el('popup');
     if (popup.hidden) return;
+    if (!this.el('jail').hidden) {
+      popup.style.transform = 'translate(calc(50vw - 50%), calc(97vh - 100%))';
+      return;
+    }
     const { offsetWidth: w, offsetHeight: h } = popup;
     const { clientWidth, clientHeight } = this.container;
     const besideAt = (s: number): number => (s > 0 ? x + reach + 12 : x - reach - 12 - w);
     const first = x < clientWidth / 2 ? 1 : -1;
     const fits = beside ? (side ? [side] : [first, -first]).find((s) => besideAt(s) >= 8 && besideAt(s) + w <= clientWidth - 8) : undefined;
     const left = fits ? besideAt(fits) : Math.max(8, Math.min(clientWidth - w - 8, x - w / 2));
-    // Stay clear of the corner panels it would otherwise cover.
-    const { offsetWidth: airEdge, offsetHeight: airHeight } = this.el('air');
-    const { offsetLeft: statusEdge, offsetHeight: statusHeight } = this.el('status');
-    const ceiling = 8 + Math.max(left < airEdge + 8 ? airHeight : 0, left + w > statusEdge ? statusHeight : 0);
+    const ceiling = this.popupCeiling(left, w);
     const tail = this.el('tail');
     if (fits) {
       const top = Math.max(ceiling, Math.min(clientHeight - h - 8, headY));
@@ -225,6 +252,12 @@ class Hud {
     }
     this.placeVertical({ x, headY, feetY, beside, left, ceiling, w, h });
   };
+
+  private popupCeiling(left: number, width: number): number {
+    const air = this.el('air');
+    const status = this.el('status');
+    return 8 + Math.max(left < air.offsetWidth + 8 ? air.offsetHeight : 0, left + width > status.offsetLeft ? status.offsetHeight : 0);
+  }
 
   private placeVertical({ x, headY, feetY, beside, left, ceiling, w, h }: Pick<Anchors, 'x' | 'headY' | 'feetY' | 'beside'> & {
     left: number; ceiling: number; w: number; h: number;

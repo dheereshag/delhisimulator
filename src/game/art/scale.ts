@@ -51,6 +51,7 @@ export const REAL_SIZE_M: Record<string, readonly [w: number, h: number]> = {
   'shop-sweets': [7.4, 12],
   'shop-clinic': [7.4, 12],
   'shop-tailor': [7.4, 12],
+  mechanic: [5.2, 3.5],
   'flats-a': [7.4, 15.2],
   'flats-b': [6.2, 12],
   'tea-stall': [2.4, 2.4],

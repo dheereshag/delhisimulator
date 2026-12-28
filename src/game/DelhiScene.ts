@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { impact, incidentMenu, resolveIncident, type Incident } from './incidents.ts';
+import { available, completeTask, JOBS, type Task } from './jobs.ts';
 import { AudioEngine } from './audio.ts';
 import { GameBridge } from './bridge.ts';
 import {
@@ -31,6 +33,7 @@ import {
   buildSnapshot,
   burnPetrol,
   buyItem,
+  canBuy,
   canCook,
   createInitialState,
   daylight,
@@ -79,7 +82,7 @@ interface Vehicle {
   bump: number;
 }
 
-const SHOPFRONTS = ['shop-general', 'shop-salon', 'shop-mobile', 'shop-sweets', 'shop-clinic', 'shop-tailor'];
+const SHOPFRONTS = ['shop-general', 'shop-salon', 'shop-mobile', 'shop-sweets', 'shop-tailor'];
 
 /** Names on the popups of people who talk. */
 const SPEAKERS: Record<string, string> = {
@@ -159,6 +162,8 @@ export class DelhiScene extends Phaser.Scene {
   /** The speed the scooter should have, to notice when something stopped it. */
   private rodeAt = 0;
   private joltIn = 0;
+  private bulls: Phaser.GameObjects.Image[] = [];
+  private bullContact: Phaser.GameObjects.Image | null = null;
   private potholes: Array<{ x: number; y: number }> = [];
   private police!: Phaser.GameObjects.Sprite;
   /** How much further he can ride without a helmet before the police stop him. */
@@ -204,6 +209,8 @@ export class DelhiScene extends Phaser.Scene {
   private resumePlayer(): void {
     if (this.save) {
       this.leaveBed(this.save);
+      this.bullContact = this.nearBull() ?? null;
+      if (this.state.incident) return this.showIncident();
       if (this.state.riding) {
         this.takeScooter('riding');
         this.startScooter(); // the engine is off after a break
@@ -218,6 +225,7 @@ export class DelhiScene extends Phaser.Scene {
     const interact = Phaser.Input.Keyboard.JustDown(this.keys.e) || Phaser.Input.Keyboard.JustDown(this.keys.space);
     const cancel = Phaser.Input.Keyboard.JustDown(this.keys.esc);
 
+    if (this.state.incident) return this.updateActivity(interact, cancel);
     this.animateRoom(dt);
     this.updateTraffic(dt);
     for (const walker of this.walkers) if (walker.sprite.visible) walker.update(dt, this.player);
@@ -228,6 +236,7 @@ export class DelhiScene extends Phaser.Scene {
     if (this.state.phase === 'stopped' && !this.state.menu) return this.updatePoliceStop(dt);
     if (this.state.phase !== 'exploring' || this.state.menu) return this.updateActivity(interact, cancel);
 
+    if (this.checkImpact()) return;
     this.updateMovement(dt);
     this.updateZone();
     this.updateTarget();
@@ -361,13 +370,17 @@ export class DelhiScene extends Phaser.Scene {
       this.potholes.push({ x, y });
     }
     for (const [x, y] of [[465, 324], [880, 442], [1510, 442]]) {
-      this.add.image(x, y, 'bull', 0).setOrigin(0.5, 1).setDepth(y).setFlipX(x === 880);
+      this.bulls.push(this.add.image(x, y, 'bull', 0).setOrigin(0.5, 1).setDepth(y).setFlipX(x === 880));
       this.addWall([x - 15, y - 7, 30, 7]);
       this.targets.push({ id: 'bull', prompt: '[E] Look at bull', radius: 22, at: { x, y } });
     }
   }
 
   private buildMarketCrowd(): void {
+    const workshop = this.add.image(884, 303, 'mechanic', 0).setOrigin(0.5, 1).setDepth(303);
+    this.addWall([851, 258, 66, 45]);
+    this.targets.push({ id: 'mechanic', prompt: '[E] Motor Works · Mirror repair', radius: 36, at: workshop });
+
     // A second row of flats behind the market and the forecourt.
     for (let x = 320; x < 1740; x += 86) {
       this.add.image(x, 233 + x % 31, x % 4 ? 'flats-b' : 'flats-a', 0)
@@ -761,7 +774,8 @@ export class DelhiScene extends Phaser.Scene {
     if (this.state.riding) return this.ride(direction.x, direction.y, dt);
 
     const { pushing } = this.state;
-    direction.normalize().scale(pushing ? PUSH_SPEED : WALK_SPEED);
+    const pace = pushing ? PUSH_SPEED : WALK_SPEED;
+    direction.normalize().scale(this.state.brokenLeg ? pace * 0.45 : pace);
     this.player.setVelocity(direction.x, direction.y);
     this.walkedFor = moving ? this.walkedFor + dt : 0;
     if (pushing) {
@@ -782,7 +796,6 @@ export class DelhiScene extends Phaser.Scene {
   private ride(throttle: number, steer: number, dt: number): void {
     const { velocity } = this.player.body!;
     let speed = velocity.x;
-    if (Math.abs(this.rodeAt) - Math.abs(speed) > 130) this.crash();
 
     const hadPetrol = this.state.petrolL > 0;
     speed = this.scooterSpeed(speed, throttle, dt);
@@ -812,8 +825,9 @@ export class DelhiScene extends Phaser.Scene {
   private scooterSpeed(speed: number, throttle: number, dt: number): number {
     const braking = throttle * speed < 0;
     if (throttle !== 0 && !braking && this.state.petrolL > 0) {
-      const pull = THROTTLE * (1.1 - Math.abs(speed) / TOP_SPEED);
-      speed = Phaser.Math.Clamp(speed + throttle * pull * dt, -TOP_SPEED, TOP_SPEED);
+      const limit = this.state.brokenMirror ? TOP_SPEED * 0.55 : TOP_SPEED;
+      const pull = THROTTLE * (1.1 - Math.abs(speed) / limit);
+      speed = Phaser.Math.Clamp(speed + throttle * pull * dt, -limit, limit);
       this.player.setFlipX(throttle < 0);
     } else {
       speed = this.slowDown(speed, braking ? BRAKES : ROLLING, dt);
@@ -836,10 +850,90 @@ export class DelhiScene extends Phaser.Scene {
     return Math.sign(speed) * Math.max(0, Math.abs(speed) - by * dt);
   }
 
-  private crash(): void {
-    this.cameras.main.shake(160, 0.007);
+  private nearBull(): Phaser.GameObjects.Image | undefined {
+    const { x, y } = this.player;
+    const reach = this.state.riding || this.state.pushing ? 27 : 21;
+    return this.bulls.find((bull) => Math.abs(bull.x - x) <= reach && Math.abs(bull.y - y) <= 10);
+  }
+
+  private checkImpact(): boolean {
+    const { x } = this.player;
+    const bull = this.nearBull();
+    if (!bull) this.bullContact = null;
+    if (bull && bull !== this.bullContact) {
+      this.bullContact = bull;
+      bull.setFlipX(x < bull.x);
+      this.tweens.add({ targets: bull, x: bull.x + Math.sign(x - bull.x) * 9, angle: bull.flipX ? -14 : 14, duration: 130, yoyo: true });
+      return this.startIncident('bull');
+    }
+    if (!this.state.riding) return false;
+    const speed = this.player.body!.velocity;
+    if (Math.max(Math.abs(this.rodeAt), speed.length()) > 12 && this.hitsPedestrian()) return this.startIncident('pedestrian');
+    if (Math.abs(this.rodeAt) - Math.abs(speed.x) > 130) return this.startIncident('crash');
+    return false;
+  }
+
+  private hitsPedestrian(): boolean {
+    const { x, y } = this.player;
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    const lastX = body.prev.x + body.halfWidth;
+    for (const { sprite } of this.walkers) {
+      if (!sprite.visible || Math.abs(sprite.y - y) > 8) continue;
+      if (sprite.x >= Math.min(x, lastX) - 15 && sprite.x <= Math.max(x, lastX) + 15) return true;
+    }
+    return false;
+  }
+
+  private startIncident(kind: Incident['kind']): true {
+    this.cameras.main.shake(200, 0.008);
     this.audio.play('thud');
-    this.say('bump');
+    this.state = impact(this.state, kind, this.rodeAt);
+    const facingLeft = this.player.flipX;
+    if (this.state.riding || this.state.pushing) this.dismount();
+    this.player.setVelocity(0, 0);
+    this.rodeAt = 0;
+    if (this.state.incident!.fell) {
+      this.player.setAngle(facingLeft ? -72 : 72);
+      this.tweens.add({ targets: this.player, angle: 0, delay: 450, duration: 300 });
+    }
+    this.showIncident();
+    this.autosave();
+    return true;
+  }
+
+  private showIncident(): void {
+    this.physics.world.pause();
+    const stage = this.state.incident!.stage;
+    this.activeTarget = null;
+    this.tweens.killTweensOf(this.police);
+    this.police.setVisible(stage === 'police');
+    if (stage === 'police') {
+      this.audio.play('whistle');
+      const { x, y } = this.player;
+      const direction = x < WORLD_WIDTH / 2 ? 1 : -1;
+      this.police.setPosition(x + direction * 75, y).setAlpha(1).setDepth(y + 1).setFrame(direction > 0 ? 6 : 9);
+      this.tweens.add({ targets: this.police, x: x + direction * 19, duration: 550 });
+    }
+    this.openMenu(incidentMenu(this.state), (id) => this.chooseIncident(id), { cancel: null });
+  }
+
+  private chooseIncident(id: string): void {
+    const before = this.state;
+    this.state = resolveIncident(before, id);
+    if (this.state.balanceInr < before.balanceInr) this.audio.play('cash');
+    this.afterTime(before);
+    if (this.state.incident) {
+      this.showIncident();
+      return this.autosave();
+    }
+    this.physics.world.resume();
+    if (id === 'ambulance') {
+      this.player.setPosition(1226, 322);
+      this.cameras.main.centerOn(this.player.x, this.player.y);
+      this.openShop('clinic');
+    } else if (this.state.health <= 0) return this.collapse();
+    else this.publish();
+    this.autosave();
   }
 
   /** Shows more of the road in front the faster he goes. */
@@ -849,6 +943,7 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private askHelmet(): void {
+    if (this.state.brokenLeg) return this.say('fracture');
     this.openMenu(
       {
         title: `${line('helmet_ask')} · ${this.state.petrolL.toFixed(2)} L · ${Math.round(this.state.wear)}% wear`,
@@ -928,6 +1023,7 @@ export class DelhiScene extends Phaser.Scene {
     const { x, y } = this.player;
     const spots = [[x, y + 10], [x, y - 9], [x - 18, y], [x + 18, y]];
     const free = spots.find(([sx, sy]) => {
+      if (sx < 5 || sx > WORLD_WIDTH - 5) return false;
       const [left, top] = [sx - 5, sy - 9];
       return !this.walls.getChildren().some((wall) => {
         const body = wall.body as Phaser.Physics.Arcade.StaticBody;
@@ -1133,7 +1229,7 @@ export class DelhiScene extends Phaser.Scene {
     this.activeTarget = best;
     // Keep the pump visible to riders even after their first visit.
     let prompt: string | null = null;
-    if (best?.id === 'petrol_pump') prompt = this.promptFor(best);
+    if (best && (best.id === 'petrol_pump' || best.id === 'meeting' || Object.hasOwn(SHOPS, best.id))) prompt = this.promptFor(best);
     else if (!riding) {
       if (!learned.includes('walking')) prompt = 'WASD or arrow keys to walk';
       else if (best) prompt = learned.includes(best.id) ? '[E]' : this.promptFor(best);
@@ -1146,6 +1242,9 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private promptFor({ id, prompt }: Target): string | null {
+    if (id === 'clinic') return '[E] Life Care Hospital · Open 24h';
+    if (id === 'meeting') return '[E] Client meeting · Earn bonus';
+    if (id === 'general_store' && this.within(SHOP_HOURS)) return '[E] Groceries & paid errands';
     if (Object.hasOwn(SHOPS, id)) return this.within(SHOP_HOURS) ? prompt : `${prompt} (closed)`;
     const { devices, minuteOfDay } = this.state;
     switch (id) {
@@ -1204,6 +1303,10 @@ export class DelhiScene extends Phaser.Scene {
   private interactOutside(id: string): void {
     if (Object.hasOwn(SHOPS, id)) return this.openShop(id as ShopId);
     switch (id) {
+      case 'phone':
+        return this.say(this.state.brokenPhone ? 'cracked' : 'phone');
+      case 'meeting':
+        return this.offerWork(true);
       case 'petrol_pump':
         return this.openPetrolPump();
       case 'scooter_on':
@@ -1433,22 +1536,29 @@ export class DelhiScene extends Phaser.Scene {
     );
   }
 
+  private shopOption(shop: ShopId, id: ShopItemId): MenuOption {
+    const { label, priceInr, hp, icon, minutes } = SHOP_ITEMS[id];
+    const left = this.state.stock[shop][id];
+    const stock = left ? `${left} left` : 'Sold out';
+    return {
+      id, icon, disabled: !canBuy(this.state, shop, id),
+      label: `${label} · ${rupees(priceInr)} · ${minutes} min${hp ? ` · +${hp} HP` : ''} · ${stock}`,
+    };
+  }
+
   private openShop(shop: ShopId): void {
-    if (!this.within(SHOP_HOURS)) return this.say(shop === 'clinic' ? 'clinic_closed' : 'shop_closed');
+    if (shop !== 'clinic' && !this.within(SHOP_HOURS)) return this.say('shop_closed');
     const { name, items } = SHOPS[shop];
     this.openMenu(
       {
         title: `${name} · Restocks each morning`,
-        options: items.map((id) => {
-          const { label, priceInr, hp, icon, minutes } = SHOP_ITEMS[id];
-          const left = this.state.stock[shop][id];
-          return {
-            id, icon, disabled: !left || this.state.balanceInr < priceInr,
-            label: `${label} · ${rupees(priceInr)} · ${minutes} min${hp ? ` · +${hp} HP` : ''} · ${left ? `${left} left` : 'Sold out'}`,
-          };
-        }),
+        options: [
+          ...items.map((id) => this.shopOption(shop, id)),
+          ...(shop === 'general_store' ? [{ id: 'gig', label: 'Earn cash · Ask about errands', icon: 'cash' as const }] : []),
+        ],
       },
       (id) => {
+        if (id === 'gig') return this.offerWork(false);
         const before = this.state;
         this.state = buyItem(before, shop, id as ShopItemId);
         if (before.outfit !== this.state.outfit) this.player.setTexture(`aman-${this.state.outfit}`, 0);
@@ -1518,6 +1628,27 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   // --- Work ---
+
+  private offerWork(office: boolean): void {
+    const tasks: Task[] = office ? ['pitch', 'notes'] : ['crates', 'orders'];
+    const done = (office ? this.state.meetingDay : this.state.gigDay) === this.state.day;
+    const title = office ? 'Client meeting · Bonus on top of wages · Finish by 6 PM' : 'Gupta ji needs help · Finish by 9 PM';
+    this.openMenu({
+      title: done ? 'Already paid today. Come back tomorrow.' : title,
+      options: tasks.map((id) => {
+        const { label, minutes, pay } = JOBS[id];
+        return { id, label: `${label} · ${minutes} min · +₹${pay}`, disabled: !available(this.state, id) };
+      }),
+    }, (id) => {
+      const before = this.state;
+      this.state = completeTask(before, id as Task);
+      this.afterTime(before);
+      this.audio.play('cash');
+      if (this.state.health <= 0) return this.collapse();
+      this.say(office ? 'presentation' : 'errand');
+      this.autosave();
+    });
+  }
 
   private startWork(): void {
     if (!isWorkTime(this.state.minuteOfDay)) return this.say('work_closed');

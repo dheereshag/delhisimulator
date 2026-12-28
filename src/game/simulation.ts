@@ -57,12 +57,19 @@ function initialHome() {
   };
 }
 
+function initialCondition() {
+  return {
+    incident: null,
+    needsMedicine: false,
+    brokenLeg: false,
+    brokenPhone: false,
+    brokenMirror: false,
+  };
+}
+
 function initialCommute() {
   return {
     wear: 55,
-    outsideMinutes: 0,
-    goodDays: 0,
-    lastBonus: null,
     outfit: 'casual' as const,
     fuelStock: { ...SCOOTER.dailySupply },
     petrolL: 0.8,
@@ -70,6 +77,17 @@ function initialCommute() {
     pushing: false,
     helmet: true,
     challanDay: 0,
+  };
+}
+
+function initialWork() {
+  return {
+    gigDay: 0,
+    meetingBonus: 0,
+    meetingDay: 0,
+    outsideMinutes: 0,
+    goodDays: 0,
+    lastBonus: null,
     workedToday: 0,
     arrivedAt: null,
   };
@@ -86,6 +104,8 @@ export function createInitialState(): SimState {
     mood: 'okay',
     ...initialHome(),
     ...initialCommute(),
+    ...initialCondition(),
+    ...initialWork(),
     alarmRinging: true,
     muted: false,
     learned: [],
@@ -149,6 +169,10 @@ export function healthDrainPerMin(aqi: number): number {
   return HEALTH.drainBasePerMin + HEALTH.drainPerAqiPerMin * aqi;
 }
 
+export function healthLimit(state: SimState): number {
+  return state.needsMedicine ? 88 : 100;
+}
+
 function tick(state: SimState): SimState {
   const { purifierOn, roomDoorOpen } = state.devices;
   // An open door lets the smog back in, so the purifier only half works.
@@ -161,14 +185,15 @@ function tick(state: SimState): SimState {
   // Clean air makes for better sleep.
   const healthDelta = sleeping ? HEALTH.sleepGainPerMin * (state.roomAqi > 200 ? 0.6 : 1) : -drain;
 
-  const away = state.zone !== 'office' && state.arrivedAt !== null && isWorkTime(state.minuteOfDay);
+  const detained = state.incident?.stage === 'jail';
+  const away = (detained || (state.zone !== 'office' && state.arrivedAt !== null)) && isWorkTime(state.minuteOfDay);
   const next = {
     ...state,
     balanceInr: state.balanceInr - (away ? JOB.outsidePenaltyInr : 0),
     outsideMinutes: state.outsideMinutes + Number(away),
     day: state.day + (newDay ? 1 : 0),
     minuteOfDay: (state.minuteOfDay + 1) % DAY,
-    health: clamp(state.health + healthDelta),
+    health: detained ? state.health : clamp(state.health + healthDelta, 0, healthLimit(state)),
     roomAqi: state.roomAqi + (targetAqi - state.roomAqi) * AIR.roomMixPerMin,
     meterUnits: state.meterUnits + loadWatts(state) / 1000 / 60,
     workedToday: newDay ? 0 : state.workedToday,
@@ -242,7 +267,7 @@ export function applyMeal(state: SimState, meal: MealId): SimState {
     ...cooked,
     gasPercent: cooked.gasPercent - gas,
     groceries: cooked.groceries - groceries,
-    health: clamp(cooked.health + hp),
+    health: clamp(cooked.health + hp, 0, healthLimit(cooked)),
   };
 }
 
@@ -252,26 +277,40 @@ export function dailyStock(day: number): SimState['stock'] {
     chai_tapri: { tea: 3 + day % 4, samosa: (day + 1) % 3 },
     sweet_shop: { samosa: 2 + day % 3 },
     salon: { haircut: 2 },
-    clinic: { checkup: 1 + day % 2 },
+    clinic: { checkup: 1 + day % 2, medicine: 3, cast: 1 },
     tailor: { pressing: 2 },
-    mobile_shop: { delivery: 1 },
+    mobile_shop: { delivery: 1, screen: 2 },
+    mechanic: { mirror: 2 },
     sabzi: { groceries: 2 - day % 3 },
   };
 }
 
+export function canBuy(state: SimState, shop: ShopId, item: ShopItemId): boolean {
+  if (state.incident || !state.stock[shop][item]) return false;
+  if (shop !== 'clinic' && (state.minuteOfDay < SHOP_HOURS.open || state.minuteOfDay >= SHOP_HOURS.close)) return false;
+  if (item === 'cast') return state.brokenLeg;
+  if (state.balanceInr < SHOP_ITEMS[item].priceInr) return false;
+  if (item === 'mirror') return state.brokenMirror;
+  if (item === 'screen') return state.brokenPhone;
+  return item !== 'delivery' || !state.brokenPhone;
+}
+
 export function buyItem(state: SimState, shop: ShopId, item: ShopItemId): SimState {
-  const left = state.stock[shop][item];
-  if (!left || state.minuteOfDay < SHOP_HOURS.open || state.minuteOfDay >= SHOP_HOURS.close) return state;
+  if (!canBuy(state, shop, item)) return state;
+  const left = state.stock[shop][item]!;
   const { priceInr, hp, groceries, minutes } = SHOP_ITEMS[item];
-  if (state.balanceInr < priceInr) return state;
   const later = advanceMinutes(state, minutes);
   return {
     ...later,
     mood: item === 'haircut' ? 'happy' : later.mood,
     outfit: item === 'pressing' ? 'formal' : later.outfit,
-    stock: { ...state.stock, [shop]: { ...state.stock[shop], [item]: left - 1 } },
+    brokenLeg: later.brokenLeg && item !== 'cast',
+    brokenMirror: later.brokenMirror && item !== 'mirror',
+    brokenPhone: later.brokenPhone && item !== 'screen',
+    stock: later.day !== state.day ? later.stock : { ...state.stock, [shop]: { ...state.stock[shop], [item]: left - 1 } },
     balanceInr: later.balanceInr - priceInr,
-    health: clamp(later.health + hp),
+    needsMedicine: later.needsMedicine && item !== 'medicine',
+    health: clamp(later.health + hp, 0, item === 'medicine' ? 100 : healthLimit(later)),
     groceries: state.groceries + groceries,
   };
 }
@@ -348,12 +387,12 @@ export function isWorkTime(minuteOfDay: number): boolean {
 }
 
 export function qualifiesToday(state: SimState): boolean {
-  return state.arrivedAt !== null && state.arrivedAt <= JOB.lateMinute &&
+  return state.incident?.stage !== 'jail' && state.arrivedAt !== null && state.arrivedAt <= JOB.lateMinute &&
     state.workedToday >= JOB.targetMinutes && state.outsideMinutes === 0;
 }
 
 export function applyWork(state: SimState, minutes: number): SimState {
-  if (state.zone !== 'office' || !isWorkTime(state.minuteOfDay)) return state;
+  if (state.incident || state.zone !== 'office' || !isWorkTime(state.minuteOfDay)) return state;
   const worked = Math.min(minutes, Math.max(0, JOB.endMinute - state.minuteOfDay));
   const next = advanceMinutes(state, worked);
   return {

@@ -102,6 +102,10 @@ export const MEALS = {
 export const SHOP_ITEMS = {
   tea: { icon: 'tea', minutes: 3, label: 'Tea', priceInr: 10, hp: 4, groceries: 0 },
   samosa: { icon: 'samosa', minutes: 3, label: 'Samosa', priceInr: 15, hp: 5, groceries: 0 },
+  medicine: { icon: 'cash', minutes: 5, label: 'Medication', priceInr: 65, hp: 18, groceries: 0 },
+  cast: { icon: 'boot', minutes: 90, label: 'Fracture care · Credit OK', priceInr: 600, hp: 25, groceries: 0 },
+  mirror: { icon: 'petrol', minutes: 20, label: 'Replace mirror', priceInr: 180, hp: 0, groceries: 0 },
+  screen: { icon: 'cash', minutes: 40, label: 'Replace screen', priceInr: 450, hp: 0, groceries: 0 },
   checkup: { icon: 'cash', minutes: 25, label: 'Clinic visit', priceInr: 150, hp: 35, groceries: 0 },
   haircut: { icon: 'hair', minutes: 15, label: 'Haircut · Happy', priceInr: 50, hp: 0, groceries: 0 },
   pressing: { icon: 'formal', minutes: 10, label: 'Press & wear formals', priceInr: 40, hp: 0, groceries: 0 },
@@ -114,9 +118,10 @@ export const SHOPS = {
   chai_tapri: { name: 'Chai tapri', items: ['tea', 'samosa'] },
   sweet_shop: { name: 'Shree Sweets', items: ['samosa'] },
   salon: { name: 'Modern Salon', items: ['haircut'] },
-  clinic: { name: 'Clinic', items: ['checkup'] },
+  clinic: { name: 'Life Care Hospital', items: ['cast', 'medicine', 'checkup'] },
+  mechanic: { name: 'Motor Works', items: ['mirror'] },
   tailor: { name: 'Tailor', items: ['pressing'] },
-  mobile_shop: { name: 'Raju Mobile · Phone orders', items: ['delivery'] },
+  mobile_shop: { name: 'Raju Mobile · Phone orders', items: ['screen', 'delivery'] },
   sabzi: { name: 'Sabzi cart', items: ['groceries'] },
 } as const;
 

@@ -294,7 +294,7 @@ function cross(p: Pix, x: number, y: number, color: string): void {
 /** A clinic with a chemist's counter: white shelves of medicine and a frosted door to the doctor. */
 const clinic: Building['ground'] = (p, w, y, shut) => {
   const s = w - 19;
-  sign(p, 2, y, s, '#1f7a5a', 'LIFE CARE CLINIC', 'CHEMIST DR MEHTA', '#ffffff', '#8fe0b8');
+  sign(p, 2, y, s, '#1f7a5a', 'LIFE CARE HOSPITAL', '24H EMERGENCY', '#ffffff', '#8fe0b8');
   stairway(p, w - 16, y);
   if (shut) return shutter(p, 2, y + 17, s, '#a9b8b2', '#84958e');
   opening(p, 2, y + 17, 50, '#e8f0ee');
@@ -365,7 +365,28 @@ const shop = (name: string, design: Building): SpriteSet => ({
   [`${name}-shut`]: building(design, true),
 });
 
+const mechanic: Sprite = {
+  w: 68, h: 46,
+  draw: (p) => {
+    p.rect(1, 5, 66, 41, '#493a32');
+    sign(p, 1, 0, 66, '#304c60', 'MOTOR WORKS', 'SCOOTER REPAIR');
+    p.box(1, 16, 66, 4, '#c36632', '#f8ac5a', '#713a28');
+    for (const x of [2, 62]) p.rect(x, 20, 4, 26, '#a4613e');
+    p.rect(10, 22, 17, 1, '#fff2bc');
+    for (const x of [12, 16, 20, 24]) p.rect(x, 25, 2, x % 3 + 5, '#bcbbaf');
+    keeper(p, 30, 24, '#447e92');
+    p.box(8, 36, 36, 10, '#ae4839', '#ce6951', '#74332a');
+    for (const y of [38, 42]) p.rect(11, y, 19, 1, '#492f2a');
+    for (const y of [28, 39]) {
+      p.oval(53, y, 6, 6, '#1d191b');
+      p.oval(53, y, 3, 3, '#908978');
+      p.oval(53, y, 2, 2, '#39353a');
+    }
+  },
+};
+
 export const shops: SpriteSet = {
+  mechanic,
   ...shop('shop-general', { w: 96, floors: 3, wall: '#d3b083', light: '#e6cba4', dark: '#9a7750', ground: generalStore }),
   ...shop('shop-salon', { w: 80, floors: 3, wall: '#9db8b0', light: '#bfd3cb', dark: '#6b857e', ground: salon }),
   ...shop('shop-mobile', { w: 96, floors: 4, wall: '#cfc09a', light: '#e4d8b8', dark: '#958562', ground: mobileShop }),

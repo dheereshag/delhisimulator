@@ -1,3 +1,4 @@
+import type { Incident } from './incidents.ts';
 import type { IconId } from './art/icons.ts';
 import type { MEALS, OUTFITS, SHOPS, SHOP_ITEMS } from './config.ts';
 
@@ -53,6 +54,14 @@ export interface SimState {
   gasPercent: number;
   groceries: number;
   stock: Record<ShopId, Partial<Record<ShopItemId, number>>>;
+  incident: Incident | null;
+  brokenPhone: boolean;
+  needsMedicine: boolean;
+  brokenLeg: boolean;
+  brokenMirror: boolean;
+  meetingBonus: number;
+  meetingDay: number;
+  gigDay: number;
   wear: number;
   outsideMinutes: number;
   goodDays: number;

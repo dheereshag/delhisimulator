@@ -1,7 +1,6 @@
-import { RENT } from './config.ts';
+import { MONTH, RENT } from './config.ts';
 import type { SimState } from './types.ts';
 
-export const MONTH = 30;
 export const TERM = 12;
 
 // Fictional lenders. Rates stay within the published Indian personal loan range.
@@ -45,20 +44,25 @@ export function borrow(state: SimState, bank: string): SimState {
   return loan ? { ...state, loan, balanceInr: state.balanceInr + loan.principal } : state;
 }
 
-export function creditSalary(state: SimState, amount: number): SimState {
-  if (!amount || gameOver(state)) return state;
+export function netSalary(state: SimState): number {
+  return Math.max(0, state.monthPay - state.pendingDeductionInr);
+}
+
+function payMonth(state: SimState): SimState {
+  const amount = netSalary(state);
   return {
     ...state,
     balanceInr: state.balanceInr + amount,
-    monthPay: state.monthPay + amount,
-    lastCredit: { amount, day: state.day, minute: state.minuteOfDay },
+    lastCredit: amount ? { amount, day: state.day, minute: 0 } : state.lastCredit,
+    salarySlips: [amount + state.previouslyPaid, ...state.salarySlips.slice(0, 2)],
+    pendingDeductionInr: Math.max(0, state.pendingDeductionInr - state.monthPay),
+    monthPay: 0,
+    previouslyPaid: 0,
   };
 }
 
 export function settleMidnight(state: SimState): SimState {
-  if ((state.day - 1) % MONTH === 0) {
-    state = { ...state, salarySlips: [state.monthPay, ...state.salarySlips.slice(0, 2)], monthPay: 0 };
-  }
+  if ((state.day - 1) % MONTH === 0) state = payMonth(state);
   const { loan } = state;
   if (!loan || loan.dueDay > state.day) return state;
   const remaining = loan.remaining - 1;

@@ -101,14 +101,15 @@ test('ambulance, overnight treatment, medication and repairs each have distinct 
   assert.equal(buyItem(fixed, 'mechanic', 'mirror'), fixed);
 });
 
-test('meeting choices pay wages plus one bonus and the fallback requires no phone', () => {
+test('meeting choices accrue wages plus one bonus and the fallback requires no phone', () => {
   const office = street({ zone: 'office', outfit: 'formal', arrivedAt: 548 });
   const done = completeTask(office, 'pitch');
   assert.equal(done.workedToday, 45);
-  assert.equal(done.balanceInr, 2350);
+  assert.equal(done.balanceInr, office.balanceInr);
+  assert.equal(done.monthPay, 350);
   assert.equal(completeTask(done, 'notes'), done);
   assert.equal(available({ ...office, brokenPhone: true }, 'pitch'), false);
-  assert.equal(completeTask({ ...office, brokenPhone: true }, 'notes').balanceInr, 2140);
+  assert.equal(completeTask({ ...office, brokenPhone: true }, 'notes').monthPay, 140);
   assert.equal(available({ ...office, minuteOfDay: 1070 }, 'notes'), false);
 });
 

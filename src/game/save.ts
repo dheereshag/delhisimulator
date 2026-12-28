@@ -1,6 +1,6 @@
 import { del, get, set } from 'idb-keyval';
 import * as z from 'zod';
-import { SCOOTER, WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
+import { MONTH, SCOOTER, WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
 import { SCOOTER_START, WAKE_POS } from './map.ts';
 import { createInitialState, dailyStock } from './simulation.ts';
 import type { SimState } from './types.ts';
@@ -25,7 +25,7 @@ const stock = z.object({
 
 // Existing v3 saves predate the daily deliveries and appraisal cycle.
 const saveSchema = z.object({
-  version: z.literal(3),
+  version: z.literal(4),
   x,
   y,
   scooter: z.object({ x, y }),
@@ -34,6 +34,7 @@ const saveSchema = z.object({
   minuteOfDay: z.number().min(0).lt(1440),
   balanceInr: z.number(),
   monthPay: count.default(0),
+  previouslyPaid: count.default(0),
   salarySlips: z.array(count).max(3).default([]),
   lastCredit: z.object({ amount: count, day: count, minute: count }).nullable().default(null),
   loan: z.object({
@@ -101,14 +102,19 @@ interface Point {
 }
 
 export function toSave(state: SimState, position: Point, scooter: Point): SaveGame {
-  return saveSchema.parse({ ...state, version: 3, x: position.x, y: position.y, scooter: { x: scooter.x, y: scooter.y } });
+  return saveSchema.parse({ ...state, version: 4, x: position.x, y: position.y, scooter: { x: scooter.x, y: scooter.y } });
 }
 
 export function parseSave(data: unknown): SaveGame | null {
   // Version 2 had a larger map: keep the progress, but start again from his bed.
   const old = z.looseObject({ version: z.literal(2) }).safeParse(data);
   const moved = { version: 3, ...WAKE_POS, scooter: SCOOTER_START, zone: 'room', riding: false, mood: 'okay' };
-  const result = saveSchema.safeParse(old.success ? { ...old.data, ...moved } : data);
+  const input = old.success ? { ...old.data, ...moved } : data;
+  const legacy = z.looseObject({ version: z.literal(3), day: count, rentDueDay: z.int() }).safeParse(input);
+  const result = saveSchema.safeParse(legacy.success ? {
+    ...legacy.data, version: 4, monthPay: 0, previouslyPaid: legacy.data.monthPay ?? 0,
+    rentDueDay: Math.max(legacy.data.rentDueDay, Math.ceil(legacy.data.day / MONTH) * MONTH + 1),
+  } : input);
   if (result.success) return result.data;
   console.warn(`Ignoring unreadable save:\n${z.prettifyError(result.error)}`);
   return null;

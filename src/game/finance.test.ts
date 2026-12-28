@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { borrow, gameOver, loanOffers, MONTH, settleMidnight, TERM } from './finance.ts';
+import { MONTH } from './config.ts';
+import { borrow, gameOver, loanOffers, settleMidnight, TERM } from './finance.ts';
 import { parseSave, restoreState, toSave } from './save.ts';
 import { advanceMinutes, applyWork, burnPetrol, createInitialState, fillPetrol, ringingMinute, scooterPerformance } from './simulation.ts';
 
 const start = { ...createInitialState(), phase: 'exploring' as const, zone: 'office' as const, minuteOfDay: 540 };
-const applicant = { ...start, day: 91, salarySlips: [24000, 26000, 26000] };
+const applicant = { ...start, balanceInr: 340, day: 91, salarySlips: [24000, 26000, 26000] };
 const point = { x: 60, y: 90 };
 
 test('net pay is credited once and months without work stay missing', () => {
   const worked = applyWork({ ...start, pendingDeductionInr: 40, day: 30 }, 480);
-  assert.equal(worked.monthPay, 920);
-  assert.deepEqual(worked.lastCredit, { amount: 920, day: 30, minute: 1020 });
+  assert.equal(worked.monthPay, 960);
+  assert.equal(worked.balanceInr, start.balanceInr);
+  assert.equal(worked.lastCredit, null);
   const next = advanceMinutes(worked, 420);
+  assert.deepEqual(next.lastCredit, { amount: 920, day: 31, minute: 0 });
   assert.deepEqual(next.salarySlips, [920]);
+  assert.equal(advanceMinutes(next, 1).balanceInr, next.balanceInr);
   assert.equal(next.balanceInr, start.balanceInr + 920);
   assert.equal(next.monthPay, 0);
   assert.deepEqual(settleMidnight({ ...next, day: 61 }).salarySlips, [0, 920]);
@@ -71,4 +75,24 @@ test('blended XP95 boosts pull and speed proportionally until drained', () => {
     assert.ok(scooterPerformance(mix)[key] > scooterPerformance(start)[key]);
   }
   assert.equal(burnPetrol(mix, 1e9).xpShare, 0);
+});
+
+test('old saves keep cash and previously paid income without a second deposit', () => {
+  const old = { ...toSave(start, point, point), version: 3, monthPay: 900, rentDueDay: 6 };
+  const migrated = restoreState(parseSave(old)!);
+  assert.equal(migrated.rentDueDay, 31);
+  const paid = settleMidnight({ ...migrated, day: 31, monthPay: 200 });
+  assert.equal(paid.balanceInr, old.balanceInr + 200);
+  assert.equal(paid.salarySlips[0], 1100);
+});
+
+test('excess deductions carry forward and salary clears before EMI on payday', () => {
+  const skipped = settleMidnight({ ...applicant, pendingDeductionInr: 800, monthPay: 100 });
+  assert.equal(skipped.balanceInr, applicant.balanceInr);
+  assert.equal(skipped.pendingDeductionInr, 700);
+  const loan = loanOffers(applicant)[0];
+  const paid = settleMidnight({ ...skipped, day: 121, monthPay: 5000, loan, balanceInr: 0 });
+  assert.equal(paid.balanceInr, 4300 - loan.emi);
+  assert.equal(paid.pendingDeductionInr, 0);
+  assert.equal(paid.salarySlips[0], 4300);
 });

@@ -143,19 +143,22 @@ test('riding burns petrol, and filling stops at the tank or the wallet', () => {
   assert.equal(broke.balanceInr, 0);
 });
 
-test('work pays by the minute and stops at closing time', () => {
+test('work accrues by the minute and stops at closing time', () => {
   const done = applyWork(awake({ zone: 'office', phase: 'working', minuteOfDay: JOB.endMinute - 10, balanceInr: 0 }), 30);
   assert.equal(done.minuteOfDay, JOB.endMinute);
   assert.equal(done.workedToday, 10);
-  assert.equal(done.balanceInr, 10 * JOB.wageInrPerMin);
+  assert.equal(done.balanceInr, 0);
+  assert.equal(done.monthPay, 10 * JOB.wageInrPerMin);
 });
 
-test('five full work days cover the rent', () => {
-  const earned = 5 * (JOB.endMinute - JOB.startMinute) * JOB.wageInrPerMin;
-  assert.ok(earned + createInitialState().balanceInr > 4500 + 5 * 150);
-  const paid = payRent(awake({ balanceInr: 4600, day: 5 }));
+test('first rent comes due after payday and renews every 30 days', () => {
+  const start = createInitialState();
+  assert.equal(start.balanceInr, 6000);
+  assert.equal(start.rentDueDay, 31);
+  const paid = payRent(awake({ balanceInr: 4600, day: 31 }));
   assert.equal(paid.balanceInr, 100);
-  assert.match(buildSnapshot(paid).rentNote, /due in 8 days/);
+  assert.equal(paid.rentDueDay, 61);
+  assert.match(buildSnapshot(paid).rentNote, /due in 30 days/);
 });
 
 test('collapse fees can push cash below zero', () => {
@@ -293,12 +296,13 @@ test('only time away after arrival during the shift reduces pay, including time 
   assert.equal(applyWork(away, 5), away);
 });
 
-test('the final shift counts toward the weekly appraisal and the bonus is paid once', () => {
+test('the final shift counts toward the weekly appraisal and the bonus accrues once', () => {
   const end = awake({ day: 6, goodDays: 4, workedToday: 480, arrivedAt: 570, minuteOfDay: 1439 });
   const paid = advanceMinutes(end, 1441);
   assert.equal(paid.lastBonus, JOB.bonusInr);
   assert.equal(paid.goodDays, 0);
-  assert.equal(advanceMinutes(paid, 1).balanceInr, end.balanceInr + JOB.bonusInr);
+  assert.equal(paid.balanceInr, end.balanceInr);
+  assert.equal(advanceMinutes(paid, 1).monthPay, JOB.bonusInr);
   for (const miss of [{ arrivedAt: 571 }, { workedToday: 479 }, { outsideMinutes: 1 }]) {
     assert.equal(advanceMinutes({ ...end, ...miss }, 1441).lastBonus, 0);
   }
@@ -311,11 +315,12 @@ test('53 minutes outside leave cash untouched and only reduce future wages', () 
   assert.equal(away.pendingDeductionInr, 53);
   const back = applyWork({ ...away, zone: 'office' }, 15);
   assert.equal(back.balanceInr, start.balanceInr);
-  assert.equal(back.pendingDeductionInr, 23);
-  const paid = applyWork(back, 15);
-  assert.equal(paid.balanceInr, start.balanceInr + 7);
+  assert.equal(back.pendingDeductionInr, 53);
+  const worked = applyWork(back, 30);
+  assert.equal(worked.balanceInr, start.balanceInr);
+  const paid = advanceMinutes({ ...worked, day: 30, minuteOfDay: 1439 }, 1);
+  assert.equal(paid.balanceInr, start.balanceInr + 37);
   assert.equal(paid.pendingDeductionInr, 0);
-  assert.equal(applyWork(paid, 15).balanceInr, start.balanceInr + 37);
 });
 
 test('sleep before arrival docks only shift minutes from future salary', () => {
@@ -324,8 +329,8 @@ test('sleep before arrival docks only shift minutes from future salary', () => {
   assert.equal(nap.pendingDeductionInr, 45);
   assert.equal(nap.balanceInr, start.balanceInr);
   const back = applyWork({ ...nap, zone: 'office' }, 60);
-  assert.equal(back.balanceInr, start.balanceInr + 60 * JOB.wageInrPerMin - 45);
-  assert.equal(back.pendingDeductionInr, 0);
+  assert.equal(back.balanceInr, start.balanceInr);
+  assert.equal(back.pendingDeductionInr, 45);
   assert.equal(applySnooze(awake({ minuteOfDay: 535 })).pendingDeductionInr, 5);
   assert.equal(applySleep(awake({ minuteOfDay: 1070, arrivedAt: 550 })).pendingDeductionInr, 10);
 });

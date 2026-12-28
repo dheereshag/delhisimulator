@@ -1,3 +1,4 @@
+import { CROSSINGS, STOP_OFFSET } from '../traffic.ts';
 import { WORLD_WIDTH } from '../config.ts';
 
 type Brush = CanvasRenderingContext2D;
@@ -18,8 +19,8 @@ function crossing(c: Brush, x: number): void {
     for (let i = 0; i < 11; i++) c.fillRect(x - 16 + (y * i + i * i) % 31, y + i % 5, 2, 1);
   }
   c.fillStyle = '#f8e9bd80';
-  c.fillRect(x - 26, 343, 2, 33);
-  c.fillRect(x + 24, 383, 2, 32);
+  c.fillRect(x - STOP_OFFSET - 1, 343, 2, 33);
+  c.fillRect(x + STOP_OFFSET - 1, 383, 2, 32);
 }
 
 function gutter(c: Brush, x: number): void {
@@ -58,7 +59,7 @@ function road(c: Brush): void {
     c.fillStyle = '#f7ce77';
     c.fillRect(x, 380, x % 7 === 0 ? 2 : 0, 1);
   }
-  for (const x of [136, 560, 1260, 1896]) crossing(c, x);
+  for (const x of CROSSINGS) crossing(c, x);
   for (let x = 22; x < WORLD_WIDTH; x += 211) gutter(c, x);
   for (const x of [235, 599, 922, 1160, 1478, 1780, 2050]) rainwater(c, x, x % 2 ? 346 : 410);
   falloff(c, 0, 448, WORLD_WIDTH, 32, '#454821ad');

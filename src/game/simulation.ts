@@ -1,4 +1,4 @@
-import { creditSalary, gameOver, settleMidnight } from './finance.ts';
+import { gameOver, settleMidnight } from './finance.ts';
 import {
   AIR,
   GAS_REFILL_INR,
@@ -51,7 +51,7 @@ function initialHome() {
     },
     meterUnits: 1284.6,
     paidUnits: 1281,
-    rentDueDay: 6,
+    rentDueDay: 1 + RENT.everyDays,
     gasPercent: 48,
     groceries: 2,
     stock: dailyStock(1),
@@ -101,8 +101,9 @@ export function createInitialState(): SimState {
     zone: 'room',
     day: 1,
     minuteOfDay: 7 * 60,
-    balanceInr: 340,
+    balanceInr: 6000,
     monthPay: 0,
+    previouslyPaid: 0,
     salarySlips: [],
     lastCredit: null,
     loan: null,
@@ -218,7 +219,7 @@ function startNextDay(state: SimState, next: SimState): SimState {
   if (qualifiesToday(state)) next.goodDays++;
   if (state.day % JOB.reviewDays === 0) {
     next.lastBonus = next.goodDays >= JOB.requiredDays ? JOB.bonusInr : 0;
-    next.balanceInr += next.lastBonus;
+    next.monthPay += next.lastBonus;
     next.goodDays = 0;
   }
   return settleMidnight(next);
@@ -418,12 +419,7 @@ export function applyWork(state: SimState, minutes: number): SimState {
   const worked = Math.min(minutes, Math.max(0, JOB.endMinute - state.minuteOfDay));
   const next = advanceMinutes(state, worked);
   const wages = worked * JOB.wageInrPerMin;
-  const withheld = Math.min(wages, next.pendingDeductionInr);
-  return {
-    ...creditSalary(next, wages - withheld),
-    workedToday: next.workedToday + worked,
-    pendingDeductionInr: next.pendingDeductionInr - withheld,
-  };
+  return { ...next, monthPay: next.monthPay + wages, workedToday: next.workedToday + worked };
 }
 
 export function rentOwed(state: SimState): number {

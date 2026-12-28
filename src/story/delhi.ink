@@ -418,7 +418,7 @@ A strip of tablets and a glass of water. Feeling better already.
 -> END
 
 === presentation ===
-The client signed off! Accounts actually paid the bonus today.
+The client signed off! The bonus goes on my next payslip.
 -> END
 
 === errand ===

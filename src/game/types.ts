@@ -45,6 +45,8 @@ export interface SimState {
   minuteOfDay: number;
   balanceInr: number;
   monthPay: number;
+  /** Income already credited by an older save, included only on the next slip. */
+  previouslyPaid: number;
   salarySlips: number[];
   lastCredit: { amount: number; day: number; minute: number } | null;
   loan: Loan | null;

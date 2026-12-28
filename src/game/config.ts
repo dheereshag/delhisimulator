@@ -83,9 +83,11 @@ export const POLICE = {
   maxPx: 3000,
 } as const;
 
+export const MONTH = 30;
+
 export const RENT = {
   amountInr: 4500,
-  everyDays: 7,
+  everyDays: MONTH,
   lateFeePerDayInr: 200,
   /** The landlady switches his power off once the rent is later than this. */
   graceDays: 2,

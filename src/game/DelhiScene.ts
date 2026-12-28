@@ -1,3 +1,5 @@
+import { CrossingLights } from './signals.ts';
+import { roadAhead, speedLimit, stopDistance, waitingAtLight } from './traffic.ts';
 import Phaser from 'phaser';
 import { borrow, gameOver } from './finance.ts';
 import { impact, incidentMenu, resolveIncident, type Incident } from './incidents.ts';
@@ -66,7 +68,7 @@ import { registerGameTextures } from './textures.ts';
 import type { Devices, FacingDir, MealId, Menu, MenuOption, OutfitId, ShopId, ShopItemId, SimState, ZoneId } from './types.ts';
 import { directionOf, personFrame, Walker } from './walkers.ts';
 
-type KeyName = 'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'e' | 'space' | 'esc';
+type KeyName = 'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'e' | 'h' | 'space' | 'esc';
 
 /** Something E works on: a fixed spot from the map, or a person who may walk about. */
 interface Target {
@@ -83,7 +85,7 @@ interface Vehicle {
   beam: Phaser.GameObjects.Image;
   cruise: number;
   speed: number;
-  honkIn: number;
+  blockedFor: number;
   bump: number;
 }
 
@@ -105,7 +107,6 @@ const THROTTLE = 260;
 const BRAKES = 620;
 const ROLLING = 110;
 const TRAFFIC_THROTTLE = 160;
-const TRAFFIC_BRAKES = 480;
 /** Slow enough to put a foot down. */
 const STEP_OFF_SPEED = 60;
 const WORK_MINUTES_PER_TICK = 15;
@@ -138,6 +139,9 @@ export class DelhiScene extends Phaser.Scene {
   private vendor!: Phaser.GameObjects.Sprite;
   /** People who stay on one spot, solid while they are there. */
   private standing: Array<{ sprite: Phaser.GameObjects.Sprite; body: Phaser.Physics.Arcade.StaticBody }> = [];
+  private crossingLights!: CrossingLights;
+  private hornCooldown = 0;
+  private trafficHornCooldown = 0;
   private traffic: Vehicle[] = [];
   private readonly trafficObstacles: Array<{ x: number; y: number; width: number }> = [];
   private litter: Phaser.GameObjects.Image[] = [];
@@ -235,6 +239,7 @@ export class DelhiScene extends Phaser.Scene {
     const interact = Phaser.Input.Keyboard.JustDown(this.keys.e) || Phaser.Input.Keyboard.JustDown(this.keys.space);
     const cancel = Phaser.Input.Keyboard.JustDown(this.keys.esc);
 
+    this.updateHorn(dt);
     if (this.state.incident) return this.updateActivity(interact, cancel);
     this.animateRoom(dt);
     this.updateTraffic(dt);
@@ -368,6 +373,12 @@ export class DelhiScene extends Phaser.Scene {
     this.buildRoadHazards();
     this.buildMarketCrowd();
     this.animateAnimals();
+    this.crossingLights = new CrossingLights(this);
+    for (const signal of this.crossingLights.signals) {
+      const x = signal.x;
+      const sprite = this.add.sprite(x, 334, 'person-student', 0).setOrigin(0.5, 1).setDepth(334);
+      this.walkers.push(new Walker(sprite, `${x},424 ${x},334`, signal));
+    }
     this.buildTraffic();
     this.drawWires();
     this.police = this.add.sprite(0, 0, 'person-police', 0).setOrigin(0.5, 1).setVisible(false);
@@ -432,7 +443,7 @@ export class DelhiScene extends Phaser.Scene {
       sprite.body.setSize(sprite.width - 2, 8, false).setOffset(1, sprite.height - 9);
       this.trafficObstacles.push(sprite);
       const beam = this.glow(x, y, 1).setScale(0.68, 0.18);
-      this.traffic.push({ sprite, direction, beam, cruise: this.cruiseSpeed(key), speed: 0, honkIn: 0, bump: 0 });
+      this.traffic.push({ sprite, direction, beam, cruise: this.cruiseSpeed(key), speed: 0, blockedFor: 0, bump: 0 });
     }
   }
 
@@ -611,9 +622,9 @@ export class DelhiScene extends Phaser.Scene {
 
   private setupInput(): void {
     const keyboard = this.input.keyboard!;
-    const { UP, DOWN, LEFT, RIGHT, W, A, S, D, E, SPACE, ESC } = Phaser.Input.Keyboard.KeyCodes;
+    const { UP, DOWN, LEFT, RIGHT, W, A, S, D, E, H, SPACE, ESC } = Phaser.Input.Keyboard.KeyCodes;
     this.keys = keyboard.addKeys(
-      { up: UP, down: DOWN, left: LEFT, right: RIGHT, w: W, a: A, s: S, d: D, e: E, space: SPACE, esc: ESC }
+      { up: UP, down: DOWN, left: LEFT, right: RIGHT, w: W, a: A, s: S, d: D, e: E, h: H, space: SPACE, esc: ESC }
     ) as Record<KeyName, Phaser.Input.Keyboard.Key>;
 
     keyboard.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, (event: KeyboardEvent) => {
@@ -632,13 +643,6 @@ export class DelhiScene extends Phaser.Scene {
       loop: true,
       callback: () => {
         if (this.state.phase === 'alarm' && this.state.alarmRinging) this.cameras.main.shake(120, 0.0035);
-      },
-    });
-    this.time.addEvent({
-      delay: 6800,
-      loop: true,
-      callback: () => {
-        if (this.state.phase === 'exploring' && this.state.zone === 'street') this.audio.playHonk();
       },
     });
   }
@@ -708,6 +712,7 @@ export class DelhiScene extends Phaser.Scene {
   /** Brings the world up to date after any amount of time has passed. */
   private afterTime(before: SimState): void {
     if (this.state.day !== before.day) this.scatterLitter();
+    if (this.state.lastCredit !== before.lastCredit) this.audio.play('cash');
     if (hasPower(before) && !hasPower(this.state)) {
       this.applyDevices();
       this.powerCutUntold = true;
@@ -919,6 +924,15 @@ export class DelhiScene extends Phaser.Scene {
     if (this.policeIn <= 0 && fast > STEP_OFF_SPEED) this.callPolice();
   }
 
+  private updateHorn(dt: number): void {
+    this.hornCooldown -= dt;
+    if (!Phaser.Input.Keyboard.JustDown(this.keys.h) || this.hornCooldown > 0) return;
+    if (!this.state.riding || this.state.phase !== 'exploring' || this.state.menu) return;
+    this.hornCooldown = 0.7;
+    this.audio.beep();
+    for (const walker of this.walkers) walker.hearHorn(this.player);
+  }
+
   private scooterSpeed(speed: number, throttle: number, dt: number): number {
     const braking = throttle * speed < 0;
     if (throttle !== 0 && !braking && this.state.petrolL > 0) {
@@ -931,6 +945,12 @@ export class DelhiScene extends Phaser.Scene {
       speed = this.slowDown(speed, braking ? BRAKES : ROLLING, dt);
     }
 
+    if (this.player.y >= 336 && this.player.y <= 416 && speed !== 0) {
+      const direction = Math.sign(speed);
+      const front = this.player.x + direction * this.player.width / 2;
+      const distance = stopDistance(this.crossingLights.signals, front, direction, speed);
+      speed = direction * Math.min(Math.abs(speed), speedLimit(distance));
+    }
     this.joltIn -= dt;
     const { x, y } = this.player;
     if (this.joltIn <= 0 && Math.abs(speed) > 65 && this.onPothole(x, y)) {
@@ -1257,18 +1277,23 @@ export class DelhiScene extends Phaser.Scene {
     return Phaser.Math.FloatBetween(slow, fast) * KMH;
   }
 
-  private safeSpeed({ sprite, direction }: Vehicle): number {
-    let gap = Infinity;
-    for (const other of this.trafficObstacles) {
-      const ahead = (other.x - sprite.x) * direction;
-      if (ahead <= 0 || Math.abs(other.y - sprite.y) > 13) continue;
-      gap = Math.min(gap, ahead - (sprite.width + other.width) / 2);
+  private updateDriver(vehicle: Vehicle, dt: number): void {
+    const { sprite, direction, speed, cruise } = vehicle;
+    const { limit, blocker } = roadAhead(sprite, direction, speed, this.trafficObstacles, this.crossingLights.signals);
+    vehicle.speed = Math.min(speed + TRAFFIC_THROTTLE * dt, cruise, limit);
+    const blocked = blocker === this.player && vehicle.speed < 20 &&
+      !waitingAtLight(this.player, direction, this.crossingLights.signals);
+    vehicle.blockedFor = blocked ? vehicle.blockedFor + dt : 0;
+    if (vehicle.blockedFor >= 1.2 && this.trafficHornCooldown <= 0) {
+      this.audio.playHonk();
+      this.trafficHornCooldown = 10;
     }
-    return Math.sqrt(2 * TRAFFIC_BRAKES * Math.max(0, gap - 10));
   }
 
   /** Everyone drives as fast as they can still stop behind whatever is next in their lane. */
   private updateTraffic(dt: number): void {
+    this.crossingLights.update(dt, this.player);
+    this.trafficHornCooldown -= dt;
     const obstacles = this.trafficObstacles;
     obstacles.length = this.traffic.length;
     if (this.state.zone === 'street') obstacles.push(this.player);
@@ -1276,17 +1301,11 @@ export class DelhiScene extends Phaser.Scene {
 
     for (const vehicle of this.traffic) {
       const { sprite, direction } = vehicle;
-      const safe = this.safeSpeed(vehicle);
-      vehicle.speed = Math.min(vehicle.speed + TRAFFIC_THROTTLE * dt, vehicle.cruise, safe);
+      this.updateDriver(vehicle, dt);
       this.bumpTraffic(vehicle, dt);
       sprite.setVelocityX(vehicle.speed * direction);
       vehicle.beam.setPosition(sprite.x + direction * (sprite.width / 2 + 12), sprite.y - 6);
 
-      vehicle.honkIn -= dt;
-      if (vehicle.speed < 20 && vehicle.honkIn <= 0 && Math.abs(this.player.x - sprite.x) < 200 && this.state.zone === 'street') {
-        vehicle.honkIn = Phaser.Math.FloatBetween(1.2, 3);
-        this.audio.playHonk();
-      }
       if (sprite.texture.key === 'auto' && vehicle.speed > 5) sprite.setFrame(Math.floor(this.time.now / 90) % 2);
       if (direction > 0 ? sprite.x > WORLD_WIDTH + 60 : sprite.x < -60) {
         sprite.body!.reset(direction > 0 ? -60 : WORLD_WIDTH + 60, sprite.y);
@@ -1751,7 +1770,7 @@ export class DelhiScene extends Phaser.Scene {
     const done = (office ? this.state.meetingDay : this.state.gigDay) === this.state.day;
     const title = office ? 'Client meeting · Bonus on top of wages · Finish by 6 PM' : 'Gupta ji needs help · Finish by 9 PM';
     this.openMenu({
-      title: done ? 'Already paid today. Come back tomorrow.' : title,
+      title: done ? 'Already done today. Come back tomorrow.' : title,
       options: tasks.map((id) => {
         const { label, minutes, pay } = JOBS[id];
         return { id, label: `${label} · ${minutes} min · +₹${pay}`, disabled: !available(this.state, id) };
@@ -1760,7 +1779,7 @@ export class DelhiScene extends Phaser.Scene {
       const before = this.state;
       this.state = completeTask(before, id as Task);
       this.afterTime(before);
-      this.audio.play('cash');
+      if (!office) this.audio.play('cash');
       if (this.state.health <= 0) return this.collapse();
       this.say(office ? 'presentation' : 'errand');
       this.autosave();

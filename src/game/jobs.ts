@@ -1,4 +1,4 @@
-import { creditSalary, gameOver } from './finance.ts';
+import { gameOver } from './finance.ts';
 import { JOB, SHOP_HOURS } from './config.ts';
 import { advanceMinutes, applyWork, isWorkTime } from './simulation.ts';
 import type { SimState } from './types.ts';
@@ -32,7 +32,9 @@ export function completeTask(state: SimState, task: Task): SimState {
   const later = office ? applyWork(state, minutes) : advanceMinutes(state, minutes);
   if (gameOver(later)) return later;
   return {
-    ...(office ? creditSalary(later, pay) : { ...later, balanceInr: later.balanceInr + pay }),
+    ...later,
+    monthPay: later.monthPay + (office ? pay : 0),
+    balanceInr: later.balanceInr + (office ? 0 : pay),
     meetingBonus: office ? pay : state.meetingBonus,
     meetingDay: office ? state.day : state.meetingDay,
     gigDay: office ? state.gigDay : state.day,

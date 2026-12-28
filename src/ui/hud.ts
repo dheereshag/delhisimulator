@@ -4,8 +4,8 @@ import { GameBridge } from '../game/bridge.ts';
 import { icons, type IconId } from '../game/art/icons.ts';
 import { Pix } from '../game/art/pix.ts';
 import { healthLimit, formatClock, isSunday, qualifiesToday, unpaidBill } from '../game/simulation.ts';
-import { gameOver, loanOffers, MONTH, TERM } from '../game/finance.ts';
-import { JOB, RENT, SCOOTER } from '../game/config.ts';
+import { gameOver, loanOffers, netSalary, TERM } from '../game/finance.ts';
+import { JOB, MONTH, RENT, SCOOTER } from '../game/config.ts';
 import type { Anchors, Menu, Mood, SimSnapshot } from '../game/types.ts';
 
 function statColor(value: number): string {
@@ -64,6 +64,7 @@ const HUD_HTML = `
       <div class="flex items-center gap-1.5 text-[10px]" data-hud="petrol">
         <span data-hud="petrol-text"></span> <div class="${BAR}"><div class="h-full" data-hud="petrol-fill"></div></div>
       </div>
+      <div class="text-[10px] text-amber" data-hud="horn">H · Horn</div>
       <div class="text-[10px]" data-hud="pantry"></div>
       <div class="whitespace-pre-line text-[11px] text-[#ffbf83]" data-hud="damage"></div>
       <div class="text-[10px]" data-hud="mood"></div>
@@ -117,6 +118,7 @@ const HUD_HTML = `
       <dl class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[11px]">
         <dt><kbd class="${KEY}">WASD</kbd></dt><dd>Walk or ride (or arrow keys)</dd>
         <dt><kbd class="${KEY}">E</kbd></dt><dd>Use, choose, get off the scooter (or Space)</dd>
+        <dt><kbd class="${KEY}">H</kbd></dt><dd>Scooter horn · Some pedestrians ignore it</dd>
         <dt><kbd class="${KEY}">Esc</kbd></dt><dd>Never mind</dd>
       </dl>
       <button type="button" class="${BUTTON} bg-amber" data-cmd="close-settings">Back to the game</button>
@@ -178,7 +180,7 @@ class Hud {
     const slips = [1, 2, 3].map((offset, i) =>
       month <= offset ? '—' : `M${month - offset} · ${salarySlips[i] ? '₹' + salarySlips[i] : 'No slip'}`);
     const credit = lastCredit ? `Last credit ₹${lastCredit.amount} on day ${lastCredit.day} at ${formatClock(lastCredit.minute)}.` : '';
-    this.el('salary').textContent = `Salary credits as you work. ${credit} Month ${month} · ₹${monthPay} net so far. Previous 30-day months · ${slips.join(' / ')}`;
+    this.el('salary').textContent = `Payday at midnight after day ${month * MONTH}. ${credit} Month ${month} · ₹${monthPay} gross · ₹${netSalary(this.state)} expected. Previous 30-day months · ${slips.join(' / ')}`;
     const offers = this.el('offers');
     offers.replaceChildren();
     if (loan) {
@@ -204,6 +206,7 @@ class Hud {
     const rows = [
       ['Health', `${this.el('hp').textContent} · ${MOODS[state.mood]}`],
       ['Cash', this.el('money').textContent],
+      ['Month-end salary', `₹${netSalary(state)} after deductions`],
       ['Home', this.el('rent').textContent],
       ['Electricity', `₹${unpaidBill(state)} unpaid`],
       ['Kitchen', `${state.groceries} meal${state.groceries === 1 ? '' : 's'} · Gas ${state.gasPercent}%`],
@@ -228,7 +231,7 @@ class Hud {
       : `Attendance · In ${arrivedAt === null ? '—' : formatClock(arrivedAt)} · ${workedToday} min worked`;
     const bonus = state.meetingDay === day ? state.meetingBonus : 0;
     const gross = workedToday * JOB.wageInrPerMin + bonus;
-    this.el('pay').textContent = `${outsideMinutes} min missed · Gross ₹${gross} · Pending salary deduction ₹${state.pendingDeductionInr}`;
+    this.el('pay').textContent = `${outsideMinutes} min missed · Today’s gross ₹${gross} · Pending salary deduction ₹${state.pendingDeductionInr}`;
     this.el('review').textContent = `Review day ${(day - 1) % JOB.reviewDays + 1}/${JOB.reviewDays} · ${goodDays + Number(qualifiesToday(state))} qualifying · ${JOB.requiredDays} earn ₹${JOB.bonusInr}${lastBonus === null ? '' : ` · Last ₹${lastBonus}`}`;
     this.el('rules').textContent = 'Mon–Sat · Clock in by 9:30 AM · Work 8h · No exits';
   };
@@ -307,6 +310,7 @@ class Hud {
     this.renderHealth(state);
     this.el('pantry').textContent = `Pantry · ${state.groceries} meal${state.groceries === 1 ? '' : 's'} · Gas ${state.gasPercent}%`;
     this.el('weekday').textContent = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][state.day % 7];
+    this.el('horn').hidden = !state.riding;
     this.el('petrol-text').textContent = `${state.xpShare ? 'XP95 ' + Math.round(state.xpShare * 100) + '% · ' : ''}${state.wear >= 75 ? 'Service due' : `Wear ${Math.round(state.wear)}%`} · ${state.petrolL.toFixed(2)} L`;
     this.el('petrol-fill').style.width = `${(state.petrolL / SCOOTER.tankL) * 100}%`;
     this.el('petrol-fill').style.background = statColor((state.petrolL / SCOOTER.tankL) * 200);

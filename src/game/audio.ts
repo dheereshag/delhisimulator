@@ -12,6 +12,7 @@ type EffectName = 'switch' | 'wake' | 'snooze' | 'cash' | 'doorOpen' | 'doorClos
 
 export class AudioEngine {
   private readonly alarm = sound('alarm', 0.042, true);
+  private readonly scooterHorn = sound('honk', 0.12);
   private readonly honk = sound('honk', 0.035);
   private readonly effects: Record<EffectName, Howl> = {
     doorOpen: sound('door-open', 0.053),
@@ -82,6 +83,11 @@ export class AudioEngine {
     this.effects[name].play();
   }
 
+  beep(): void {
+    this.scooterHorn.rate(1.45);
+    this.scooterHorn.play();
+  }
+
   playHonk(): void {
     // Not triggered by the player, so honks would otherwise queue up until sound is unlocked.
     if (this.isUnlocked()) this.honk.play();
@@ -89,7 +95,7 @@ export class AudioEngine {
 
   dispose(): void {
     const loops = Object.values(this.loops).map((loop) => loop.howl);
-    for (const howl of [this.alarm, this.honk, ...Object.values(this.effects), ...Object.values(this.steps), ...loops]) {
+    for (const howl of [this.alarm, this.honk, this.scooterHorn, ...Object.values(this.effects), ...Object.values(this.steps), ...loops]) {
       howl.unload();
     }
   }

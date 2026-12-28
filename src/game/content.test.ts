@@ -12,7 +12,7 @@ import { street } from './art/street.ts';
 import { SHOP_ITEMS, WORLD_WIDTH } from './config.ts';
 import { resolveZone, WAKE_POS } from './map.ts';
 import { deleteSave, parseSave, restoreState, saveGame, toSave } from './save.ts';
-import { createInitialState } from './simulation.ts';
+import { createInitialState, dailyStock } from './simulation.ts';
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -54,6 +54,13 @@ test('a save from the old, larger map keeps its progress and starts from the bed
   assert.equal(save?.day, 9);
   assert.equal(save.balanceInr, 777);
   assert.equal(save.x, WAKE_POS.x);
+});
+
+test('a save from before helmets and hints still loads', () => {
+  const { helmet, challanDay, learned, ...old } = toSave(createInitialState(), { x: 80, y: 80 }, { x: 80, y: 80 });
+  const save = parseSave(old);
+  assert.equal(save?.helmet, true);
+  assert.deepEqual(save.learned, []);
 });
 
 test('blocked storage never throws into the game loop', async (t) => {
@@ -129,7 +136,7 @@ test('every interaction can be reached on foot from the bed', () => {
 
 test('every sprite is drawn at its real size', () => {
   for (const [name, sprite] of Object.entries({ ...people, ...home, ...street, ...shops, ...office })) {
-    const size = REAL_SIZE_M[name.replace(/^(person|aman)-.*/, 'person').replace(/^ride-.*/, 'ride').replace(/-shut$/, '')];
+    const size = REAL_SIZE_M[name.replace(/^(person|aman)-.*/, 'person').replace(/^ride-.*/, 'ride').replace(/^push-.*/, 'push').replace(/-shut$/, '')];
     assert.ok(size, `${name} is missing from scale.ts`);
     // Measure the first frame, without its outline.
     const pix = render({ ...sprite, frames: 1, outline: false });
@@ -154,4 +161,22 @@ test('every spot he can stand on belongs to the place it looks like', () => {
   assert.equal(resolveZone(300, 330), 'street');
   assert.equal(resolveZone(2000, 220), 'office');
   assert.equal(resolveZone(2190, 230), 'street');
+});
+
+test('stock, wear and attendance survive saves and older saves get their own day’s delivery', () => {
+  const state = { ...createInitialState(), day: 3, wear: 83, goodDays: 2, outsideMinutes: 7, lastBonus: 700 };
+  state.stock.general_store.groceries = 0;
+  state.fuelStock.XP95 = 1;
+  const save = toSave(state, WAKE_POS, { x: 190, y: 330 });
+  const restored = restoreState(save);
+  assert.deepEqual(restored.stock, state.stock);
+  assert.deepEqual(restored.fuelStock, state.fuelStock);
+  assert.equal(restored.wear, 83);
+  assert.equal(restored.goodDays, 2);
+  assert.equal(restored.outsideMinutes, 7);
+  assert.equal(restored.lastBonus, 700);
+  const old = parseSave({ ...save, stock: undefined, fuelStock: undefined, wear: undefined });
+  assert.ok(old);
+  assert.deepEqual(restoreState(old).stock, dailyStock(3));
+  assert.equal(restoreState(old).wear, 55);
 });

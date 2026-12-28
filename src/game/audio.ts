@@ -8,7 +8,7 @@ function sound(name: string, volume: number, loop = false): Howl {
 }
 
 type LoopName = 'fan' | 'purifier' | 'engine' | 'cooking' | 'typing';
-type EffectName = 'switch' | 'wake' | 'snooze' | 'cash' | 'doorOpen' | 'doorClose' | 'kick' | 'engineStart';
+type EffectName = 'switch' | 'wake' | 'snooze' | 'cash' | 'doorOpen' | 'doorClose' | 'kick' | 'engineStart' | 'thud' | 'whistle';
 
 export class AudioEngine {
   private readonly alarm = sound('alarm', 0.042, true);
@@ -22,6 +22,8 @@ export class AudioEngine {
     cash: sound('cash', 0.04),
     kick: sound('kick', 0.09),
     engineStart: sound('engine-start', 0.08),
+    thud: sound('thud', 0.09),
+    whistle: sound('whistle', 0.05),
   };
   private readonly steps: Record<ZoneId, Howl> = {
     room: sound('step-room', 0.031),

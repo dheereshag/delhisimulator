@@ -10,6 +10,8 @@ interface Look {
   jacket?: string;
   tie?: string;
   glasses?: boolean;
+  moustache?: boolean;
+  cap?: string;
 }
 
 /** Darkens (amount < 0) or lightens a colour. */
@@ -24,75 +26,95 @@ function shade(color: string, amount: number): string {
 export const PERSON_FRAMES = 14;
 
 function drawPerson(p: Pix, frame: number, look: Look): void {
-  const { shirt, pants, skin = '#b97f56', hair = '#211b1a', longHair, jacket, tie, glasses } = look;
-  const top = jacket ?? shirt;
-  const seated = frame >= 12;
-  const dir = seated ? 1 : Math.floor(frame / 3);
-  const step = seated ? 0 : frame % 3;
+  const dir = frame >= 12 ? 1 : Math.floor(frame / 3);
+  const step = frame >= 12 ? 0 : frame % 3;
   const y = step === 0 ? 1 : 0;
   const swing = step === 1 ? 1 : step === 2 ? -1 : 0;
+  if (dir < 2) drawTorso(p, look, frame, dir, y, swing);
+  else drawProfile(p, look, dir, y, swing);
+  drawHead(p, look, dir, y);
+}
+
+function drawLegs(p: Pix, pants: string, swing: number): void {
+  const pantsDark = shade(pants, -22);
+  p.rect(5, 14, 3, 8 - (swing > 0 ? 1 : 0), pants);
+  p.rect(8, 14, 3, 8 - (swing < 0 ? 1 : 0), pantsDark);
+  p.rect(5, 21 - (swing > 0 ? 1 : 0), 3, 1, '#2a2020');
+  p.rect(8, 21 - (swing < 0 ? 1 : 0), 3, 1, '#2a2020');
+}
+
+function drawTorso(p: Pix, look: Look, frame: number, dir: number, y: number, swing: number): void {
+  const { shirt, pants, skin = '#b97f56', jacket, tie } = look;
+  const seated = frame >= 12;
+  const top = jacket ?? shirt;
   const skinDark = shade(skin, -32);
   const topDark = shade(top, -30);
   const topLight = shade(top, 18);
-  const pantsDark = shade(pants, -22);
-
-  if (dir < 2) {
-    if (!seated) {
-      p.rect(5, 17, 3, 5 - (swing > 0 ? 1 : 0), pants);
-      p.rect(8, 17, 3, 5 - (swing < 0 ? 1 : 0), pantsDark);
-      p.rect(5, 21 - (swing > 0 ? 1 : 0), 3, 1, '#2a2020');
-      p.rect(8, 21 - (swing < 0 ? 1 : 0), 3, 1, '#2a2020');
-    }
-    // Arms, then body
-    const reach = frame === 13 ? 1 : 0;
-    p.rect(3, 10 + y, 2, 5 - reach, topDark);
-    p.rect(11, 10 + y, 2, 5 - (frame === 12 ? 1 : 0), topDark);
-    if (!seated) {
-      p.rect(3, 15 + y + (swing > 0 ? 0 : -1), 2, 2, skin);
-      p.rect(11, 15 + y + (swing < 0 ? 0 : -1), 2, 2, skinDark);
-    }
-    p.rect(4, 9 + y, 8, 8 - (seated ? 0 : y), top);
-    p.rect(4, 9 + y, 8, 1, topLight);
-    p.rect(10, 10 + y, 2, 6, topDark);
-    if (dir === 0) {
-      if (jacket) p.rect(7, 9 + y, 2, 7 - y, shirt);
-      if (tie) p.rect(7, 10 + y, 2, 5, tie);
-      p.rect(7, 9 + y, 2, 1, skinDark);
-    }
-  } else {
-    const flip = dir === 2 ? 1 : -1;
-    p.rect(6 + swing * 2, 17, 3, 4, pants);
-    p.rect(7 - swing * 2, 17, 3, 4, pantsDark);
-    p.rect(6 + swing * 2 - (flip > 0 ? 1 : 0), 21, 4, 1, '#2a2020');
-    p.rect(7 - swing * 2 - (flip > 0 ? 1 : 0), 21, 4, 1, '#1d1719');
-    p.rect(5, 9 + y, 6, 8 - y, top);
-    p.rect(5, 9 + y, 6, 1, topLight);
-    p.rect(flip > 0 ? 10 : 5, 10 + y, 1, 6, topDark);
-    p.rect(7 - swing * flip, 10 + y, 2, 5, topDark);
-    p.rect(7 - swing * 2 * flip, 15 + y - 1, 2, 2, skin);
+  if (!seated) drawLegs(p, pants, swing);
+  // Arms, then body
+  const reach = frame === 13 ? 1 : 0;
+  p.rect(3, 8 + y, 2, 6 - reach, topDark);
+  p.rect(11, 8 + y, 2, 6 - (frame === 12 ? 1 : 0), topDark);
+  if (!seated) {
+    p.rect(3, 13 + y + (swing > 0 ? 0 : -1), 2, 2, skin);
+    p.rect(11, 13 + y + (swing < 0 ? 0 : -1), 2, 2, skinDark);
   }
-
-  // Head
-  p.rect(4, 2 + y, 8, 7, skin);
-  p.rect(5, 8 + y, 6, 1, skinDark);
-  p.rect(4, 0 + y, 8, 3, hair);
-  p.rect(3, 1 + y, 10, 2, hair);
-  p.rect(6, 0 + y, 4, 1, shade(hair, 26));
+  p.rect(4, 7 + y, 8, 8 + (seated ? 1 : -y), top);
+  p.rect(4, 7 + y, 8, 1, topLight);
+  p.rect(10, 8 + y, 2, 6, topDark);
   if (dir === 0) {
-    p.rect(3, 3 + y, 1, longHair ? 7 : 2, hair);
-    p.rect(12, 3 + y, 1, longHair ? 7 : 2, hair);
-    p.rect(6, 5 + y, 1, 2, '#1d1719');
-    p.rect(9, 5 + y, 1, 2, '#1d1719');
-    if (glasses) p.rect(5, 5 + y, 6, 1, '#1d1719');
+    if (jacket) p.rect(7, 7 + y, 2, 7 - y, shirt);
+    if (tie) p.rect(7, 8 + y, 2, 5, tie);
     p.rect(7, 7 + y, 2, 1, skinDark);
+  }
+}
+
+function drawProfile(p: Pix, look: Look, dir: number, y: number, swing: number): void {
+  const { pants, skin = '#b97f56' } = look;
+  const top = look.jacket ?? look.shirt;
+  const topDark = shade(top, -30);
+  const topLight = shade(top, 18);
+  const pantsDark = shade(pants, -22);
+  const flip = dir === 2 ? 1 : -1;
+  p.rect(6 + swing * 2, 14 + Math.abs(swing), 3, 7 - Math.abs(swing), pants);
+  p.rect(7 - swing * 2, 14 + Math.abs(swing), 3, 7 - Math.abs(swing), pantsDark);
+  p.rect(6, 14, 4, 2, pants);
+  p.rect(6 + swing * 2 - (flip > 0 ? 1 : 0), 21, 4, 1, '#2a2020');
+  p.rect(7 - swing * 2 - (flip > 0 ? 1 : 0), 21, 4, 1, '#1d1719');
+  p.rect(5, 7 + y, 6, 8 - y, top);
+  p.rect(5, 7 + y, 6, 1, topLight);
+  p.rect(flip > 0 ? 10 : 5, 8 + y, 1, 6, topDark);
+  p.rect(7 - swing * flip, 8 + y, 2, 5, topDark);
+  p.rect(7 - swing * 2 * flip, 12 + y, 2, 2, skin);
+}
+
+function drawHead(p: Pix, look: Look, dir: number, y: number): void {
+  const { skin = '#b97f56', hair = '#211b1a', longHair, glasses, moustache, cap } = look;
+  const skinDark = shade(skin, -32);
+  // Head
+  p.rect(5, 1 + y, 6, 5, skin);
+  p.rect(6, 6 + y, 4, 1, skinDark);
+  p.rect(5, 0 + y, 6, 2, hair);
+  p.rect(6, 0 + y, 3, 1, shade(hair, 26));
+  if (dir === 0) {
+    p.rect(4, 1 + y, 1, longHair ? 7 : 2, hair);
+    p.rect(11, 1 + y, 1, longHair ? 7 : 2, hair);
+    p.dot(6, 3 + y, '#1d1719');
+    p.dot(9, 3 + y, '#1d1719');
+    if (glasses) p.rect(5, 3 + y, 6, 1, '#1d1719');
+    if (moustache) p.rect(6, 5 + y, 4, 1, '#1d1719');
   } else if (dir === 1) {
-    p.rect(3, 2 + y, 10, longHair ? 9 : 5, hair);
+    p.rect(5, 1 + y, 6, longHair ? 8 : 4, hair);
+    if (longHair) p.rect(4, 2 + y, 8, 5, hair);
   } else {
-    const back = dir === 2 ? 9 : 4;
-    p.rect(back, 2 + y, 3, longHair ? 9 : 4, hair);
-    p.rect(dir === 2 ? 12 : 3, 2 + y, 1, longHair ? 8 : 3, hair);
-    p.rect(dir === 2 ? 5 : 10, 5 + y, 1, 2, '#1d1719');
-    if (glasses) p.rect(dir === 2 ? 5 : 8, 5 + y, 3, 1, '#1d1719');
+    p.rect(dir === 2 ? 8 : 5, 1 + y, 3, longHair ? 7 : 3, hair);
+    p.dot(dir === 2 ? 6 : 9, 3 + y, '#1d1719');
+    if (glasses) p.rect(dir === 2 ? 5 : 8, 3 + y, 3, 1, '#1d1719');
+    if (moustache) p.rect(dir === 2 ? 5 : 8, 5 + y, 3, 1, '#1d1719');
+  }
+  if (cap) {
+    p.rect(4, 0 + y, 8, 2, cap);
+    p.rect(4, 1 + y, 8, 1, '#2c3a66');
   }
 }
 
@@ -104,8 +126,32 @@ const person = (look: Look): Sprite => ({
   draw: (p, frame) => drawPerson(p, frame, look),
 });
 
+function drawBareHead(p: Pix, x: number, y: number): void {
+  p.rect(x, y + 1, 6, 5, '#b97f56');
+  p.rect(x, y, 6, 2, '#211b1a');
+  p.rect(x, y + 2, 3, 2, '#211b1a');
+  p.rect(x + 2, y, 3, 1, '#3b3534');
+  p.dot(x + 4, y + 3, '#1d1719');
+}
+
+function drawRiderLegs(p: Pix, frame: number, y: number, pants: string): void {
+  if (frame < 2) {
+    p.rect(9, 16, 6, 3, pants);
+    p.rect(13, 18, 2, 4, shade(pants, -22));
+    p.rect(13, 22, 4, 1, '#2a2020');
+  } else {
+    // One foot on the footboard, the other on the lever
+    p.rect(10, y + 14, 3, 22 - y - 14, pants);
+    p.rect(10, 22, 4, 1, '#2a2020');
+    const foot = frame === 2 ? 17 : 24;
+    p.line(8, y + 14, 5, foot - 1, shade(pants, -22));
+    p.line(9, y + 14, 6, foot - 1, shade(pants, -22));
+    p.rect(4, foot, 4, 1, '#2a2020');
+  }
+}
+
 /** Aman on the scooter, facing right: two riding frames, then rising onto the kick lever and stamping it down. */
-const rider = (look: Look): Sprite => ({
+const rider = (look: Look, helmet: boolean): Sprite => ({
   w: 28,
   h: 28,
   frames: 4,
@@ -113,29 +159,43 @@ const rider = (look: Look): Sprite => ({
   draw: (p, frame) => {
     drawScooter(p, 2, 12, frame === 1 ? 1 : 0);
     const y = frame === 2 ? 0 : frame === 3 ? 4 : 3;
-    p.rect(7, y + 7, 7, 7, look.shirt);
-    p.rect(7, y + 7, 7, 1, shade(look.shirt, 18));
-    p.rect(7, y + 8, 2, 6, shade(look.shirt, -30));
-    p.line(12, y + 9, 17, 13, shade(look.shirt, -30));
+    p.rect(7, y + 6, 6, 8, look.shirt);
+    p.rect(7, y + 6, 6, 1, shade(look.shirt, 18));
+    p.rect(7, y + 7, 2, 7, shade(look.shirt, -30));
+    p.line(11, y + 8, 17, 13, shade(look.shirt, -30));
+    p.line(11, y + 9, 16, 13, shade(look.shirt, -30));
     p.rect(17, 13, 2, 1, '#b97f56');
-    if (frame < 2) {
-      p.rect(9, 16, 6, 3, look.pants);
-      p.rect(13, 18, 2, 4, shade(look.pants, -22));
-      p.rect(13, 22, 4, 1, '#2a2020');
-    } else {
-      // One foot on the footboard, the other on the lever
-      p.rect(11, y + 14, 3, 22 - y - 14, look.pants);
-      p.rect(11, 22, 4, 1, '#2a2020');
-      const foot = frame === 2 ? 17 : 24;
-      p.line(8, y + 14, 5, foot - 1, shade(look.pants, -22));
-      p.line(9, y + 14, 6, foot - 1, shade(look.pants, -22));
-      p.rect(4, foot, 4, 1, '#2a2020');
+    drawRiderLegs(p, frame, y, look.pants);
+    if (!helmet) return drawBareHead(p, 8, y);
+    p.rect(7, y, 7, 6, '#c8452e');
+    p.rect(8, y, 5, 1, '#f0957a');
+    p.rect(11, y + 2, 3, 2, '#26303a');
+    p.dot(12, y + 2, '#7f97a8');
+  },
+});
+
+/** Aman behind a dead scooter, leaning into it with both hands on the seat. */
+const pusher = (look: Look): Sprite => ({
+  w: 38,
+  h: 28,
+  frames: 2,
+  outline: true,
+  draw: (p, frame) => {
+    const dark = shade(look.pants, -22);
+    drawScooter(p, 13, 12, frame);
+    // One leg stretched back, the other stepping forward
+    const [near, far] = frame === 0 ? [look.pants, dark] : [dark, look.pants];
+    for (const i of [0, 1, 2]) {
+      p.line(5 + i, 18, 1 + i, 25, far);
+      p.line(5 + i, 18, 7 + i, 25, near);
     }
-    // Helmet with a clear visor
-    p.rect(6, y, 9, 7, '#c8452e');
-    p.rect(7, y, 7, 1, '#f0957a');
-    p.rect(11, y + 2, 4, 3, '#26303a');
-    p.rect(12, y + 2, 2, 1, '#7f97a8');
+    p.rect(1, 26, 4, 1, '#2a2020');
+    p.rect(7, 26, 4, 1, '#2a2020');
+    for (let y = 0; y < 8; y++) p.rect(7 - Math.floor(y / 3), 11 + y, 5, 1, y === 0 ? shade(look.shirt, 18) : look.shirt);
+    p.line(10, 13, 14, 14, shade(look.shirt, -30));
+    p.line(10, 14, 14, 15, shade(look.shirt, -30));
+    p.rect(15, 14, 2, 1, '#b97f56');
+    drawBareHead(p, 8, 5);
   },
 });
 
@@ -169,7 +229,9 @@ export const people: SpriteSet = {
   ...Object.fromEntries(
     Object.entries(OUTFITS).flatMap(([id, look]) => [
       [`aman-${id}`, person(look)],
-      [`ride-${id}`, rider(look)],
+      [`ride-${id}`, rider(look, true)],
+      [`ride-${id}-bare`, rider(look, false)],
+      [`push-${id}`, pusher(look)],
     ])
   ),
   'person-boss': person({ shirt: FORMAL, pants: '#23262f', jacket: '#2b3145', tie: '#a5382f', hair: '#8b8784', glasses: true, skin: '#c18f68' }),
@@ -185,5 +247,6 @@ export const people: SpriteSet = {
   'person-student': person({ shirt: '#e0c04a', pants: '#34507a', skin: '#c28a60' }),
   'person-receptionist': person({ shirt: '#f1efe8', pants: '#23262f', jacket: '#7a3550', longHair: true, skin: '#c9966c' }),
   'person-vendor': person({ shirt: '#8a9a5e', pants: '#4d4a44', skin: '#96623e' }),
+  'person-police': person({ shirt: '#f1f1ec', pants: '#2c3a66', cap: '#f7f7f2', moustache: true, skin: '#9c6843' }),
   'person-attendant': person({ shirt: '#c43c33', pants: '#2c3354', skin: '#9c6843' }),
 };

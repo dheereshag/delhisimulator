@@ -34,6 +34,11 @@ export function createGame(parentId: string, bridge: GameBridge, save: SaveGame 
     scene: [new DelhiScene(bridge, save)],
   });
 
+  bindWindow(game);
+  return game;
+}
+
+function bindWindow(game: Phaser.Game): void {
   const onResize = (): void => {
     const { width, height, zoom } = viewSize();
     game.scale.resize(width, height);
@@ -45,6 +50,4 @@ export function createGame(parentId: string, bridge: GameBridge, save: SaveGame 
   if (import.meta.hot) {
     import.meta.hot.dispose(() => game.destroy(true));
   }
-
-  return game;
 }

@@ -1,5 +1,8 @@
 import { GameBridge } from '../game/bridge.ts';
-import { SCOOTER } from '../game/config.ts';
+import { icons, type IconId } from '../game/art/icons.ts';
+import { Pix } from '../game/art/pix.ts';
+import { formatClock, qualifiesToday, isWorkTime } from '../game/simulation.ts';
+import { JOB, SCOOTER } from '../game/config.ts';
 import type { Anchors, Menu, Mood, SimSnapshot } from '../game/types.ts';
 
 function statColor(value: number): string {
@@ -9,6 +12,17 @@ function statColor(value: number): string {
 }
 
 const MOODS: Record<Mood, string> = { happy: '😊 Happy', okay: '🙂 Okay', annoyed: '😤 Annoyed' };
+
+/** Draws an option's icon as a picture the page can show. */
+function iconUrl(id: IconId): string {
+  const pix = new Pix(16, 16);
+  icons[id](pix);
+  pix.outline();
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 16;
+  canvas.getContext('2d')!.putImageData(new ImageData(pix.data, 16, 16), 0, 0);
+  return canvas.toDataURL();
+}
 
 const BAR = 'h-1.5 w-20 border border-black bg-black/60';
 const BUTTON = 'cursor-pointer rounded-lg border-2 border-ink px-3 py-1.5 hover:bg-amber focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
@@ -34,12 +48,20 @@ const HUD_HTML = `
     <div class="font-hud text-xl leading-none font-normal" data-hud="money"></div>
     <div class="text-[10px]" data-hud="rent"></div>
     <div class="flex items-center gap-1.5 text-[10px]">
-      HP <div class="${BAR}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="100" data-hud="health"><div class="h-full"></div></div>
+      <span data-hud="hp"></span> <div class="${BAR}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="100" data-hud="health"><div class="h-full"></div></div>
     </div>
     <div class="flex items-center gap-1.5 text-[10px]" data-hud="petrol">
       <span data-hud="petrol-text"></span> <div class="${BAR}"><div class="h-full" data-hud="petrol-fill"></div></div>
     </div>
+    <div class="text-[10px]" data-hud="pantry"></div>
     <div class="text-[10px]" data-hud="mood"></div>
+  </section>
+
+  <section class="absolute bottom-2 left-2 rounded-lg bg-black/75 px-3 py-2 text-[11px] leading-relaxed" data-hud="attendance" aria-label="Attendance">
+    <div class="font-bold text-amber" data-hud="shift"></div>
+    <div data-hud="pay"></div>
+    <div data-hud="review"></div>
+    <div data-hud="rules"></div>
   </section>
 
   <div class="absolute top-0 left-0 rounded-full bg-black/70 px-2.5 py-1 text-[11px] whitespace-nowrap" data-hud="prompt"></div>
@@ -60,7 +82,7 @@ const HUD_HTML = `
       <button type="button" class="${BUTTON}" data-cmd="new-game" data-hud="new-game"></button>
       <dl class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[11px]">
         <dt><kbd class="${KEY}">WASD</kbd></dt><dd>Walk or ride (or arrow keys)</dd>
-        <dt><kbd class="${KEY}">E</kbd></dt><dd>Interact, choose (or Space)</dd>
+        <dt><kbd class="${KEY}">E</kbd></dt><dd>Use, choose, get off the scooter (or Space)</dd>
         <dt><kbd class="${KEY}">Esc</kbd></dt><dd>Never mind</dd>
       </dl>
       <button type="button" class="${BUTTON} bg-amber" data-cmd="close-settings">Back to the game</button>
@@ -68,29 +90,41 @@ const HUD_HTML = `
   </dialog>
 `;
 
-export function mountHud(container: HTMLElement, bridge: GameBridge): () => void {
-  container.innerHTML = HUD_HTML;
-  container.hidden = true; // until the game has something to show
-  const el = (name: string): HTMLElement => container.querySelector<HTMLElement>(`[data-hud="${name}"]`)!;
-  const settings = el('settings') as HTMLDialogElement;
-  let shown: Menu | string | null = null;
-  let sureAboutNewGame = false;
+class Hud {
+  private shown: Menu | string | null = null;
+  private sureAboutNewGame = false;
+  private readonly settings: HTMLDialogElement;
+  private readonly container: HTMLElement;
+  private readonly bridge: GameBridge;
 
-  const renderOptions = (menu: Menu | null): void => {
-    el('options').hidden = !menu;
-    el('options').replaceChildren(
-      ...(menu?.options ?? []).map(({ id, label, disabled, swatch }) => {
+  constructor(container: HTMLElement, bridge: GameBridge) {
+    this.container = container;
+    this.bridge = bridge;
+    container.innerHTML = HUD_HTML;
+    container.hidden = true;
+    this.settings = this.el('settings') as HTMLDialogElement;
+  }
+
+  private el(name: string): HTMLElement {
+    return this.container.querySelector<HTMLElement>(`[data-hud="${name}"]`)!;
+  }
+
+  private renderOptions = (menu: Menu | null): void => {
+    this.el('options').hidden = !menu;
+    this.el('options').replaceChildren(
+      ...(menu?.options ?? []).map(({ id, label, disabled, icon }) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className =
-          "pointer-events-auto flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-left before:w-2.5 before:text-[9px] hover:bg-amber/30 disabled:cursor-default disabled:opacity-45 data-[on=true]:bg-amber/60 data-[on=true]:before:content-['▶'] before:content-['']";
+          "pointer-events-auto flex cursor-pointer items-center gap-2 rounded-lg py-0.5 pr-2.5 pl-1.5 text-left hover:bg-amber/30 disabled:cursor-default disabled:opacity-45 data-[on=true]:bg-amber/60";
         button.dataset.option = id;
         button.disabled = disabled ?? false;
-        for (const color of swatch ?? []) {
-          const chip = document.createElement('span');
-          chip.className = 'size-3 rounded-sm border border-ink';
-          chip.style.background = color;
-          button.append(chip);
+        if (icon) {
+          const image = document.createElement('img');
+          image.src = iconUrl(icon);
+          image.alt = '';
+          image.className = 'size-6 shrink-0 [image-rendering:pixelated]';
+          button.append(image);
         }
         button.append(label);
         return button;
@@ -98,121 +132,173 @@ export function mountHud(container: HTMLElement, bridge: GameBridge): () => void
     );
   };
 
-  const renderSettings = (muted: boolean): void => {
-    el('mute').textContent = `Sound: ${muted ? 'off' : 'on'}`;
-    el('new-game').textContent = sureAboutNewGame ? 'Delete my progress and start over' : 'New game';
+  private renderSettings = (muted: boolean): void => {
+    this.el('mute').textContent = `Sound: ${muted ? 'off' : 'on'}`;
+    this.el('new-game').textContent = this.sureAboutNewGame ? 'Delete my progress and start over' : 'New game';
   };
 
-  const render = ({ state, clockText, zoneLabel, aqiMeta, aqi, temperatureC, rentNote }: SimSnapshot): void => {
-    container.hidden = false;
-    el('aqi').textContent = String(aqi);
-    el('aqi').style.color = el('aqi-label').style.color = aqiMeta.color;
-    el('aqi-label').textContent = aqiMeta.label;
-    el('place').textContent = `${temperatureC} °C · ${zoneLabel}`;
-    el('exposure').hidden = aqi <= 200;
+  private renderAttendance = (state: SimSnapshot['state']): void => {
+    const { arrivedAt, workedToday, outsideMinutes, day, goodDays, lastBonus } = state;
+    const outside = state.zone !== 'office' && arrivedAt !== null && isWorkTime(state.minuteOfDay);
+    this.el('attendance').hidden = state.zone !== 'office' && !outside;
+    if (this.el('attendance').hidden) return;
+    this.el('shift').textContent = `${outside ? 'OUTSIDE' : 'ATTENDANCE'} · In ${arrivedAt === null ? '—' : formatClock(arrivedAt)} · ${workedToday} min worked`;
+    const loss = outsideMinutes * JOB.outsidePenaltyInr;
+    this.el('pay').textContent = `${outsideMinutes} min out (−₹${loss}) · Net ₹${workedToday * JOB.wageInrPerMin - loss} · Outside costs ₹${JOB.outsidePenaltyInr}/min until 6 PM`;
+    this.el('review').textContent = `Review day ${(day - 1) % JOB.reviewDays + 1}/${JOB.reviewDays} · ${goodDays + Number(qualifiesToday(state))} qualifying · ${JOB.requiredDays} earn ₹${JOB.bonusInr}${lastBonus === null ? '' : ` · Last ₹${lastBonus}`}`;
+    this.el('rules').textContent = 'Clock in by 9:30 AM · Work 8h · No exits during shift';
+  };
 
-    el('clock').textContent = clockText;
-    el('money').textContent = `${state.balanceInr < 0 ? '-' : ''}₹${Math.floor(Math.abs(state.balanceInr)).toLocaleString('en-IN')}`;
-    el('money').style.color = state.balanceInr < 0 ? '#ff7a6e' : '#96e08b';
-    el('rent').textContent = rentNote;
-    el('mood').textContent = MOODS[state.mood];
-    const hp = Math.round(state.health);
-    el('health').setAttribute('aria-valuenow', String(hp));
-    const fill = el('health').firstElementChild as HTMLElement;
-    fill.style.width = `${hp}%`;
-    fill.style.background = statColor(hp);
-    el('petrol').hidden = !state.riding;
-    el('petrol-text').textContent = `Petrol ${state.petrolL.toFixed(1)} L`;
-    el('petrol-fill').style.width = `${(state.petrolL / SCOOTER.tankL) * 100}%`;
-    el('petrol-fill').style.background = statColor((state.petrolL / SCOOTER.tankL) * 200);
-    renderSettings(state.muted);
-
-    el('prompt').textContent = state.prompt?.replace(/^\[E\] /, 'E · ') ?? '';
-    el('prompt').hidden = !state.prompt || !['exploring', 'working'].includes(state.phase) || state.menu !== null;
+  private renderPopup(state: SimSnapshot['state']): void {
+    this.el('prompt').textContent = state.prompt?.replace(/^\[E\] /, 'E · ').replace(/^\[E\]$/, 'E') ?? '';
+    this.el('prompt').hidden = !state.prompt || !['exploring', 'working'].includes(state.phase) || state.menu !== null;
 
     const content = state.menu ?? state.speech;
-    el('popup').hidden = !content;
-    if (content && content !== shown) {
-      el('speech').textContent = state.menu?.title ?? state.speech;
-      el('speaker').textContent = state.speaker;
-      el('speaker').hidden = !state.speaker;
-      renderOptions(state.menu);
-      el('bubble').animate([{ transform: 'scale(0.5)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], 180);
+    this.el('popup').hidden = !content;
+    if (content && content !== this.shown) {
+      this.el('speech').textContent = state.menu?.title ?? state.speech;
+      this.el('speaker').textContent = state.speaker;
+      this.el('speaker').hidden = !state.speaker;
+      this.renderOptions(state.menu);
+      this.el('bubble').animate([{ transform: 'scale(0.5)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], 180);
     }
-    shown = content;
-    [...el('options').children].forEach((option, i) => ((option as HTMLElement).dataset.on = String(i === state.menuIndex)));
+    this.shown = content;
+    [...this.el('options').children].forEach((option, i) => ((option as HTMLElement).dataset.on = String(i === state.menuIndex)));
+  }
+
+  private render = ({ state, clockText, zoneLabel, aqiMeta, aqi, temperatureC, rentNote }: SimSnapshot): void => {
+    this.container.hidden = false;
+    this.el('aqi').textContent = String(aqi);
+    this.el('aqi').style.color = this.el('aqi-label').style.color = aqiMeta.color;
+    this.el('aqi-label').textContent = aqiMeta.label;
+    this.el('place').textContent = `${temperatureC} °C · ${zoneLabel}`;
+    this.el('exposure').hidden = aqi <= 200;
+
+    this.el('clock').textContent = clockText;
+    this.el('money').textContent = `${state.balanceInr < 0 ? '-' : ''}₹${Math.floor(Math.abs(state.balanceInr)).toLocaleString('en-IN')}`;
+    this.el('money').style.color = state.balanceInr < 0 ? '#ff7a6e' : '#96e08b';
+    this.el('rent').textContent = rentNote;
+    this.el('mood').textContent = MOODS[state.mood];
+    const hp = Math.round(state.health);
+    this.el('hp').textContent = `HP ${hp}/100`;
+    this.el('health').setAttribute('aria-valuenow', String(hp));
+    const fill = this.el('health').firstElementChild as HTMLElement;
+    fill.style.width = `${hp}%`;
+    fill.style.background = statColor(hp);
+    this.el('pantry').textContent = `Pantry · ${state.groceries} meal${state.groceries === 1 ? '' : 's'} · Gas ${state.gasPercent}%`;
+    this.el('petrol').hidden = state.zone !== 'street' && !state.riding && !state.pushing;
+    this.renderAttendance(state);
+    this.el('petrol-text').textContent = `${state.wear >= 75 ? 'Service due' : `Wear ${Math.round(state.wear)}%`} · ${state.petrolL.toFixed(2)} L`;
+    this.el('petrol-fill').style.width = `${(state.petrolL / SCOOTER.tankL) * 100}%`;
+    this.el('petrol-fill').style.background = statColor((state.petrolL / SCOOTER.tankL) * 200);
+    this.renderSettings(state.muted);
+
+    this.renderPopup(state);
   };
 
-  /** Hangs the popup over the speaker's head, or under the feet when there is no room above. */
-  const place = ({ x, headY, feetY, playerX, playerY, below: keepBelow }: Anchors): void => {
-    el('prompt').style.transform = `translate(${playerX}px, ${playerY + 8}px) translateX(-50%)`;
-    const popup = el('popup');
+  /** Hangs speech over the speaker's head and choices beside them, or under the feet when neither has room. */
+  private place = ({ x, headY, feetY, promptX, promptY, beside, side, reach }: Anchors): void => {
+    this.el('prompt').style.transform = `translate(${promptX}px, ${promptY + 8}px) translateX(-50%)`;
+    const popup = this.el('popup');
     if (popup.hidden) return;
     const { offsetWidth: w, offsetHeight: h } = popup;
-    const { clientWidth, clientHeight } = container;
-    const left = Math.max(8, Math.min(clientWidth - w - 8, x - w / 2));
+    const { clientWidth, clientHeight } = this.container;
+    const besideAt = (s: number): number => (s > 0 ? x + reach + 12 : x - reach - 12 - w);
+    const first = x < clientWidth / 2 ? 1 : -1;
+    const fits = beside ? (side ? [side] : [first, -first]).find((s) => besideAt(s) >= 8 && besideAt(s) + w <= clientWidth - 8) : undefined;
+    const left = fits ? besideAt(fits) : Math.max(8, Math.min(clientWidth - w - 8, x - w / 2));
     // Stay clear of the corner panels it would otherwise cover.
-    const { offsetWidth: airEdge, offsetHeight: airHeight } = el('air');
-    const { offsetLeft: statusEdge, offsetHeight: statusHeight } = el('status');
+    const { offsetWidth: airEdge, offsetHeight: airHeight } = this.el('air');
+    const { offsetLeft: statusEdge, offsetHeight: statusHeight } = this.el('status');
     const ceiling = 8 + Math.max(left < airEdge + 8 ? airHeight : 0, left + w > statusEdge ? statusHeight : 0);
-    const below = keepBelow || headY - h - 12 < ceiling;
+    const tail = this.el('tail');
+    if (fits) {
+      const top = Math.max(ceiling, Math.min(clientHeight - h - 8, headY));
+      popup.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      const tailY = Math.max(14, Math.min(h - 26, headY - top + 8));
+      Object.assign(tail.style, {
+        left: fits > 0 ? '-8px' : 'auto', right: fits > 0 ? 'auto' : '-8px', top: `${tailY}px`, bottom: 'auto',
+        borderWidth: fits > 0 ? '0 0 3px 3px' : '3px 3px 0 0',
+      });
+      this.el('bubble').style.transformOrigin = `${fits > 0 ? 'left' : 'right'} ${tailY}px`;
+      return;
+    }
+    this.placeVertical({ x, headY, feetY, beside, left, ceiling, w, h });
+  };
+
+  private placeVertical({ x, headY, feetY, beside, left, ceiling, w, h }: Pick<Anchors, 'x' | 'headY' | 'feetY' | 'beside'> & {
+    left: number; ceiling: number; w: number; h: number;
+  }): void {
+    const { clientHeight } = this.container;
+    const popup = this.el('popup');
+    const tail = this.el('tail');
+    const roomAbove = headY - h - 12 >= ceiling;
+    const roomBelow = feetY + 14 + h <= clientHeight - 8;
+    const below = roomAbove ? beside && roomBelow : true;
     const top = below ? Math.min(feetY + 14, clientHeight - h - 8) : headY - h - 12;
     popup.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
     const tailX = Math.max(16, Math.min(w - 28, x - left - 6));
-    const tail = el('tail');
+    tail.style.right = 'auto';
     tail.style.left = `${tailX - 3}px`;
     tail.style.top = below ? '-8px' : 'auto';
     tail.style.bottom = below ? 'auto' : '-8px';
     tail.style.borderWidth = below ? '3px 0 0 3px' : '0 3px 3px 0';
-    el('bubble').style.transformOrigin = `${tailX}px ${below ? 'top' : 'bottom'}`;
-  };
+    this.el('bubble').style.transformOrigin = `${tailX}px ${below ? 'top' : 'bottom'}`;
+  }
 
-  const onClick = (event: MouseEvent): void => {
+  private onClick = (event: MouseEvent): void => {
     const target = (event.target as HTMLElement).closest<HTMLElement>('[data-cmd], [data-option]');
-    const commands = bridge.getCommands();
+    const commands = this.bridge.getCommands();
     if (!target || !commands) return;
 
     const cmd = target.dataset.cmd;
     if (target.dataset.option) commands.chooseOption(target.dataset.option);
     else if (cmd === 'settings') {
       commands.setPaused(true);
-      settings.showModal();
-    } else if (cmd === 'close-settings') settings.close();
+      this.settings.showModal();
+    } else if (cmd === 'close-settings') this.settings.close();
     else if (cmd === 'mute') commands.toggleMute();
     else if (cmd === 'new-game' && event.detail < 2) {
       // A double click must not count as the confirmation.
-      if (sureAboutNewGame) return commands.newGame();
-      sureAboutNewGame = true;
-      el('new-game').textContent = 'Delete my progress and start over';
+      if (this.sureAboutNewGame) return commands.newGame();
+      this.sureAboutNewGame = true;
+      this.el('new-game').textContent = 'Delete my progress and start over';
     }
     // Otherwise Space (interact) would press the button again.
-    if (!settings.open) target.blur();
+    if (!this.settings.open) target.blur();
   };
 
-  const onSettingsClose = (): void => {
-    sureAboutNewGame = false;
-    el('new-game').textContent = 'New game';
+  private onSettingsClose = (): void => {
+    this.sureAboutNewGame = false;
+    this.el('new-game').textContent = 'New game';
     (document.activeElement as HTMLElement | null)?.blur(); // or Space would open the settings again
-    bridge.getCommands()?.setPaused(false);
+    this.bridge.getCommands()?.setPaused(false);
   };
 
   // Keys meant for the settings window or a focused button must not also reach the game.
-  const onKeyDown = (event: KeyboardEvent): void => {
-    if (settings.open && event.repeat && event.key === 'Enter') event.preventDefault();
-    if (settings.open || (event.code === 'Space' && event.target instanceof HTMLButtonElement)) event.stopPropagation();
+  private onKeyDown = (event: KeyboardEvent): void => {
+    if (this.settings.open && event.repeat && event.key === 'Enter') event.preventDefault();
+    if (this.settings.open || (event.code === 'Space' && event.target instanceof HTMLButtonElement)) event.stopPropagation();
   };
 
-  container.addEventListener('click', onClick);
-  container.addEventListener('keydown', onKeyDown);
-  settings.addEventListener('close', onSettingsClose);
-  bridge.onAnchors = place;
-  const unsubscribe = bridge.subscribe(render);
+  mount(): () => void {
+    const { container, settings, bridge, onClick, onKeyDown, onSettingsClose, place, render } = this;
+    container.addEventListener('click', onClick);
+    container.addEventListener('keydown', onKeyDown);
+    settings.addEventListener('close', onSettingsClose);
+    bridge.onAnchors = place;
+    const unsubscribe = bridge.subscribe(render);
 
-  return () => {
-    container.removeEventListener('click', onClick);
-    container.removeEventListener('keydown', onKeyDown);
-    settings.removeEventListener('close', onSettingsClose);
-    bridge.onAnchors = null;
-    unsubscribe();
-  };
+    return () => {
+      container.removeEventListener('click', onClick);
+      container.removeEventListener('keydown', onKeyDown);
+      settings.removeEventListener('close', onSettingsClose);
+      bridge.onAnchors = null;
+      unsubscribe();
+    };
+  }
+}
+
+export function mountHud(container: HTMLElement, bridge: GameBridge): () => void {
+  return new Hud(container, bridge).mount();
 }

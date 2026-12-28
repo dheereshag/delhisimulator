@@ -116,10 +116,10 @@ export const home: SpriteSet = {
       p.rect(1, 28, 16, 3, '#6e4630');
       p.box(4, 7, 10, 5, '#f6f1e4', '#ffffff', '#cbbfa6');
       if (f === 1) {
-        p.rect(5, 6, 8, 3, '#211b1a');
-        p.rect(5, 9, 8, 5, '#b97f56');
-        p.rect(6, 11, 2, 1, '#1d1719');
-        p.rect(10, 11, 2, 1, '#1d1719');
+        p.rect(6, 8, 6, 2, '#211b1a');
+        p.rect(6, 10, 6, 4, '#b97f56');
+        p.rect(7, 11, 1, 1, '#1d1719');
+        p.rect(10, 11, 1, 1, '#1d1719');
       }
       p.rect(1, 14, 16, 15, '#3f6b8c');
       p.rect(1, 14, 16, 2, '#cfe0ea');
@@ -158,19 +158,7 @@ export const home: SpriteSet = {
         for (const x of [8, 18]) for (const y of [21, 23]) p.rect(x, y, 6, 1, '#38545e');
         return;
       }
-      p.rect(7, 2, 18, 24, '#22282d');
-      p.rect(7, 4, 18, 1, '#aab2b8');
-      ['#6f97b5', '#e8e6df', '#d09a3a', '#8a3540'].forEach((c, i) => {
-        const x = 8 + i * 4;
-        p.rect(x, 6, 4, 8 + (i === 2 ? 3 : 0), c);
-        p.dot(x + 1, 5, '#aab2b8');
-        p.rect(x, 7, 1, 7, '#1d1719', 0.3);
-      });
-      p.rect(7, 18, 18, 1, '#6d8a94');
-      p.box(8, 20, 6, 3, '#3b4252', '#55607a', '#2b303d');
-      p.box(8, 23, 6, 3, '#2c2f3a', '#454a5c', '#1f212a');
-      p.box(16, 22, 3, 4, '#7a4a2e', '#9a6644', '#552f1b');
-      p.box(21, 23, 3, 3, '#b8b3a6', '#dcd7ca', '#8b8678');
+      wardrobeContents(p);
       // Doors swung wide
       for (const x of [1, 26]) p.box(x, 1, 5, 27, '#6c96a2', '#8fb3bc', '#38545e');
       p.rect(28, 4, 2, 11, '#c8dde2');
@@ -374,3 +362,19 @@ export const home: SpriteSet = {
     },
   },
 };
+
+function wardrobeContents(p: Pix): void {
+  p.rect(7, 2, 18, 24, '#22282d');
+  p.rect(7, 4, 18, 1, '#aab2b8');
+  ['#6f97b5', '#e8e6df', '#d09a3a', '#8a3540'].forEach((c, i) => {
+    const x = 8 + i * 4;
+    p.rect(x, 6, 4, 8 + (i === 2 ? 3 : 0), c);
+    p.dot(x + 1, 5, '#aab2b8');
+    p.rect(x, 7, 1, 7, '#1d1719', 0.3);
+  });
+  p.rect(7, 18, 18, 1, '#6d8a94');
+  p.box(8, 20, 6, 3, '#3b4252', '#55607a', '#2b303d');
+  p.box(8, 23, 6, 3, '#2c2f3a', '#454a5c', '#1f212a');
+  p.box(16, 22, 3, 4, '#7a4a2e', '#9a6644', '#552f1b');
+  p.box(21, 23, 3, 3, '#b8b3a6', '#dcd7ca', '#8b8678');
+}

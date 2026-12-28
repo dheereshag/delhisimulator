@@ -1,11 +1,12 @@
 import type Phaser from 'phaser';
+import { KMH, SPEED } from './config.ts';
 import type { FacingDir } from './types.ts';
 
 const FIRST_FRAME: Record<FacingDir, number> = { down: 0, up: 3, left: 6, right: 9 };
 
 /** Frame for a person who has been walking for the given seconds, or is standing still at 0. */
 export function personFrame(facing: FacingDir, walkedFor: number): number {
-  return FIRST_FRAME[facing] + (walkedFor > 0 ? [1, 0, 2, 0][Math.floor(walkedFor * 7) % 4] : 0);
+  return FIRST_FRAME[facing] + (walkedFor > 0 ? [1, 0, 2, 0][Math.floor(walkedFor * 6) % 4] : 0);
 }
 
 export function directionOf(dx: number, dy: number): FacingDir {
@@ -44,7 +45,7 @@ export class Walker {
       return;
     }
 
-    const step = 34 * dt;
+    const step = SPEED.stroll * KMH * dt;
     if (left <= step) {
       sprite.setPosition(tx, ty);
       this.next = (this.next + 1) % this.path.length;
@@ -53,6 +54,7 @@ export class Walker {
     }
     this.walkedFor += dt;
     sprite.setPosition(sprite.x + (dx / left) * step, sprite.y + (dy / left) * step);
-    sprite.setFrame(personFrame(facing, this.walkedFor)).setDepth(sprite.y);
+    sprite.setFrame(personFrame(facing, this.walkedFor));
+    if (sprite.depth !== sprite.y) sprite.setDepth(sprite.y);
   }
 }

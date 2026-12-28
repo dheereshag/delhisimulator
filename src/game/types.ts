@@ -1,6 +1,7 @@
-import type { MEALS, OUTFITS, SHOP_ITEMS } from './config.ts';
+import type { IconId } from './art/icons.ts';
+import type { MEALS, OUTFITS, SHOPS, SHOP_ITEMS } from './config.ts';
 
-export type GamePhase = 'alarm' | 'exploring' | 'sleeping' | 'cooking' | 'working' | 'kicking';
+export type GamePhase = 'alarm' | 'exploring' | 'sleeping' | 'cooking' | 'working' | 'kicking' | 'stopped';
 
 export type Mood = 'happy' | 'okay' | 'annoyed';
 
@@ -10,6 +11,7 @@ export type FacingDir = 'down' | 'up' | 'left' | 'right';
 
 export type OutfitId = keyof typeof OUTFITS;
 export type MealId = keyof typeof MEALS;
+export type ShopId = keyof typeof SHOPS;
 export type ShopItemId = keyof typeof SHOP_ITEMS;
 
 export interface Devices {
@@ -25,8 +27,7 @@ export interface MenuOption {
   id: string;
   label: string;
   disabled?: boolean;
-  /** Shirt and trouser colours, for the wardrobe. */
-  swatch?: readonly [string, string];
+  icon?: IconId;
 }
 
 /** A popup with choices. An option called `cancel` is what Esc picks. */
@@ -51,13 +52,26 @@ export interface SimState {
   rentDueDay: number;
   gasPercent: number;
   groceries: number;
+  stock: Record<ShopId, Partial<Record<ShopItemId, number>>>;
+  wear: number;
+  outsideMinutes: number;
+  goodDays: number;
+  lastBonus: number | null;
   outfit: OutfitId;
+  fuelStock: { Regular: number; XP95: number };
   petrolL: number;
   riding: boolean;
+  /** Walking next to the scooter, because the tank is dry. */
+  pushing: boolean;
+  helmet: boolean;
+  /** The day of his last challan. Its receipt keeps the police away until midnight. */
+  challanDay: number;
   workedToday: number;
   arrivedAt: number | null;
   alarmRinging: boolean;
   muted: boolean;
+  /** What he has done before, and needs no instructions for. */
+  learned: readonly string[];
   prompt: string | null;
   /** What is being said, and the name of whoever says it unless it is Aman. */
   speech: string | null;
@@ -93,8 +107,12 @@ export interface Anchors {
   x: number;
   headY: number;
   feetY: number;
-  playerX: number;
-  playerY: number;
-  /** Hang the popup under the feet, to keep what is above in view. */
-  below: boolean;
+  promptX: number;
+  promptY: number;
+  /** Put the popup next to the speaker instead of over the head, to keep what is above in view. */
+  beside: boolean;
+  /** The side that hides nobody and nothing in use: -1 left, 1 right, 0 either. */
+  side: number;
+  /** Half the speaker's width. */
+  reach: number;
 }

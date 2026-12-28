@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { JOB, POWER, SCOOTER } from './config.ts';
+import { JOB, KMH, POLICE, POWER, SCOOTER, SPEED, WORLD_WIDTH } from './config.ts';
 import {
   advanceMinutes,
   applyCollapse,
@@ -10,6 +10,10 @@ import {
   applyWork,
   buildSnapshot,
   burnPetrol,
+  buyItem,
+  dailyStock,
+  qualifiesToday,
+  serviceScooter,
   canCook,
   createInitialState,
   daylight,
@@ -18,9 +22,12 @@ import {
   getAqiMeta,
   hasPower,
   loadWatts,
+  payBribe,
+  payChallan,
   payElectricity,
   kicksNeeded,
   payRent,
+  policeAfterPx,
   rentOwed,
   unpaidBill,
 } from './simulation.ts';
@@ -199,4 +206,99 @@ test('the scooter starts on the first kick if he is lucky, and by the tenth at w
   assert.equal(kicksNeeded(0), 1);
   assert.equal(kicksNeeded(0.31), 2);
   assert.equal(kicksNeeded(0.9999), 10);
+});
+
+test('traffic moves at real speeds next to someone walking', () => {
+  assert.ok(SPEED.pushScooter < SPEED.walk);
+  assert.ok(SPEED.auto[0] >= SPEED.walk * 4);
+  assert.ok(SPEED.car[1] <= 40); // it is still Delhi
+  assert.ok(WORLD_WIDTH / (SPEED.walk * KMH) < 45); // seconds to walk the whole street
+});
+
+test('without a helmet the police turn up sooner or later, and both ways out cost money', () => {
+  assert.equal(policeAfterPx(0), POLICE.minPx);
+  assert.equal(policeAfterPx(1), POLICE.maxPx);
+  const rider = awake({ balanceInr: 340, day: 3, riding: true, helmet: false });
+  assert.equal(payBribe(rider).balanceInr, 140);
+  assert.equal(payBribe(rider).challanDay, 0);
+  assert.equal(payChallan(rider).balanceInr, -660);
+  assert.equal(payChallan(rider).challanDay, 3);
+});
+
+test('groceries are finite per shop, unavailable at tea stalls and replenished overnight', () => {
+  const start = awake({ minuteOfDay: 480, groceries: 0 });
+  assert.equal(applyMeal(start, 'dal_rice'), start);
+  assert.equal(buyItem(start, 'chai_tapri', 'groceries'), start);
+  const bought = buyItem(start, 'general_store', 'groceries');
+  assert.equal(bought.groceries, 2);
+  assert.equal(bought.balanceInr, start.balanceInr - 70);
+  assert.equal(bought.stock.general_store.groceries, 0);
+  assert.equal(bought.stock.sabzi.groceries, 1);
+  assert.equal(buyItem(bought, 'general_store', 'groceries'), bought);
+  assert.equal(applyMeal(bought, 'dal_rice').groceries, 1);
+  assert.deepEqual(advanceMinutes(bought, 1440 - bought.minuteOfDay).stock, dailyStock(2));
+  assert.equal(dailyStock(3).general_store.groceries, 0);
+});
+
+test('shops enforce hours, affordability, appointments and service time', () => {
+  const closed = awake({ minuteOfDay: 479 });
+  assert.equal(buyItem(closed, 'tailor', 'pressing'), closed);
+  const poor = awake({ minuteOfDay: 480, balanceInr: 5 });
+  assert.equal(buyItem(poor, 'salon', 'haircut'), poor);
+  const start = awake({ minuteOfDay: 480, health: 30 });
+  assert.equal(buyItem(start, 'tailor', 'pressing').outfit, 'formal');
+  assert.equal(buyItem(start, 'salon', 'haircut').mood, 'happy');
+  const visit = buyItem(start, 'clinic', 'checkup');
+  assert.ok(visit.health > 60);
+  assert.equal(visit.minuteOfDay, 505);
+  const delivery = buyItem(start, 'mobile_shop', 'delivery');
+  assert.equal(delivery.groceries, start.groceries + 2);
+  assert.equal(buyItem(delivery, 'mobile_shop', 'delivery'), delivery);
+});
+
+test('XP95 is billed independently and the pump cannot sell beyond its daily allocation', () => {
+  const start = awake({ balanceInr: 1000, petrolL: 0 });
+  const premium = fillPetrol(start, 5, 'XP95');
+  assert.equal(premium.petrolL, 3);
+  assert.equal(premium.balanceInr, 691);
+  assert.equal(fillPetrol(premium, 1, 'XP95'), premium);
+  assert.equal(fillPetrol(premium, 1).balanceInr, 596);
+  assert.equal(advanceMinutes({ ...premium, minuteOfDay: 1439 }, 1).fuelStock.XP95, 3);
+});
+
+test('service consumes time and money and restores mileage and starting reliability', () => {
+  const worn = awake({ wear: 95 });
+  const fresh = serviceScooter(worn);
+  assert.equal(fresh.wear, 0);
+  assert.equal(fresh.balanceInr, worn.balanceInr - SCOOTER.serviceInr);
+  assert.equal(fresh.minuteOfDay, worn.minuteOfDay + SCOOTER.serviceMinutes);
+  assert.equal(serviceScooter(fresh), fresh);
+  assert.ok(kicksNeeded(0.25, worn.wear) > kicksNeeded(0.25, fresh.wear));
+  assert.ok(burnPetrol(worn, 1000).petrolL < burnPetrol(fresh, 1000).petrolL);
+  assert.equal(burnPetrol(worn, 2000).wear, 100);
+});
+
+test('only time away after arrival during the shift reduces pay, including time shopping', () => {
+  const before = awake({ zone: 'street', minuteOfDay: 560 });
+  assert.equal(advanceMinutes(before, 10).outsideMinutes, 0);
+  const atWork = applyWork({ ...before, zone: 'office', arrivedAt: 560 }, 480);
+  assert.ok(qualifiesToday(atWork));
+  const away = buyItem({ ...atWork, zone: 'street' }, 'general_store', 'groceries');
+  assert.equal(away.balanceInr, atWork.balanceInr - 70 - 3);
+  assert.equal(away.outsideMinutes, 3);
+  assert.equal(qualifiesToday(away), false);
+  assert.equal(advanceMinutes({ ...away, zone: 'office' }, 5).outsideMinutes, 3);
+  assert.equal(advanceMinutes(away, 80).outsideMinutes, 40);
+  assert.equal(applyWork(away, 5), away);
+});
+
+test('the final shift counts toward the weekly appraisal and the bonus is paid once', () => {
+  const end = awake({ day: 7, goodDays: 4, workedToday: 480, arrivedAt: 570, minuteOfDay: 1439 });
+  const paid = advanceMinutes(end, 1);
+  assert.equal(paid.lastBonus, JOB.bonusInr);
+  assert.equal(paid.goodDays, 0);
+  assert.equal(advanceMinutes(paid, 1).balanceInr, end.balanceInr + JOB.bonusInr);
+  for (const miss of [{ arrivedAt: 571 }, { workedToday: 479 }, { outsideMinutes: 1 }]) {
+    assert.equal(advanceMinutes({ ...end, ...miss }, 1).lastBonus, 0);
+  }
 });

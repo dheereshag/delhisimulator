@@ -182,6 +182,33 @@ export const street: SpriteSet = {
       p.specks(5, 22, 16, 11, ['#231f20', '#3a3335'], 90, 4);
     },
   },
+  bull: {
+    w: 37, h: 26, frames: 2, outline: true,
+    draw: (p, f) => {
+      for (const x of [6, 10, 21, 25]) {
+        p.rect(x, 15, 3, 9, '#393033');
+        p.rect(x, 23, 3, 2, '#211d20');
+      }
+      p.line(5, 9, 2 + f, 19, '#493938');
+      p.rect(1 + f, 18, 2, 4, '#241e20');
+      p.oval(15, 12, 12, 6, '#47393a');
+      p.oval(22, 9, 6, 6, '#574544');
+      p.line(19, 4, 23, 3, '#948077');
+      p.oval(23, 14, 5, 6, '#352c30');
+      p.rect(26, 6 + f, 7, 9, '#534545');
+      for (const x of [26, 32]) {
+        const tip = x === 26 ? 23 : 35;
+        p.line(x, 7 + f, tip, 4 + f, '#d6ba8d');
+        p.line(tip, 4 + f, tip, 1 + f, '#f9e4b7');
+      }
+      p.rect(29, 12 + f, 6, 4, '#a58c7f');
+      p.dot(33, 13 + f, '#221d20');
+      p.rect(30, 9 + f, 2, 1, '#f5d393');
+      p.dot(31, 9 + f, '#231f20');
+      p.line(26, 9 + f, 23, 16, '#bb4433');
+      p.rect(23, 17, 2, 2, '#edb746');
+    },
+  },
   cow: {
     w: 31, h: 21, frames: 2, outline: true,
     draw: (p, f) => {

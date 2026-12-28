@@ -2,7 +2,7 @@ import { del, get, set } from 'idb-keyval';
 import * as z from 'zod';
 import { SCOOTER, WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
 import { SCOOTER_START, WAKE_POS } from './map.ts';
-import { createInitialState } from './simulation.ts';
+import { createInitialState, dailyStock } from './simulation.ts';
 import type { SimState } from './types.ts';
 
 const SAVE_KEY = 'delhisimulator-save';
@@ -10,7 +10,19 @@ const SAVE_KEY = 'delhisimulator-save';
 const x = z.number().min(0).max(WORLD_WIDTH);
 const y = z.number().min(0).max(WORLD_HEIGHT);
 
-// Only what cannot be recomputed. Bump the version when the shape changes; older saves are then ignored.
+const count = z.int().min(0);
+const stock = z.object({
+  general_store: z.object({ groceries: count, samosa: count }),
+  chai_tapri: z.object({ tea: count, samosa: count }),
+  sweet_shop: z.object({ samosa: count }),
+  salon: z.object({ haircut: count }),
+  clinic: z.object({ checkup: count }),
+  tailor: z.object({ pressing: count }),
+  mobile_shop: z.object({ delivery: count }),
+  sabzi: z.object({ groceries: count }),
+});
+
+// Existing v3 saves predate the daily deliveries and appraisal cycle.
 const saveSchema = z.object({
   version: z.literal(3),
   x,
@@ -35,10 +47,22 @@ const saveSchema = z.object({
   paidUnits: z.number().min(0),
   rentDueDay: z.int(),
   gasPercent: z.number().min(0).max(100),
-  groceries: z.int().min(0),
+  groceries: count,
+  stock: stock.optional(),
+  outsideMinutes: count.default(0),
+  goodDays: count.default(0),
+  lastBonus: count.nullable().default(null),
+  wear: z.number().min(0).max(100).default(55),
   outfit: z.enum(['casual', 'formal', 'kurta', 'hoodie']),
+  fuelStock: z.object({
+    Regular: z.number().min(0).max(SCOOTER.dailySupply.Regular),
+    XP95: z.number().min(0).max(SCOOTER.dailySupply.XP95),
+  }).default(() => ({ ...SCOOTER.dailySupply })),
   petrolL: z.number().min(0).max(SCOOTER.tankL),
   riding: z.boolean(),
+  helmet: z.boolean().default(true),
+  challanDay: z.int().default(0),
+  learned: z.array(z.string()).default([]),
   workedToday: z.number().min(0),
   arrivedAt: z.number().nullable(),
   muted: z.boolean(),
@@ -67,7 +91,7 @@ export function parseSave(data: unknown): SaveGame | null {
 
 export function restoreState(save: SaveGame): SimState {
   const { version, x, y, scooter, ...saved } = save;
-  return { ...createInitialState(), ...saved, phase: 'exploring', alarmRinging: false };
+  return { ...createInitialState(), ...saved, stock: saved.stock ?? dailyStock(saved.day), phase: 'exploring', alarmRinging: false };
 }
 
 export async function loadGame(): Promise<SaveGame | null> {

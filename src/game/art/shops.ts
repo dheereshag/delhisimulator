@@ -34,6 +34,18 @@ function building({ w, floors, wall, light, dark, ground }: Building, shut: bool
       p.rect(0, ROOF, 1, h - ROOF, light);
       p.rect(w - 2, ROOF, 2, h - ROOF, dark);
       ground(p, w, h - GROUND, shut);
+      // Leaky drainpipe, damp plaster and exposed brick in the narrow gaps between shops.
+      const pipe = floors % 2 ? 2 : w - 5;
+      p.rect(pipe, ROOF, 3, h - ROOF - 2, '#554c42');
+      p.rect(pipe, ROOF, 1, h - ROOF - 2, '#aa9982');
+      for (let y = ROOF + 8; y < h - 5; y += 21) {
+        p.rect(pipe - 1, y, 5, 2, '#534c47');
+        p.rect(pipe - 1, y + 2, 5, 9, '#392e25', 0.23);
+      }
+      for (let x = 9; x < w - 12; x += 26) {
+        p.rect(x, h - GROUND - 5, 6, 2, '#9d5942', 0.72);
+        p.rect(x + 3, h - GROUND - 3, 6, 2, '#814433', 0.72);
+      }
     },
   };
 }
@@ -75,15 +87,7 @@ function storey(p: Pix, w: number, y: number, seed: number, light: string, dark:
   for (let x = window + 3; x < window + 17; x += 3) p.rect(x, y + 12, 1, 12, '#3a3335');
   // Air conditioner or desert cooler
   const side = seed % 2 ? w - 25 : 8;
-  if (seed % 3 === 0) {
-    p.box(side, y + 23, 13, 12, '#8fa9b0', '#c3d3d6', '#5d747b');
-    for (let i = y + 25; i < y + 33; i += 2) p.rect(side + 1, i, 11, 1, '#5d747b');
-  } else {
-    p.box(side, y + 10, 13, 8, '#d5d7d2', '#f4f5f2', '#8a908e');
-    p.oval(side + 4, y + 14, 2, 2, '#6f7675');
-    p.rect(side + 9, y + 12, 3, 1, '#8a908e');
-    p.line(side + 12, y + 18, side + 12, y + 28, '#d5d7d2');
-  }
+  cooler(p, y, side, seed);
   // Railing with washing over it, and pots
   for (let x = 6; x < w - 6; x += 3) p.rect(x, y + 27, 1, 9, '#2f2b2e');
   p.rect(5, y + 26, w - 10, 1, '#5b5458');
@@ -134,12 +138,12 @@ function opening(p: Pix, x: number, y: number, w: number, inside: string): void 
 
 /** Head and shoulders of someone standing behind a counter. */
 function keeper(p: Pix, x: number, y: number, shirt: string, hair = '#211b1a'): void {
-  p.rect(x, y, 8, 8, '#a87048');
-  p.rect(x, y - 1, 8, 3, hair);
-  p.rect(x + 2, y + 4, 1, 2, INK);
-  p.rect(x + 5, y + 4, 1, 2, INK);
-  p.rect(x + 3, y + 6, 2, 1, '#7a4a2c');
-  p.rect(x - 1, y + 8, 10, 7, shirt);
+  p.rect(x + 1, y + 1, 6, 5, '#a87048');
+  p.rect(x + 1, y, 6, 2, hair);
+  p.rect(x + 2, y + 3, 1, 1, INK);
+  p.rect(x + 5, y + 3, 1, 1, INK);
+  p.rect(x + 2, y + 5, 4, 1, '#7a4a2c');
+  p.rect(x, y + 6, 8, 9, shirt);
 }
 
 const PACKETS = ['#d2453a', '#f0c04a', '#3f8f5a', '#3f6fb0', '#e07a2e', '#e8e2d0', '#8a4a8a'];
@@ -194,23 +198,7 @@ const generalStore: Building['ground'] = (p, w, y, shut) => {
     sachets(p, 43, y + 21, 7);
     sachets(p, 63, y + 21, 14);
     for (const [x, width] of [[14, 24], [42, s - 40]]) p.box(x, y + 38, width, 12, '#9a6b48', '#c99a6b', '#5d3d28');
-    // Sweet jars with red lids
-    ['#e07a2e', '#d2453a', '#f0c04a', '#5f8f45', '#e8e2d0'].forEach((c, i) => {
-      const x = i < 3 ? 15 + i * 7 : 42 + (i - 3) * 24;
-      p.rect(x, y + 33, 5, 5, '#d7e6e4');
-      p.rect(x + 1, y + 34, 3, 4, c);
-      p.rect(x, y + 32, 5, 1, '#b03a30');
-    });
-    // Cold drinks fridge
-    p.box(3, y + 24, 11, 26, '#c8342c', '#ee7a6c', '#841f1a');
-    p.rect(4, y + 29, 9, 18, '#dfeef0');
-    for (const row of [30, 36, 42]) for (let x = 5; x < 12; x += 2) p.rect(x, y + row, 1, 4, ['#7a2a1c', '#e07a2e', '#3f8f5a', '#e8c84a'][(x + row) % 4]);
-    sack(p, 17, y + 40, '#f3ead2');
-    sack(p, 27, y + 40, '#d99a45');
-    crate(p, 57, y + 40, '#3f6fb0');
-    crate(p, 57, y + 45, '#3f6fb0');
-    crate(p, 68, y + 45, '#d2453a');
-    for (let i = 0; i < 4; i++) p.oval(70 + i * 2, y + 43, 1, 1, '#f3e6d2');
+    storeCounter(p, y);
   }
   p.rect(38, y + 17, 4, 33, '#8fbf8a');
   p.rect(38, y + 17, 1, 33, '#b9dcb2');
@@ -236,25 +224,12 @@ const salon: Building['ground'] = (p, w, y, shut) => {
   p.rect(15, y + 45, 3, 3, '#6d747b');
   p.box(30, y + 38, 10, 7, '#b8322c', '#e0685c', '#7a1f1b');
   p.rect(34, y + 45, 3, 3, '#6d747b');
-  p.rect(31, y + 30, 8, 7, '#a87048');
-  p.rect(31, y + 29, 8, 4, '#211b1a');
+  p.rect(32, y + 32, 6, 5, '#a87048');
+  p.rect(32, y + 31, 6, 4, '#211b1a');
   p.rect(30, y + 37, 10, 7, '#f4f5f2');
   keeper(p, 21, y + 26, '#3f8f8a');
   p.rect(21, y + 41, 8, 7, '#2f3540');
-  // Glass door with two haircut posters
-  p.rect(45, y + 17, 2, 33, '#8d949b');
-  p.rect(48, y + 19, 13, 30, '#a9cdd4');
-  for (const [i, hair] of ['#211b1a', '#5a3420'].entries()) {
-    const py = y + 20 + i * 12;
-    p.rect(50, py, 9, 11, i ? '#f0c04a' : '#e8e2d0');
-    p.rect(52, py + 3, 5, 6, '#b97f56');
-    p.rect(52, py + 1, 5, 3, hair);
-    p.rect(i ? 56 : 52, py + 1, 1, 5, hair);
-  }
-  p.rect(59, y + 32, 1, 7, '#ffffff');
-  // Barber stripe
-  for (let i = 0; i < 31; i++) for (let x = 0; x < 3; x++) p.dot(3 + x, y + 18 + i, ['#d2453a', '#ffffff', '#3f6fb0', '#ffffff'][((i + x) >> 1) % 4]);
-  p.line(9, y + 47, 15, y + 19, '#ffffff', 0.35);
+  salonFront(p, y);
 };
 
 /** Phone repair: a wall of covers, a lit counter of handsets, a man bent over a circuit board. */
@@ -300,17 +275,7 @@ const sweetShop: Building['ground'] = (p, w, y, shut) => {
   for (let x = 2; x < s + 1; x++) p.rect(x, y + 20, 1, 3 + Math.round(3 * Math.abs(Math.sin((x - 2) * 0.2))), x % 4 ? '#8a2440' : '#b23a58');
   keeper(p, 21, y + 26, '#f1efe8');
   p.rect(20, y + 24, 10, 2, '#f1efe8');
-  // Glass case with three rows of trays
-  p.box(2, y + 33, 53, 17, '#d5dadb', '#ffffff', '#7f8a90');
-  p.rect(4, y + 35, 49, 13, '#fff3cf');
-  const sweets = ['#e88a2a', '#fbf6e6', '#f0c83a', '#a85a2a', '#9ac06a', '#e8b0b8'];
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) {
-    const x = 5 + i * 8;
-    p.rect(x, y + 38 + r * 4, 7, 1, '#9aa3a6');
-    for (let k = 0; k < 7; k += 2) p.rect(x + k, y + 36 + r * 4, 1, 2, sweets[(i + r * 2) % 6]);
-    p.rect(x + 1, y + 36 + r * 4, 5, 1, sweets[(i + r * 2) % 6]);
-  }
-  p.line(8, y + 47, 14, y + 35, '#ffffff', 0.5);
+  sweetCase(p, y);
   // Frying pan on a brick stove
   p.box(58, y + 41, 17, 9, '#a85a3e', '#c97a58', '#6f3826');
   p.rect(64, y + 44, 5, 5, '#2a1b16');
@@ -368,16 +333,7 @@ const tailor: Building['ground'] = (p, w, y, shut) => {
     p.rect(x, y + 26, 1, 8, INK, 0.2);
   });
   keeper(p, 12, y + 28, '#d8d2c0', '#8b8784');
-  p.box(24, y + 40, 26, 3, '#9a6b48', '#c99a6b', '#5d3d28');
-  p.rect(26, y + 43, 1, 7, '#1f2228');
-  p.rect(47, y + 43, 1, 7, '#1f2228');
-  p.oval(37, y + 46, 2, 2, '#53595c');
-  p.rect(30, y + 38, 15, 2, '#17191d');
-  p.rect(32, y + 34, 11, 2, '#17191d');
-  p.rect(41, y + 34, 3, 5, '#17191d');
-  p.rect(32, y + 34, 2, 4, '#17191d');
-  p.rect(34, y + 34, 5, 1, '#d8b35e');
-  p.rect(28, y + 39, 5, 1, '#c0564a');
+  sewingMachine(p, y);
   // Dress form with a half-made jacket
   p.rect(62, y + 36, 9, 10, '#2b3145');
   p.rect(65, y + 34, 3, 2, '#c9b58c');
@@ -419,3 +375,79 @@ export const shops: SpriteSet = {
   'flats-a': building({ w: 96, floors: 4, wall: '#c29b86', light: '#d9b8a5', dark: '#8b6654', ground: flats }, false),
   'flats-b': building({ w: 80, floors: 3, wall: '#a9b08c', light: '#c4caa9', dark: '#767e5c', ground: flats }, false),
 };
+
+function sewingMachine(p: Pix, y: number): void {
+  p.box(24, y + 40, 26, 3, '#9a6b48', '#c99a6b', '#5d3d28');
+  p.rect(26, y + 43, 1, 7, '#1f2228');
+  p.rect(47, y + 43, 1, 7, '#1f2228');
+  p.oval(37, y + 46, 2, 2, '#53595c');
+  p.rect(30, y + 38, 15, 2, '#17191d');
+  p.rect(32, y + 34, 11, 2, '#17191d');
+  p.rect(41, y + 34, 3, 5, '#17191d');
+  p.rect(32, y + 34, 2, 4, '#17191d');
+  p.rect(34, y + 34, 5, 1, '#d8b35e');
+  p.rect(28, y + 39, 5, 1, '#c0564a');
+}
+
+function sweetCase(p: Pix, y: number): void {
+  // Glass case with three rows of trays
+  p.box(2, y + 33, 53, 17, '#d5dadb', '#ffffff', '#7f8a90');
+  p.rect(4, y + 35, 49, 13, '#fff3cf');
+  const sweets = ['#e88a2a', '#fbf6e6', '#f0c83a', '#a85a2a', '#9ac06a', '#e8b0b8'];
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) {
+    const x = 5 + i * 8;
+    p.rect(x, y + 38 + r * 4, 7, 1, '#9aa3a6');
+    for (let k = 0; k < 7; k += 2) p.rect(x + k, y + 36 + r * 4, 1, 2, sweets[(i + r * 2) % 6]);
+    p.rect(x + 1, y + 36 + r * 4, 5, 1, sweets[(i + r * 2) % 6]);
+  }
+  p.line(8, y + 47, 14, y + 35, '#ffffff', 0.5);
+}
+
+function salonFront(p: Pix, y: number): void {
+  // Glass door with two haircut posters
+  p.rect(45, y + 17, 2, 33, '#8d949b');
+  p.rect(48, y + 19, 13, 30, '#a9cdd4');
+  for (const [i, hair] of ['#211b1a', '#5a3420'].entries()) {
+    const py = y + 20 + i * 12;
+    p.rect(50, py, 9, 11, i ? '#f0c04a' : '#e8e2d0');
+    p.rect(52, py + 3, 5, 6, '#b97f56');
+    p.rect(52, py + 1, 5, 3, hair);
+    p.rect(i ? 56 : 52, py + 1, 1, 5, hair);
+  }
+  p.rect(59, y + 32, 1, 7, '#ffffff');
+  // Barber stripe
+  for (let i = 0; i < 31; i++) for (let x = 0; x < 3; x++) p.dot(3 + x, y + 18 + i, ['#d2453a', '#ffffff', '#3f6fb0', '#ffffff'][((i + x) >> 1) % 4]);
+  p.line(9, y + 47, 15, y + 19, '#ffffff', 0.35);
+}
+
+function storeCounter(p: Pix, y: number): void {
+  // Sweet jars with red lids
+  ['#e07a2e', '#d2453a', '#f0c04a', '#5f8f45', '#e8e2d0'].forEach((c, i) => {
+    const x = i < 3 ? 15 + i * 7 : 42 + (i - 3) * 24;
+    p.rect(x, y + 33, 5, 5, '#d7e6e4');
+    p.rect(x + 1, y + 34, 3, 4, c);
+    p.rect(x, y + 32, 5, 1, '#b03a30');
+  });
+  // Cold drinks fridge
+  p.box(3, y + 24, 11, 26, '#c8342c', '#ee7a6c', '#841f1a');
+  p.rect(4, y + 29, 9, 18, '#dfeef0');
+  for (const row of [30, 36, 42]) for (let x = 5; x < 12; x += 2) p.rect(x, y + row, 1, 4, ['#7a2a1c', '#e07a2e', '#3f8f5a', '#e8c84a'][(x + row) % 4]);
+  sack(p, 17, y + 40, '#f3ead2');
+  sack(p, 27, y + 40, '#d99a45');
+  crate(p, 57, y + 40, '#3f6fb0');
+  crate(p, 57, y + 45, '#3f6fb0');
+  crate(p, 68, y + 45, '#d2453a');
+  for (let i = 0; i < 4; i++) p.oval(70 + i * 2, y + 43, 1, 1, '#f3e6d2');
+}
+
+function cooler(p: Pix, y: number, side: number, seed: number): void {
+  if (seed % 3 === 0) {
+    p.box(side, y + 23, 13, 12, '#8fa9b0', '#c3d3d6', '#5d747b');
+    for (let i = y + 25; i < y + 33; i += 2) p.rect(side + 1, i, 11, 1, '#5d747b');
+  } else {
+    p.box(side, y + 10, 13, 8, '#d5d7d2', '#f4f5f2', '#8a908e');
+    p.oval(side + 4, y + 14, 2, 2, '#6f7675');
+    p.rect(side + 9, y + 12, 3, 1, '#8a908e');
+    p.line(side + 12, y + 18, side + 12, y + 28, '#d5d7d2');
+  }
+}

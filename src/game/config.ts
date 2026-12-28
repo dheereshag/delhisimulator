@@ -6,6 +6,19 @@ export const WORLD_HEIGHT = MAP_ROWS * TILE_SIZE;
 
 export const MS_PER_GAME_MINUTE = 1000;
 
+/** Pixels a second for every km/h, so that everything that moves keeps its real speed next to a person walking. */
+export const KMH = 11;
+
+/** Everyday Delhi speeds in km/h. */
+export const SPEED = {
+  stroll: 4,
+  walk: 5,
+  pushScooter: 3.5,
+  scooter: 36,
+  auto: [20, 27],
+  car: [28, 38],
+} as const;
+
 export const AIR = {
   streetAqi: 414,
   corridorAqi: 392,
@@ -39,6 +52,11 @@ export const JOB = {
   lateMinute: 9 * 60 + 30,
   endMinute: 18 * 60,
   wageInrPerMin: 2,
+  outsidePenaltyInr: 1,
+  reviewDays: 7,
+  targetMinutes: 480,
+  requiredDays: 5,
+  bonusInr: 700,
 } as const;
 
 export const OFFICE_HOURS = { open: 8 * 60, close: 20 * 60 } as const;
@@ -46,10 +64,23 @@ export const SHOP_HOURS = { open: 8 * 60, close: 21 * 60 } as const;
 
 export const SCOOTER = {
   tankL: 5,
+  dailySupply: { Regular: 8, XP95: 3 },
   litresPerPx: 0.00016,
   petrolInrPerL: 95,
+  xp95InrPerL: 103,
+  serviceInr: 220,
+  serviceMinutes: 45,
+  serviceIntervalPx: 24000,
   firstKickChance: 0.3,
   maxKicks: 10,
+} as const;
+
+/** A rider without a helmet is stopped somewhere between these distances. */
+export const POLICE = {
+  bribeInr: 200,
+  challanInr: 1000,
+  minPx: 600,
+  maxPx: 3000,
 } as const;
 
 export const RENT = {
@@ -64,14 +95,29 @@ export const GAS_REFILL_INR = 450;
 
 export const MEALS = {
   tea: { label: 'Tea', minutes: 5, gas: 2, groceries: 0, hp: 2 },
-  noodles: { label: 'Noodles', minutes: 10, gas: 2, groceries: 1, hp: 14 },
+  noodles: { label: 'Two-minute noodles', minutes: 10, gas: 2, groceries: 1, hp: 14 },
   dal_rice: { label: 'Dal and rice', minutes: 30, gas: 5, groceries: 1, hp: 30 },
 } as const;
 
 export const SHOP_ITEMS = {
-  tea: { label: 'Tea', priceInr: 10, hp: 4, groceries: 0 },
-  samosa: { label: 'Samosa', priceInr: 15, hp: 5, groceries: 0 },
-  groceries: { label: 'Groceries for 2 meals', priceInr: 70, hp: 0, groceries: 2 },
+  tea: { icon: 'tea', minutes: 3, label: 'Tea', priceInr: 10, hp: 4, groceries: 0 },
+  samosa: { icon: 'samosa', minutes: 3, label: 'Samosa', priceInr: 15, hp: 5, groceries: 0 },
+  checkup: { icon: 'cash', minutes: 25, label: 'Clinic visit', priceInr: 150, hp: 35, groceries: 0 },
+  haircut: { icon: 'hair', minutes: 15, label: 'Haircut · Happy', priceInr: 50, hp: 0, groceries: 0 },
+  pressing: { icon: 'formal', minutes: 10, label: 'Press & wear formals', priceInr: 40, hp: 0, groceries: 0 },
+  delivery: { icon: 'groceries', minutes: 20, label: 'Order 2 meals of groceries', priceInr: 105, hp: 0, groceries: 2 },
+  groceries: { icon: 'groceries', minutes: 3, label: 'Groceries for 2 meals', priceInr: 70, hp: 0, groceries: 2 },
+} as const;
+
+export const SHOPS = {
+  general_store: { name: 'General store', items: ['groceries', 'samosa'] },
+  chai_tapri: { name: 'Chai tapri', items: ['tea', 'samosa'] },
+  sweet_shop: { name: 'Shree Sweets', items: ['samosa'] },
+  salon: { name: 'Modern Salon', items: ['haircut'] },
+  clinic: { name: 'Clinic', items: ['checkup'] },
+  tailor: { name: 'Tailor', items: ['pressing'] },
+  mobile_shop: { name: 'Raju Mobile · Phone orders', items: ['delivery'] },
+  sabzi: { name: 'Sabzi cart', items: ['groceries'] },
 } as const;
 
 export const OUTFITS = {

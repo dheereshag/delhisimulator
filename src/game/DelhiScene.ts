@@ -4,14 +4,18 @@ import { GameBridge } from './bridge.ts';
 import {
   GAS_REFILL_INR,
   JOB,
+  KMH,
   MEALS,
   MS_PER_GAME_MINUTE,
   OFFICE_HOURS,
   OUTFITS,
+  POLICE,
   RENT,
   SCOOTER,
   SHOP_HOURS,
+  SHOPS,
   SHOP_ITEMS,
+  SPEED,
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './config.ts';
@@ -32,21 +36,27 @@ import {
   daylight,
   daysLate,
   fillPetrol,
+  fuelPrice,
+  serviceScooter,
+  type Fuel,
   hasPower,
   isBedtime,
   isWorkTime,
   kicksNeeded,
   loadWatts,
+  payBribe,
+  payChallan,
   payElectricity,
   payRent,
   petrolToBuy,
+  policeAfterPx,
   refillGas,
   rentOwed,
   unpaidBill,
 } from './simulation.ts';
 import { line } from './story.ts';
 import { registerGameTextures } from './textures.ts';
-import type { Devices, FacingDir, MealId, Menu, OutfitId, ShopItemId, SimState, ZoneId } from './types.ts';
+import type { Devices, FacingDir, MealId, Menu, MenuOption, OutfitId, ShopId, ShopItemId, SimState, ZoneId } from './types.ts';
 import { directionOf, personFrame, Walker } from './walkers.ts';
 
 type KeyName = 'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'e' | 'space' | 'esc';
@@ -61,9 +71,12 @@ interface Target {
 }
 
 interface Vehicle {
-  sprite: Phaser.GameObjects.Image;
+  sprite: Phaser.Physics.Arcade.Image;
   direction: 1 | -1;
+  cruise: number;
+  speed: number;
   honkIn: number;
+  bump: number;
 }
 
 const SHOPFRONTS = ['shop-general', 'shop-salon', 'shop-mobile', 'shop-sweets', 'shop-clinic', 'shop-tailor'];
@@ -73,12 +86,20 @@ const SPEAKERS: Record<string, string> = {
   aunty: 'Landlady', boss: 'Boss', priya: 'Priya', rohit: 'Rohit', neha: 'Neha', imran: 'Imran', kavya: 'Kavya',
   uncle: 'Old man', reception: 'Reception', clinic: 'Chemist', general_store: 'Gupta ji', chai_tapri: 'Tea seller',
   sweet_shop: 'Shree Sweets', salon: 'Barber', mobile_shop: 'Raju', tailor: 'Tailor', whiteboard: 'Whiteboard',
+  police: 'Traffic police',
 };
 
-const WALK_SPEED = 78;
-const RIDE_SPEED = 190;
-const PUSH_SPEED = 36;
-const TRAFFIC_SPEED = 72;
+// Pixels a second, and pixels a second squared
+const WALK_SPEED = SPEED.walk * KMH;
+const PUSH_SPEED = SPEED.pushScooter * KMH;
+const TOP_SPEED = SPEED.scooter * KMH;
+const THROTTLE = 260;
+const BRAKES = 620;
+const ROLLING = 110;
+const TRAFFIC_THROTTLE = 160;
+const TRAFFIC_BRAKES = 480;
+/** Slow enough to put a foot down. */
+const STEP_OFF_SPEED = 60;
 const WORK_MINUTES_PER_TICK = 15;
 
 // Everything standing is sorted by where its feet are (0 to 480); these sit above that.
@@ -110,6 +131,7 @@ export class DelhiScene extends Phaser.Scene {
   /** People who stay on one spot, solid while they are there. */
   private standing: Array<{ sprite: Phaser.GameObjects.Sprite; body: Phaser.Physics.Arcade.StaticBody }> = [];
   private traffic: Vehicle[] = [];
+  private readonly trafficObstacles: Array<{ x: number; y: number; width: number }> = [];
   private litter: Phaser.GameObjects.Image[] = [];
 
   private fan!: Phaser.GameObjects.Image;
@@ -119,6 +141,7 @@ export class DelhiScene extends Phaser.Scene {
   private smog!: Phaser.GameObjects.Particles.ParticleEmitter;
   private night!: Record<ZoneId, Phaser.GameObjects.Graphics>;
   private away!: Record<ZoneId, Phaser.GameObjects.Graphics>;
+  private windows: Phaser.GameObjects.Image[] = [];
   private lamps: Phaser.GameObjects.Image[] = [];
   private headlight!: Phaser.GameObjects.Image;
 
@@ -133,7 +156,13 @@ export class DelhiScene extends Phaser.Scene {
   private onChoose: ((id: string) => void) | null = null;
   /** Whoever the popup hangs over, or null for Aman. */
   private speakerAt: { x: number; y: number } | null = null;
-  private hasWalked = false;
+  /** The speed the scooter should have, to notice when something stopped it. */
+  private rodeAt = 0;
+  private joltIn = 0;
+  private potholes: Array<{ x: number; y: number }> = [];
+  private police!: Phaser.GameObjects.Sprite;
+  /** How much further he can ride without a helmet before the police stop him. */
+  private policeIn = 0;
 
   constructor(bridge: GameBridge, save: SaveGame | null) {
     super('DelhiScene');
@@ -165,19 +194,23 @@ export class DelhiScene extends Phaser.Scene {
     this.applyDevices();
     this.applyTimeOfDay();
     this.scatterLitter();
+    this.resumePlayer();
+    this.publish();
+
+    this.events.on(Phaser.Scenes.Events.RENDER, this.placePopups, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
+  }
+
+  private resumePlayer(): void {
     if (this.save) {
       this.leaveBed(this.save);
       if (this.state.riding) {
-        this.mount();
+        this.takeScooter('riding');
         this.startScooter(); // the engine is off after a break
       }
     } else {
       this.startAlarm();
     }
-    this.publish();
-
-    this.events.on(Phaser.Scenes.Events.RENDER, this.placePopups, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
   }
 
   update(_time: number, delta: number): void {
@@ -190,26 +223,37 @@ export class DelhiScene extends Phaser.Scene {
     for (const walker of this.walkers) if (walker.sprite.visible) walker.update(dt, this.player);
     this.updateOfficeDoor();
 
-    if (this.state.phase !== 'exploring' || this.state.menu) {
-      this.player.setVelocity(0, 0);
-      this.audio.setLoop('engine', 0);
-      if (this.state.menu) {
-        const { up, w, down, s } = this.keys;
-        const step = [down, s].some(Phaser.Input.Keyboard.JustDown) ? 1 : [up, w].some(Phaser.Input.Keyboard.JustDown) ? -1 : 0;
-        if (step !== 0) this.moveChoice(step);
-        else if (interact) this.choose(this.state.menu.options[this.state.menuIndex].id);
-        else if (cancel) this.choose('cancel');
-      } else if (this.state.phase === 'working') {
-        this.player.setFrame(12 + (Math.floor(this.time.now / 220) % 2));
-        if (interact) this.stopWork('work_stop');
-      }
-      return;
-    }
+    this.lookAhead(dt);
+
+    if (this.state.phase === 'stopped' && !this.state.menu) return this.updatePoliceStop(dt);
+    if (this.state.phase !== 'exploring' || this.state.menu) return this.updateActivity(interact, cancel);
 
     this.updateMovement(dt);
     this.updateZone();
     this.updateTarget();
-    if (interact && this.activeTarget) this.interact(this.activeTarget.id);
+    if (!interact || !this.activeTarget) return;
+    if (this.state.riding && Math.abs(this.rodeAt) > STEP_OFF_SPEED) return this.say('too_fast');
+    this.learn(this.activeTarget.id);
+    this.interact(this.activeTarget.id);
+  }
+
+  private updateActivity(interact: boolean, cancel: boolean): void {
+    this.player.setVelocity(0, 0);
+    this.rodeAt = 0;
+    this.audio.setLoop('engine', 0);
+    if (this.state.menu) {
+      const { up, w, down, s } = this.keys;
+      const step = [down, s].some(Phaser.Input.Keyboard.JustDown) ? 1 : [up, w].some(Phaser.Input.Keyboard.JustDown) ? -1 : 0;
+      if (step !== 0) this.moveChoice(step);
+      else if (interact) this.choose(this.state.menu.options[this.state.menuIndex].id);
+      else if (cancel) this.choose('cancel');
+    } else if (this.state.phase === 'working') {
+      this.player.setFrame(12 + (Math.floor(this.time.now / 220) % 2));
+      if (interact) {
+        this.learn('stopping');
+        this.stopWork('work_stop');
+      }
+    }
   }
 
   // --- Building the world ---
@@ -245,16 +289,7 @@ export class DelhiScene extends Phaser.Scene {
       office: this.addWall(DOORWAYS.office),
     };
 
-    // Flat props lie on the floor or hang on a wall, so everyone walks in front of them.
-    this.objects('props').forEach(({ name, x, y, props }, index) => {
-      const depth = props.flat ? 1 + index / 1000 : y + ((props.lift as number) ?? 0);
-      const image = this.add.image(x, y, name, 0).setOrigin(0.5, 1).setDepth(depth);
-      this.props.set((props.key as string) ?? name, image);
-      if (name === 'street-light') {
-        this.lamps.push(this.glow(x + 5, y - 40, 1.1));
-      }
-    });
-
+    this.buildProps();
     this.targets = this.objects('interactables').map(({ name, x, y, props }) => ({
       id: name,
       prompt: props.prompt as string,
@@ -263,11 +298,25 @@ export class DelhiScene extends Phaser.Scene {
       visible: name === 'reception' || name === 'meeting' ? () => isWorkTime(this.state.minuteOfDay) : undefined,
     }));
 
+    this.targets.push({ id: 'sabzi', prompt: '[E] Buy groceries', radius: 26, at: this.prop('veg-cart') });
     const phone = this.prop('phone');
     this.phoneHome = { x: phone.x, y: phone.y };
     this.fan = this.add.image(104, 124, 'fan', 0).setDepth(DEPTH_CEILING).setAlpha(0.8);
     this.flame = this.add.image(BURNER_POS.x, BURNER_POS.y, 'flame', 0).setOrigin(0.5, 1).setDepth(111).setVisible(false);
     this.pot = this.add.image(BURNER_POS.x, BURNER_POS.y - 1, 'pot', 0).setOrigin(0.5, 1).setDepth(112).setVisible(false);
+  }
+
+  private buildProps(): void {
+    // Flat props lie on the floor or hang on a wall, so everyone walks in front of them.
+    this.objects('props').forEach(({ name, x, y, props }, index) => {
+      const depth = props.flat ? 1 + index / 1000 : y + ((props.lift as number) ?? 0);
+      const image = this.add.image(x, y, name, 0).setOrigin(0.5, 1).setDepth(depth);
+      this.props.set((props.key as string) ?? name, image);
+      if (name === 'window-view' || name === 'office-window') this.windows.push(image);
+      if (name === 'street-light') {
+        this.lamps.push(this.glow(x + 5, y - 40, 1.1));
+      }
+    });
   }
 
   private prop(name: string): Phaser.GameObjects.Image {
@@ -297,7 +346,46 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private buildStreetLife(): void {
-    for (const name of ['dog', 'cow']) {
+    this.buildRoadHazards();
+    this.buildMarketCrowd();
+    this.animateAnimals();
+    this.buildTraffic();
+    this.drawWires();
+    this.police = this.add.sprite(0, 0, 'person-police', 0).setOrigin(0.5, 1).setVisible(false);
+  }
+
+  private buildRoadHazards(): void {
+    this.potholes = this.objects('props').filter(({ name }) => name === 'pothole');
+    for (const [x, y] of [[410, 365], [846, 414], [1370, 365], [1702, 414], [1980, 365]]) {
+      this.add.image(x, y, 'pothole').setOrigin(0.5, 1).setDepth(2);
+      this.potholes.push({ x, y });
+    }
+    for (const [x, y] of [[465, 324], [880, 442], [1510, 442]]) {
+      this.add.image(x, y, 'bull', 0).setOrigin(0.5, 1).setDepth(y).setFlipX(x === 880);
+      this.addWall([x - 15, y - 7, 30, 7]);
+      this.targets.push({ id: 'bull', prompt: '[E] Look at bull', radius: 22, at: { x, y } });
+    }
+  }
+
+  private buildMarketCrowd(): void {
+    // A second row of flats behind the market and the forecourt.
+    for (let x = 320; x < 1740; x += 86) {
+      this.add.image(x, 233 + x % 31, x % 4 ? 'flats-b' : 'flats-a', 0)
+        .setOrigin(0.5, 1).setDepth(0.5).setTint(0xb4a28c);
+    }
+    const locals = ['student', 'lady', 'worker', 'uncle'];
+    for (let i = 0; i < 24; i++) {
+      const x = 64 + i * 87;
+      const y = i % 2 ? 334 + i % 5 : 424 - i % 5;
+      const distance = 65 + (i * 37) % 88;
+      const end = x + (i % 4 < 2 ? distance : -distance);
+      const sprite = this.add.sprite(x, y, `person-${locals[(i + Math.floor(i / 4)) % 4]}`, 0).setOrigin(0.5, 1).setDepth(y);
+      this.walkers.push(new Walker(sprite, `${end},${y} ${x},${y}`));
+    }
+  }
+
+  private animateAnimals(): void {
+    for (const name of ['dog', 'cow', 'bull']) {
       const animals = this.children.list.filter(
         (child): child is Phaser.GameObjects.Image => child instanceof Phaser.GameObjects.Image && child.texture.key === name
       );
@@ -307,24 +395,45 @@ export class DelhiScene extends Phaser.Scene {
         callback: () => animals.forEach((animal) => animal.setFrame(Math.random() < 0.4 ? 1 : 0)),
       });
     }
+  }
 
+  private buildTraffic(): void {
     // Traffic keeps left: the near lane goes east, the far lane goes west.
-    for (const [key, x, direction] of [['auto', 500, 1], ['auto', 1700, 1], ['car', 1100, -1], ['car', 2200, -1]] as const) {
-      const sprite = this.add.image(x, direction > 0 ? 362 : 410, key, 0).setOrigin(0.5, 1).setFlipX(direction < 0);
-      this.traffic.push({ sprite: sprite.setDepth(sprite.y), direction, honkIn: 0 });
+    for (const [key, x, direction] of [
+      ['car', 120, 1], ['auto', 840, 1], ['car', 1460, 1], ['auto', 2100, 1],
+      ['auto', 40, -1], ['car', 700, -1], ['auto', 1500, -1], ['car', 2170, -1],
+      ['auto', 500, 1], ['car', 1150, 1], ['auto', 1800, 1], ['car', 300, -1], ['auto', 1100, -1], ['car', 1900, -1],
+    ] as const) {
+      const y = direction > 0 ? 362 : 410;
+      const sprite = this.physics.add.image(x, y, key, 0).setOrigin(0.5, 1).setFlipX(direction < 0).setDepth(y).setImmovable(true);
+      sprite.body.setSize(sprite.width - 2, 8, false).setOffset(1, sprite.height - 9);
+      this.trafficObstacles.push(sprite);
+      this.traffic.push({ sprite, direction, cruise: this.cruiseSpeed(key), speed: 0, honkIn: 0, bump: 0 });
     }
+  }
 
-    // Sagging power lines from pole to pole
+  private drawWires(): void {
     const poles = this.objects('props').filter(({ name }) => name === 'power-pole').map(({ x }) => x);
     const wires = this.add.graphics().setDepth(DEPTH_CEILING);
     wires.lineStyle(1, 0x1d1719, 0.75);
+    for (const x of poles) {
+      // Service drops crisscross the trunk cables and loop around the junction box.
+      for (const dx of [-101, -52, 61, 147]) {
+        new Phaser.Curves.QuadraticBezier(
+          new Phaser.Math.Vector2(x, 243),
+          new Phaser.Math.Vector2(x + dx / 2, 258 + dx % 11),
+          new Phaser.Math.Vector2(x + dx, dx > 0 ? 201 : 220)
+        ).draw(wires, 14);
+      }
+      for (let r = 4; r < 7; r++) wires.strokeCircle(x - 6, 249, r);
+    }
     poles.slice(1).forEach((x2, i) => {
-      for (const [dx, sag] of [[-9, 26], [0, 34], [9, 22]]) {
+      for (const [dx, sag] of [[-9, 26], [0, 34], [9, 22], [6, 49], [-5, 38]]) {
         const x1 = poles[i];
         new Phaser.Curves.QuadraticBezier(
           new Phaser.Math.Vector2(x1 + dx, 228),
           new Phaser.Math.Vector2((x1 + x2) / 2, 228 + sag),
-          new Phaser.Math.Vector2(x2 + dx, 228)
+          new Phaser.Math.Vector2(x2 - dx, 228 + dx)
         ).draw(wires, 24);
       }
     });
@@ -334,10 +443,11 @@ export class DelhiScene extends Phaser.Scene {
   private scatterLitter(): void {
     this.litter.forEach((piece) => piece.destroy());
     const random = new Phaser.Math.RandomDataGenerator([`day-${this.state.day}`]);
-    this.litter = Array.from({ length: 90 }, () => {
+    this.litter = Array.from({ length: 110 }, (_, i) => {
       const [top, bottom] = random.pick([[308, 332], [308, 332], [338, 414], [424, 446]]);
       return this.add
-        .image(random.between(6, WORLD_WIDTH - 6), random.between(top, bottom), 'litter', random.between(0, 5))
+        .image(i < 60 ? random.pick([362, 576, 694, 1140, 1360, 1700]) + random.between(-27, 27) : random.between(6, WORLD_WIDTH - 6),
+          i < 60 ? random.between(306, 322) : random.between(top, bottom), 'litter', random.between(0, 5))
         .setDepth(2)
         .setFlipX(random.frac() < 0.5);
     });
@@ -354,6 +464,7 @@ export class DelhiScene extends Phaser.Scene {
     this.player.body!.setOffset(3, 15);
     this.physics.add.collider(this.player, this.walls);
     this.physics.add.collider(this.player, this.scooter);
+    this.physics.add.collider(this.player, this.traffic.map(({ sprite }) => sprite));
   }
 
   private parkScooter(x: number, y: number): void {
@@ -389,6 +500,10 @@ export class DelhiScene extends Phaser.Scene {
 
     this.headlight = this.glow(0, 0, 0.9);
 
+    this.buildSmog();
+  }
+
+  private buildSmog(): void {
     // Drifting smog, fixed to the screen and only shown on the street
     const smogArea = new Phaser.Geom.Rectangle(-40, 0, this.scale.width + 40, WORLD_HEIGHT);
     this.scale.on(Phaser.Scale.Events.RESIZE, () => (smogArea.width = this.scale.width + 40));
@@ -507,7 +622,8 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private autosave(): void {
-    void saveGame(this.state, this.player, this.state.riding ? this.player : this.scooter);
+    const { riding, pushing } = this.state;
+    void saveGame(this.state, pushing ? this.stepOffPoint() : this.player, riding || pushing ? this.player : this.scooter);
   }
 
   private applyTimeOfDay(): void {
@@ -527,9 +643,7 @@ export class DelhiScene extends Phaser.Scene {
     const dark = Phaser.Display.Color.ValueToColor(0x26305a);
     const { r, g, b } = Phaser.Display.Color.Interpolate.ColorWithColor(dark, Phaser.Display.Color.ValueToColor(0xffffff), 100, day * 100);
     const sky = Phaser.Display.Color.GetColor(r, g, b);
-    for (const child of this.children.list) {
-      if (child instanceof Phaser.GameObjects.Image && ['window-view', 'office-window'].includes(child.texture.key)) child.setTint(sky);
-    }
+    for (const window of this.windows) window.setTint(sky);
 
     const working = isWorkTime(minuteOfDay);
     for (const person of this.staff) person.setVisible(working);
@@ -553,7 +667,10 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private askAlarm(knot: string): void {
-    const options = [{ id: 'wake', label: 'Get up' }, { id: 'snooze', label: 'Snooze for 10 minutes' }];
+    const options: MenuOption[] = [
+      { id: 'wake', label: 'Fine. Get up', icon: 'sun' },
+      { id: 'snooze', label: '10 more minutes', icon: 'snooze' },
+    ];
     this.openMenu({ title: line(knot), options }, (id) => (id === 'wake' ? this.stopAlarm() : this.snoozeAlarm()), { cancel: null });
   }
 
@@ -602,7 +719,10 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private collapse(): void {
-    if (this.state.riding) this.dismount();
+    if (this.state.riding || this.state.pushing) {
+      this.dismount();
+      this.parkScooter(SCOOTER_START.x, SCOOTER_START.y); // someone wheels it home, out of the traffic
+    }
     this.state = { ...this.state, phase: 'sleeping' };
     this.audio.setLoop('typing', 0);
     this.fadeThrough(applyCollapse, () => {
@@ -634,21 +754,23 @@ export class DelhiScene extends Phaser.Scene {
     const direction = new Phaser.Math.Vector2(
       Number(keys.right.isDown || keys.d.isDown) - Number(keys.left.isDown || keys.a.isDown),
       Number(keys.down.isDown || keys.s.isDown) - Number(keys.up.isDown || keys.w.isDown)
-    ).normalize();
+    );
     const moving = direction.length() > 0;
-    this.player.setDepth(this.player.y);
-    this.hasWalked ||= moving;
+    if (this.player.depth !== this.player.y) this.player.setDepth(this.player.y);
+    if (moving) this.learn('walking');
+    if (this.state.riding) return this.ride(direction.x, direction.y, dt);
 
-    if (this.state.riding) {
-      const speed = this.state.petrolL > 0 ? RIDE_SPEED : PUSH_SPEED;
-      this.ride(direction.scale(speed), moving, dt);
-      return;
-    }
-
-    this.player.setVelocity(direction.x * WALK_SPEED, direction.y * WALK_SPEED);
-    if (moving) this.facing = directionOf(direction.x, direction.y);
+    const { pushing } = this.state;
+    direction.normalize().scale(pushing ? PUSH_SPEED : WALK_SPEED);
+    this.player.setVelocity(direction.x, direction.y);
     this.walkedFor = moving ? this.walkedFor + dt : 0;
-    this.player.setFrame(personFrame(this.facing, this.walkedFor));
+    if (pushing) {
+      if (direction.x !== 0) this.player.setFlipX(direction.x < 0);
+      this.player.setFrame(Math.floor(this.walkedFor * 4) % 2);
+    } else {
+      if (moving) this.facing = directionOf(direction.x, direction.y);
+      this.player.setFrame(personFrame(this.facing, this.walkedFor));
+    }
     this.stepIn = moving ? this.stepIn - dt : 0.14;
     if (this.stepIn <= 0) {
       this.stepIn = 0.34;
@@ -656,40 +778,105 @@ export class DelhiScene extends Phaser.Scene {
     }
   }
 
-  private ride(target: Phaser.Math.Vector2, moving: boolean, dt: number): void {
-    const velocity = this.player.body!.velocity;
-    const ease = Math.min(1, dt * 5);
-    this.player.setVelocity(
-      Phaser.Math.Linear(velocity.x, target.x, ease),
-      Phaser.Math.Linear(velocity.y, target.y, ease)
-    );
-    const speed = this.player.body!.velocity.length();
-    if (target.x !== 0) this.player.setFlipX(target.x < 0);
-    this.player.setFrame(speed > 8 ? Math.floor(this.time.now / 70) % 2 : 0);
+  /** Left and right are throttle or brakes, whichever way he rolls. Steering needs speed, so he cannot slide sideways. */
+  private ride(throttle: number, steer: number, dt: number): void {
+    const { velocity } = this.player.body!;
+    let speed = velocity.x;
+    if (Math.abs(this.rodeAt) - Math.abs(speed) > 130) this.crash();
 
     const hadPetrol = this.state.petrolL > 0;
-    if (hadPetrol) this.state = burnPetrol(this.state, speed * dt);
-    if (hadPetrol && this.state.petrolL <= 0) this.say('petrol_empty');
-    this.audio.setLoop('engine', this.state.petrolL <= 0 ? 0 : moving ? 0.05 : 0.025);
-    this.audio.setEngineRate(0.8 + speed / RIDE_SPEED);
+    speed = this.scooterSpeed(speed, throttle, dt);
+    const { x, y } = this.player;
+    const canSteer = hadPetrol || Math.abs(speed) > 0;
+    const drift = canSteer ? steer * (18 + Math.abs(speed) * 0.3) : 0;
+    this.player.setVelocity(speed, Phaser.Math.Linear(velocity.y, drift, Math.min(1, dt * 9)));
+    this.rodeAt = speed;
+    const fast = Math.abs(speed);
+    this.player.setFrame(fast > 8 ? Math.floor(this.time.now / (fast > 150 ? 70 : 140)) % 2 : 0);
 
-    const ahead = this.player.flipX ? -40 : 40;
-    this.headlight.setPosition(this.player.x + ahead, this.player.y - 6);
+    if (hadPetrol) this.state = burnPetrol(this.state, velocity.length() * dt);
+    // Said when it runs dry, and again whenever he tries to ride it like that.
+    const stuck = speed === 0 && (throttle !== 0 || steer !== 0) && !this.state.speech;
+    if (this.state.petrolL <= 0 && (hadPetrol || stuck)) this.say('petrol_empty', 4000);
+    this.audio.setLoop('engine', this.state.petrolL <= 0 ? 0 : throttle !== 0 ? 0.05 : 0.025);
+    this.audio.setEngineRate(0.8 + fast / TOP_SPEED);
+
+    this.headlight.setPosition(x + (this.player.flipX ? -40 : 40), y - 6);
     this.headlight.setAlpha(0.7 * (1 - daylight(this.state.minuteOfDay)));
+
+    if (this.state.helmet || this.state.challanDay === this.state.day) return;
+    this.policeIn -= fast * dt;
+    if (this.policeIn <= 0 && fast > STEP_OFF_SPEED) this.callPolice();
   }
 
-  /** He gets on, and then has to kick the old engine into life. An empty tank can only be pushed. */
+  private scooterSpeed(speed: number, throttle: number, dt: number): number {
+    const braking = throttle * speed < 0;
+    if (throttle !== 0 && !braking && this.state.petrolL > 0) {
+      const pull = THROTTLE * (1.1 - Math.abs(speed) / TOP_SPEED);
+      speed = Phaser.Math.Clamp(speed + throttle * pull * dt, -TOP_SPEED, TOP_SPEED);
+      this.player.setFlipX(throttle < 0);
+    } else {
+      speed = this.slowDown(speed, braking ? BRAKES : ROLLING, dt);
+    }
+
+    this.joltIn -= dt;
+    const { x, y } = this.player;
+    if (this.joltIn <= 0 && Math.abs(speed) > 65 && this.onPothole(x, y)) {
+      this.joltIn = 0.32;
+      this.state = { ...this.state, wear: Math.min(100, this.state.wear + (Math.abs(speed) > 200 ? 6 : 2)) };
+      speed *= 0.5;
+      this.cameras.main.shake(180, 0.006);
+      this.audio.play('thud');
+      this.say('pothole');
+    }
+    return speed;
+  }
+
+  private slowDown(speed: number, by: number, dt: number): number {
+    return Math.sign(speed) * Math.max(0, Math.abs(speed) - by * dt);
+  }
+
+  private crash(): void {
+    this.cameras.main.shake(160, 0.007);
+    this.audio.play('thud');
+    this.say('bump');
+  }
+
+  /** Shows more of the road in front the faster he goes. */
+  private lookAhead(dt: number): void {
+    const offset = this.cameras.main.followOffset;
+    offset.x = Phaser.Math.Linear(offset.x, this.state.riding ? -this.player.body!.velocity.x * 0.35 : 0, Math.min(1, dt * 3));
+  }
+
+  private askHelmet(): void {
+    this.openMenu(
+      {
+        title: `${line('helmet_ask')} · ${this.state.petrolL.toFixed(2)} L · ${Math.round(this.state.wear)}% wear`,
+        options: [
+          { id: 'wear', label: 'Wear the helmet', icon: 'helmet' },
+          { id: 'skip', label: 'Skip it. Hair looks great', icon: 'hair' },
+        ],
+      },
+      (id) => {
+        this.state = { ...this.state, helmet: id === 'wear' };
+        this.takeScooter('riding');
+        this.startScooter();
+      }
+    );
+  }
+
+  /** He gets on, and then has to kick the old engine into life. An empty tank will not start. */
   private startScooter(): void {
-    if (this.state.petrolL <= 0) return this.say('petrol_empty');
-    this.askKick('scooter_on', 1, kicksNeeded(Math.random()));
+    if (this.state.petrolL <= 0) return this.say('petrol_empty', 4000);
+    this.askKick('scooter_on', 1, kicksNeeded(Math.random(), this.state.wear));
   }
 
   private askKick(knot: string, kick: number, needed: number): void {
     this.player.setFrame(0);
     this.openMenu(
-      { title: line(knot), options: [{ id: 'kick', label: kick === 1 ? 'Kick-start it' : 'Kick again' }] },
+      { title: line(knot), options: [{ id: 'kick', label: kick === 1 ? 'Kick it' : kick < 6 ? 'Kick again' : 'Kick with feelings', icon: 'boot' }] },
       () => this.kick(kick, needed),
-      { cancel: 'Get off', onCancel: () => this.dismount() }
+      { cancel: 'Give up, get off', onCancel: () => this.dismount() }
     );
   }
 
@@ -710,31 +897,104 @@ export class DelhiScene extends Phaser.Scene {
     });
   }
 
-  private mount(): void {
-    this.state = { ...this.state, riding: true };
+  /** He either sits on the scooter or walks beside it; both ways they move as one. */
+  private takeScooter(how: 'riding' | 'pushing'): void {
+    const { outfit, helmet } = this.state;
+    this.state = { ...this.state, [how]: true };
+    this.rodeAt = 0;
+    this.policeIn = policeAfterPx(Math.random());
     this.scooter.setVisible(false).body!.enable = false;
-    this.player.setPosition(this.scooter.x, this.scooter.y).setTexture(`ride-${this.state.outfit}`, 0);
+    this.player.setPosition(this.scooter.x, this.scooter.y);
+    this.player.setTexture(how === 'pushing' ? `push-${outfit}` : `ride-${outfit}${helmet ? '' : '-bare'}`, 0);
     this.player.body!.setSize(22, 8, false);
-    this.player.body!.setOffset(3, 19);
+    this.player.body!.setOffset((this.player.width - 22) / 2, 19);
   }
 
   private dismount(): void {
-    this.state = { ...this.state, riding: false };
+    this.state = { ...this.state, riding: false, pushing: false };
     this.audio.setLoop('engine', 0);
     this.headlight.setAlpha(0);
-    const { x, y } = this.player;
-    this.parkScooter(x, y);
+    this.parkScooter(this.player.x, this.player.y);
+    const { x, y } = this.stepOffPoint();
     this.facing = 'down';
     this.player.setVelocity(0, 0).setFlipX(false).setTexture(`aman-${this.state.outfit}`, 0);
     this.player.body!.setSize(10, 8, false);
     this.player.body!.setOffset(3, 15);
-    // Step off towards the camera, or away from it if something is in the way.
-    const [left, top] = [x - 5, y + 1];
-    const blocked = this.walls.getChildren().some((wall) => {
-      const body = wall.body as Phaser.Physics.Arcade.StaticBody;
-      return body.enable && left < body.right && left + 10 > body.x && top < body.bottom && top + 8 > body.y;
+    this.player.setPosition(x, y);
+  }
+
+  /** Next to the scooter: towards the camera if there is room, or else behind it or at either end. */
+  private stepOffPoint(): { x: number; y: number } {
+    const { x, y } = this.player;
+    const spots = [[x, y + 10], [x, y - 9], [x - 18, y], [x + 18, y]];
+    const free = spots.find(([sx, sy]) => {
+      const [left, top] = [sx - 5, sy - 9];
+      return !this.walls.getChildren().some((wall) => {
+        const body = wall.body as Phaser.Physics.Arcade.StaticBody;
+        return body.enable && left < body.right && left + 10 > body.x && top < body.bottom && top + 8 > body.y;
+      });
     });
-    this.player.setPosition(x, blocked ? y - 9 : y + 10);
+    const [sx, sy] = free ?? [x, y];
+    return { x: sx, y: sy };
+  }
+
+  // --- Traffic police ---
+
+  /** Blows the whistle and walks up from the nearer pavement. */
+  private callPolice(): void {
+    this.policeIn = policeAfterPx(Math.random());
+    this.audio.setLoop('engine', 0.025);
+    this.audio.play('whistle');
+    const { x, y, flipX } = this.player;
+    const ahead = x + (flipX ? -170 : 170);
+    this.tweens.killTweensOf(this.police);
+    this.police
+      .setPosition(ahead > 20 && ahead < WORLD_WIDTH - 20 ? ahead : x + (flipX ? 90 : -90), y < 386 ? 328 : 430)
+      .setAlpha(1)
+      .setVisible(true);
+    this.walkedFor = 0;
+    this.setState({ phase: 'stopped', speech: null });
+  }
+
+  /** He brakes to a halt while the officer comes over. */
+  private updatePoliceStop(dt: number): void {
+    const { police, player } = this;
+    const speed = this.slowDown(player.body!.velocity.x, BRAKES * 0.7, dt);
+    player.setVelocity(speed, 0);
+
+    const dx = player.x + (police.x < player.x ? -22 : 22) - police.x;
+    const dy = player.y + 1 - police.y;
+    const left = Math.hypot(dx, dy);
+    const step = Math.min(left, 100 * dt);
+    this.walkedFor += dt;
+    if (left > 0) police.setPosition(police.x + (dx / left) * step, police.y + (dy / left) * step);
+    police.setDepth(police.y).setFrame(personFrame(directionOf(dx, dy), this.walkedFor));
+    if (speed !== 0 || left > 2) return;
+
+    police.setFrame(personFrame(police.x < player.x ? 'right' : 'left', 0));
+    this.activeTarget = { id: 'police', prompt: '', radius: 0, at: police };
+    this.helmetFine();
+  }
+
+  private helmetFine(): void {
+    const { police } = this;
+    this.openMenu(
+      {
+        title: line('police_stop'),
+        options: [
+          { id: 'bribe', label: `"Tea money" · ${rupees(POLICE.bribeInr)}`, icon: 'cash', disabled: this.state.balanceInr < POLICE.bribeInr },
+          { id: 'challan', label: `Honest challan · ${rupees(POLICE.challanInr)}`, icon: 'challan' },
+        ],
+      },
+      (id) => {
+        this.state = { ...(id === 'bribe' ? payBribe(this.state) : payChallan(this.state)), phase: 'exploring' };
+        this.audio.play('cash');
+        this.say(id === 'bribe' ? 'police_bribe' : 'police_challan', 4200);
+        this.tweens.add({ targets: police, alpha: 0, delay: 4200, duration: 500, onComplete: () => police.setVisible(false) });
+        this.autosave();
+      },
+      { cancel: null }
+    );
   }
 
   private updateZone(): void {
@@ -763,25 +1023,64 @@ export class DelhiScene extends Phaser.Scene {
     return zone === 'street' ? 0.4 : 0.5;
   }
 
+  private onPothole(x: number, y: number): boolean {
+    for (const hole of this.potholes) {
+      if (Math.abs(hole.x - x) < 12 && Math.abs(hole.y - 3 - y) < 8) return true;
+    }
+    return false;
+  }
+
+  private bumpTraffic(vehicle: Vehicle, dt: number): void {
+    const { sprite, direction } = vehicle;
+    if (vehicle.bump <= 0 && vehicle.speed > 80 && this.onPothole(sprite.x, sprite.y)) {
+      vehicle.speed *= 0.52;
+      vehicle.bump = 0.28;
+    }
+    if (vehicle.bump > 0) {
+      vehicle.bump = Math.max(0, vehicle.bump - dt);
+      sprite.setAngle(Math.sin(vehicle.bump * 45) * vehicle.bump * 13 * direction);
+    }
+  }
+
+  private cruiseSpeed(key: string): number {
+    const [slow, fast] = key === 'car' ? SPEED.car : SPEED.auto;
+    return Phaser.Math.FloatBetween(slow, fast) * KMH;
+  }
+
+  private safeSpeed({ sprite, direction }: Vehicle): number {
+    let gap = Infinity;
+    for (const other of this.trafficObstacles) {
+      const ahead = (other.x - sprite.x) * direction;
+      if (ahead <= 0 || Math.abs(other.y - sprite.y) > 13) continue;
+      gap = Math.min(gap, ahead - (sprite.width + other.width) / 2);
+    }
+    return Math.sqrt(2 * TRAFFIC_BRAKES * Math.max(0, gap - 10));
+  }
+
+  /** Everyone drives as fast as they can still stop behind whatever is next in their lane. */
   private updateTraffic(dt: number): void {
+    const obstacles = this.trafficObstacles;
+    obstacles.length = this.traffic.length;
+    if (this.state.zone === 'street') obstacles.push(this.player);
+    for (const thing of [this.scooter, this.police]) if (thing.visible) obstacles.push(thing);
+
     for (const vehicle of this.traffic) {
       const { sprite, direction } = vehicle;
-      const gap = (this.player.x - sprite.x) * direction;
-      const inTheWay = this.state.zone === 'street' && gap > 0 && gap < 58 && Math.abs(this.player.y - sprite.y) < 16;
-      const queue = this.traffic.some((other) => {
-        const ahead = (other.sprite.x - sprite.x) * direction;
-        return other.direction === direction && ahead > 0 && ahead < 70;
-      });
+      const safe = this.safeSpeed(vehicle);
+      vehicle.speed = Math.min(vehicle.speed + TRAFFIC_THROTTLE * dt, vehicle.cruise, safe);
+      this.bumpTraffic(vehicle, dt);
+      sprite.setVelocityX(vehicle.speed * direction);
+
       vehicle.honkIn -= dt;
-      if (inTheWay && vehicle.honkIn <= 0) {
-        vehicle.honkIn = 2.5;
+      if (vehicle.speed < 20 && vehicle.honkIn <= 0 && Math.abs(this.player.x - sprite.x) < 200 && this.state.zone === 'street') {
+        vehicle.honkIn = Phaser.Math.FloatBetween(1.2, 3);
         this.audio.playHonk();
       }
-      if (inTheWay || queue) continue;
-      sprite.x += direction * TRAFFIC_SPEED * dt;
-      if (sprite.texture.key === 'auto') sprite.setFrame(Math.floor(this.time.now / 90) % 2);
-      if (sprite.x > WORLD_WIDTH + 60) sprite.x = -60;
-      if (sprite.x < -60) sprite.x = WORLD_WIDTH + 60;
+      if (sprite.texture.key === 'auto' && vehicle.speed > 5) sprite.setFrame(Math.floor(this.time.now / 90) % 2);
+      if (direction > 0 ? sprite.x > WORLD_WIDTH + 60 : sprite.x < -60) {
+        sprite.body!.reset(direction > 0 ? -60 : WORLD_WIDTH + 60, sprite.y);
+        vehicle.cruise = this.cruiseSpeed(sprite.texture.key);
+      }
     }
   }
 
@@ -790,7 +1089,7 @@ export class DelhiScene extends Phaser.Scene {
     const [x, y, w, h] = DOORWAYS.office;
     const near = Math.abs(this.player.x - (x + w / 2)) < 34 && this.player.y > y - 26 && this.player.y < y + h + 34;
     const leaving = this.player.y < y + h + 10 && !this.doors.office.enable;
-    const open = near && !this.state.riding && (this.state.zone === 'office' || leaving || this.within(OFFICE_HOURS));
+    const open = near && !this.state.riding && !this.state.pushing && (this.state.zone === 'office' || leaving || this.within(OFFICE_HOURS));
     if (this.doors.office.enable !== open) return;
     this.doors.office.enable = !open;
     this.prop('glass-door').setFrame(open ? 1 : 0);
@@ -799,11 +1098,12 @@ export class DelhiScene extends Phaser.Scene {
 
   // --- Interacting ---
 
-  private updateTarget(): void {
+  private nearestTarget(): Target | null {
+    const { riding, pushing } = this.state;
     let best: Target | null = null;
     let bestDistance = Infinity;
     for (const target of this.targets) {
-      if (target.visible?.() === false || (this.state.riding && target.id !== 'petrol_pump')) continue;
+      if (target.visible?.() === false || ((riding || pushing) && target.id !== 'petrol_pump')) continue;
       const distance = Phaser.Math.Distance.BetweenPoints(this.player, target.at);
       if (distance <= target.radius && distance < bestDistance && this.promptFor(target)) {
         best = target;
@@ -811,21 +1111,42 @@ export class DelhiScene extends Phaser.Scene {
       }
     }
 
-    if (this.state.riding) {
-      best ??= { id: 'scooter_off', prompt: '[E] Get off the scooter', radius: 0, at: this.player };
+    if (riding || pushing) {
+      best ??= { id: 'scooter_off', prompt: '[E] Let go of the scooter', radius: 0, at: this.player };
     } else if (
       // The scooter wins over the open gate: parked right outside, it could otherwise lock him in.
-      Phaser.Math.Distance.BetweenPoints(this.player, this.scooter) < (best?.id === 'main_gate' && this.state.devices.mainGateOpen ? 24 : Math.min(24, bestDistance))
+      // It also wins over the pump, which has nothing for him on foot.
+      Phaser.Math.Distance.BetweenPoints(this.player, this.scooter) <
+      ((best?.id === 'main_gate' && this.state.devices.mainGateOpen) || best?.id === 'petrol_pump' ? 24 : Math.min(24, bestDistance))
     ) {
-      best = { id: 'scooter_on', prompt: '[E] Ride the scooter', radius: 0, at: this.scooter };
+      best = this.state.petrolL > 0
+        ? { id: 'scooter_on', prompt: '[E] Ride the scooter', radius: 0, at: this.scooter }
+        : { id: 'push', prompt: '[E] Push the scooter', radius: 0, at: this.scooter };
     }
 
+    return best;
+  }
+
+  private updateTarget(): void {
+    const { riding, learned } = this.state;
+    const best = this.nearestTarget();
     this.activeTarget = best;
-    const prompt = this.state.day === 1 && !this.hasWalked ? 'WASD or arrow keys to walk' : best && this.promptFor(best);
+    // Keep the pump visible to riders even after their first visit.
+    let prompt: string | null = null;
+    if (best?.id === 'petrol_pump') prompt = this.promptFor(best);
+    else if (!riding) {
+      if (!learned.includes('walking')) prompt = 'WASD or arrow keys to walk';
+      else if (best) prompt = learned.includes(best.id) ? '[E]' : this.promptFor(best);
+    }
     if (prompt !== this.state.prompt) this.setState({ prompt });
   }
 
+  private learn(id: string): void {
+    if (!this.state.learned.includes(id)) this.state = { ...this.state, learned: [...this.state.learned, id] };
+  }
+
   private promptFor({ id, prompt }: Target): string | null {
+    if (Object.hasOwn(SHOPS, id)) return this.within(SHOP_HOURS) ? prompt : `${prompt} (closed)`;
     const { devices, minuteOfDay } = this.state;
     switch (id) {
       case 'room_door':
@@ -844,13 +1165,8 @@ export class DelhiScene extends Phaser.Scene {
         return isBedtime(minuteOfDay) ? '[E] Sleep until 7 AM' : '[E] Nap for an hour';
       case 'office_door':
         return this.within(OFFICE_HOURS) ? null : prompt;
-      case 'general_store':
-      case 'chai_tapri':
-      case 'salon':
-      case 'mobile_shop':
-      case 'sweet_shop':
-      case 'tailor':
-        return this.within(SHOP_HOURS) ? prompt : `${prompt} (closed)`;
+      case 'petrol_pump':
+        return '[E] Fuel & service';
       default:
         return prompt;
     }
@@ -880,30 +1196,28 @@ export class DelhiScene extends Phaser.Scene {
         return this.openMeter();
       case 'aunty':
         return this.openRent();
-      case 'general_store':
-        return this.openShop('"What do you need today?"', ['groceries', 'samosa']);
-      case 'chai_tapri':
-        return this.openShop('"One tea, extra ginger?"', ['tea', 'samosa']);
-      case 'sweet_shop':
-        return this.openShop('"Samosas are just out of the pan!"', ['samosa']);
-      case 'salon':
-      case 'mobile_shop':
-      case 'tailor':
-        return this.say(this.within(SHOP_HOURS) ? id : 'shop_closed', 3400);
+      default:
+        return this.interactOutside(id);
+    }
+  }
+
+  private interactOutside(id: string): void {
+    if (Object.hasOwn(SHOPS, id)) return this.openShop(id as ShopId);
+    switch (id) {
       case 'petrol_pump':
         return this.openPetrolPump();
       case 'scooter_on':
-        this.mount();
-        return this.startScooter();
+        return this.askHelmet();
+      case 'push':
+        this.takeScooter('pushing');
+        return this.say('push_start');
       case 'scooter_off':
         this.dismount();
-        return this.say('scooter_off');
+        return this.say(this.state.petrolL > 0 ? 'scooter_off' : 'scooter_dead');
       case 'office_door':
         return this.say('office_closed');
       case 'desk':
         return this.startWork();
-      case 'clinic':
-        return this.say(this.within(SHOP_HOURS) ? 'clinic' : 'clinic_closed');
       case 'boss':
         return this.talkToBoss();
       default:
@@ -983,7 +1297,7 @@ export class DelhiScene extends Phaser.Scene {
     this.onChoose = (id) => (id === 'cancel' ? onCancel() : onChoose(id));
     // A walking key still held down must not move the highlight.
     for (const key of [this.keys.up, this.keys.w, this.keys.down, this.keys.s]) Phaser.Input.Keyboard.JustDown(key);
-    const options = cancel === null ? menu.options : [...menu.options, { id: 'cancel', label: cancel }];
+    const options = cancel === null ? menu.options : [...menu.options, { id: 'cancel', label: cancel, icon: 'no' as const }];
     const { text, speaker } = this.voice(menu.title);
     this.setState({
       menu: { title: text, options },
@@ -1017,12 +1331,12 @@ export class DelhiScene extends Phaser.Scene {
     this.player.setFrame(personFrame('up', 0));
     this.openMenu(
       {
-        title: 'Wardrobe',
-        options: Object.entries(OUTFITS).map(([id, { label, shirt, pants }]) => ({
+        title: 'Four outfits. One of them clean.',
+        options: Object.entries(OUTFITS).map(([id, { label }]) => ({
           id,
           label: id === this.state.outfit ? `${label} (wearing)` : label,
           disabled: id === this.state.outfit,
-          swatch: [shirt, pants],
+          icon: id as OutfitId,
         })),
       },
       (id) => {
@@ -1041,11 +1355,12 @@ export class DelhiScene extends Phaser.Scene {
       id,
       label: `${meal.label} · ${meal.minutes} min · +${meal.hp} HP`,
       disabled: !canCook(this.state, id as MealId),
+      icon: id as MealId,
     }));
     this.openMenu(
       {
-        title: `Stove · gas ${Math.round(gasPercent)}% · groceries for ${groceries} ${groceries === 1 ? 'meal' : 'meals'}`,
-        options: [...options, { id: 'refill', label: `New gas cylinder · ${rupees(GAS_REFILL_INR)}`, disabled: balanceInr < GAS_REFILL_INR }],
+        title: groceries === 0 ? 'Pantry empty. Try the general store or sabzi cart, 8 AM–9 PM.' : `Chef Aman presents. Gas ${Math.round(gasPercent)}%, food for ${groceries} ${groceries === 1 ? 'meal' : 'meals'}`,
+        options: [...options, { id: 'refill', label: `New gas cylinder · ${rupees(GAS_REFILL_INR)}`, disabled: balanceInr < GAS_REFILL_INR, icon: 'gas' }],
       },
       (id) => {
         if (id !== 'refill') return this.cook(id as MealId);
@@ -1086,7 +1401,7 @@ export class DelhiScene extends Phaser.Scene {
     this.openMenu(
       {
         title: `Meter ${meterUnits.toFixed(2)} units · ${load}`,
-        options: [{ id: 'pay', label: bill > 0 ? `Pay the bill · ${rupees(bill)}` : 'Nothing to pay', disabled: bill <= 0 || balanceInr < bill }],
+        options: [{ id: 'pay', label: bill > 0 ? `Pay the bill · ${rupees(bill)}` : 'Nothing to pay', disabled: bill <= 0 || balanceInr < bill, icon: 'power' }],
       },
       () => {
         this.state = payElectricity(this.state);
@@ -1106,7 +1421,7 @@ export class DelhiScene extends Phaser.Scene {
         title: day > rentDueDay
           ? `"You are ${day - rentDueDay} days late. ${rupees(RENT.lateFeePerDayInr)} more for each one."`
           : `"Rent is due on day ${rentDueDay}. Today is day ${day}."`,
-        options: [{ id: 'pay', label: `Pay the rent · ${rupees(owed)}`, disabled: balanceInr < owed }],
+        options: [{ id: 'pay', label: `Pay the rent · ${rupees(owed)}`, disabled: balanceInr < owed, icon: 'cash' }],
       },
       () => {
         this.state = payRent(this.state);
@@ -1118,42 +1433,87 @@ export class DelhiScene extends Phaser.Scene {
     );
   }
 
-  private openShop(title: string, items: ShopItemId[]): void {
-    if (!this.within(SHOP_HOURS)) return this.say('shop_closed');
+  private openShop(shop: ShopId): void {
+    if (!this.within(SHOP_HOURS)) return this.say(shop === 'clinic' ? 'clinic_closed' : 'shop_closed');
+    const { name, items } = SHOPS[shop];
     this.openMenu(
       {
-        title,
+        title: `${name} · Restocks each morning`,
         options: items.map((id) => {
-          const { label, priceInr, hp } = SHOP_ITEMS[id];
-          return { id, label: `${label} · ${rupees(priceInr)}${hp > 0 ? ` · +${hp} HP` : ''}`, disabled: this.state.balanceInr < priceInr };
+          const { label, priceInr, hp, icon, minutes } = SHOP_ITEMS[id];
+          const left = this.state.stock[shop][id];
+          return {
+            id, icon, disabled: !left || this.state.balanceInr < priceInr,
+            label: `${label} · ${rupees(priceInr)} · ${minutes} min${hp ? ` · +${hp} HP` : ''} · ${left ? `${left} left` : 'Sold out'}`,
+          };
         }),
       },
       (id) => {
-        this.state = buyItem(this.state, id as ShopItemId);
+        const before = this.state;
+        this.state = buyItem(before, shop, id as ShopItemId);
+        if (before.outfit !== this.state.outfit) this.player.setTexture(`aman-${this.state.outfit}`, 0);
+        this.afterTime(before);
         this.audio.play('cash');
+        if (this.state.health <= 0) return this.collapse();
         this.say(`bought_${id}`);
+        this.autosave();
       }
     );
   }
 
   private openPetrolPump(): void {
-    if (!this.state.riding) return this.say('petrol_walk');
-    const litres = petrolToBuy(this.state);
+    if (!this.state.riding && !this.state.pushing) return this.say('petrol_walk');
+    const { petrolL, wear, balanceInr, fuelStock } = this.state;
+    const grades: Fuel[] = ['Regular', 'XP95'];
     this.openMenu(
       {
-        title: `Petrol · ${rupees(SCOOTER.petrolInrPerL)} a litre · ${this.state.petrolL.toFixed(1)} of ${SCOOTER.tankL} L in the tank`,
+        title: `Pump & workshop · ${petrolL.toFixed(2)}/${SCOOTER.tankL} L · ${Math.round(wear)}% wear. Service restores mileage and easier starts.`,
         options: [
-          { id: 'litre', label: `1 L · ${rupees(SCOOTER.petrolInrPerL)}`, disabled: litres < 1 },
-          { id: 'fill', label: `Fill ${litres.toFixed(1)} L · ${rupees(litres * SCOOTER.petrolInrPerL)}`, disabled: litres < 0.05 },
+          ...grades.map((id) => ({
+            id, icon: 'petrol' as const, disabled: petrolToBuy(this.state, id) < 0.005,
+            label: `${id} · ${rupees(fuelPrice(id))}/L · ${fuelStock[id] < 0.005 ? 'Sold out' : `${fuelStock[id].toFixed(2)} L left`}`,
+          })),
+          { id: 'service', label: `Service · ${rupees(SCOOTER.serviceInr)} · ${SCOOTER.serviceMinutes} min`, disabled: !wear || balanceInr < SCOOTER.serviceInr },
+          { id: 'park', label: 'Park here' },
+        ],
+      },
+      (id) => {
+        if (id === 'park') return this.dismount();
+        if (id !== 'service') return this.chooseFuel(id as Fuel);
+        const before = this.state;
+        this.state = serviceScooter(before);
+        this.afterTime(before);
+        this.audio.play('cash');
+        this.autosave();
+        if (this.state.health <= 0) return this.collapse();
+        this.openPetrolPump();
+      }
+    );
+  }
+
+  private chooseFuel(fuel: Fuel): void {
+    const litres = petrolToBuy(this.state, fuel);
+    const price = fuelPrice(fuel);
+    this.openMenu(
+      {
+        title: `${fuel} · ${rupees(price)}/L`,
+        options: [
+          { id: 'litre', label: `1 L · ${rupees(price)}`, disabled: litres < 1, icon: 'petrol' },
+          { id: 'fill', label: `Add ${litres.toFixed(2)} L · ${rupees(litres * price)}`, icon: 'petrol' },
         ],
       },
       (id) => {
         const ranDry = this.state.petrolL <= 0;
-        this.state = fillPetrol(this.state, id === 'litre' ? 1 : undefined);
+        this.state = fillPetrol(this.state, id === 'litre' ? 1 : undefined, fuel);
         this.audio.play('cash');
-        if (ranDry) this.startScooter();
-        else this.say('petrol_filled');
-      }
+        if (this.state.pushing) {
+          this.dismount();
+          this.askHelmet();
+        } else if (ranDry) this.startScooter();
+        else this.say(this.state.petrolL >= SCOOTER.tankL ? 'petrol_filled' : 'petrol_some');
+        this.autosave();
+      },
+      { cancel: 'Back', onCancel: () => this.openPetrolPump() }
     );
   }
 
@@ -1161,7 +1521,7 @@ export class DelhiScene extends Phaser.Scene {
 
   private startWork(): void {
     if (!isWorkTime(this.state.minuteOfDay)) return this.say('work_closed');
-    this.state = { ...this.state, phase: 'working', prompt: '[E] Stop working' };
+    this.state = { ...this.state, phase: 'working', prompt: this.state.learned.includes('stopping') ? '[E]' : '[E] Stop working' };
     this.player.setPosition(DESK_POS.x, DESK_POS.y).setDepth(DESK_POS.y).setFrame(12);
     this.audio.setLoop('typing', 0.03);
     this.say('work_start');
@@ -1206,14 +1566,22 @@ export class DelhiScene extends Phaser.Scene {
     const { zoom } = this.scale;
     const inBed = this.state.phase === 'alarm' || this.state.phase === 'sleeping';
     const at = this.speakerAt ?? (inBed ? BED_POS : this.player);
-    const height = !this.speakerAt && inBed ? 30 : !this.speakerAt && this.state.riding ? 28 : 23;
+    const height = !this.speakerAt && inBed ? 30 : !this.speakerAt && (this.state.riding || this.state.pushing) ? 26 : 23;
+    // He has gone; nobody hears the rest.
+    if (this.speakerAt && this.state.speech && !worldView.contains(at.x, at.y)) this.setState({ speech: null });
+    // The bare E sits on the thing it works; instructions follow Aman.
+    const marked = this.state.prompt === '[E]' && this.state.phase === 'exploring' && this.activeTarget ? this.activeTarget.at : this.player;
+    // Choices open on the far side of whatever he is using, or of whoever is talking.
+    const away = this.speakerAt ? at.x - this.player.x : inBed || !this.activeTarget ? 0 : this.player.x - this.activeTarget.at.x;
     this.bridge.onAnchors?.({
       x: (at.x - worldView.x) * zoom,
       headY: (at.y - height - worldView.y) * zoom,
       feetY: (at.y - worldView.y) * zoom,
-      playerX: (this.player.x - worldView.x) * zoom,
-      playerY: (this.player.y - worldView.y) * zoom,
-      below: Number(this.prop('wardrobe').frame.name) === 1,
+      promptX: (marked.x - worldView.x) * zoom,
+      promptY: (marked.y - worldView.y) * zoom,
+      beside: this.state.menu !== null || this.state.phase === 'cooking',
+      side: Math.abs(away) < 3 ? 0 : Math.sign(away),
+      reach: (this.state.riding && !this.speakerAt ? 15 : 9) * zoom,
     });
   }
 

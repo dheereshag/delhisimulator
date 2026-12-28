@@ -9,6 +9,7 @@ export const PX_PER_M = 13;
 export const REAL_SIZE_M: Record<string, readonly [w: number, h: number]> = {
   person: [0.75, 1.65],
   ride: [1.85, 1.85],
+  push: [2.7, 1.7],
 
   // Home
   'door-room': [2.45, 3.7], // both doorways include the wall around and above them
@@ -63,6 +64,7 @@ export const REAL_SIZE_M: Record<string, readonly [w: number, h: number]> = {
   bench: [1.6, 0.8],
   'street-light': [1.4, 5.3],
   'power-pole': [1.7, 7.1],
+  bull: [2.65, 1.85],
   cow: [2.2, 1.45],
   dog: [1, 0.5],
   'trash-heap': [2.8, 1.2],

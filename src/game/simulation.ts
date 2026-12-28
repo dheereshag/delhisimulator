@@ -4,13 +4,15 @@ import {
   HEALTH,
   JOB,
   MEALS,
+  POLICE,
   POWER,
   RENT,
   SCOOTER,
   SHOP_ITEMS,
+  SHOP_HOURS,
   ZONE_LABELS,
 } from './config.ts';
-import type { AqiMeta, MealId, ShopItemId, SimSnapshot, SimState } from './types.ts';
+import type { AqiMeta, MealId, ShopId, ShopItemId, SimSnapshot, SimState } from './types.ts';
 
 const DAY = 1440;
 
@@ -35,15 +37,8 @@ export function getAqiMeta(aqi: number): AqiMeta {
   return { label: 'Satisfactory', color: '#6db878' };
 }
 
-export function createInitialState(): SimState {
+function initialHome() {
   return {
-    phase: 'alarm',
-    zone: 'room',
-    day: 1,
-    minuteOfDay: 7 * 60,
-    balanceInr: 340,
-    health: 82,
-    mood: 'okay',
     roomAqi: AIR.roomDirtyAqi,
     devices: {
       fanOn: false,
@@ -58,13 +53,42 @@ export function createInitialState(): SimState {
     rentDueDay: 6,
     gasPercent: 48,
     groceries: 2,
-    outfit: 'casual',
+    stock: dailyStock(1),
+  };
+}
+
+function initialCommute() {
+  return {
+    wear: 55,
+    outsideMinutes: 0,
+    goodDays: 0,
+    lastBonus: null,
+    outfit: 'casual' as const,
+    fuelStock: { ...SCOOTER.dailySupply },
     petrolL: 0.8,
     riding: false,
+    pushing: false,
+    helmet: true,
+    challanDay: 0,
     workedToday: 0,
     arrivedAt: null,
+  };
+}
+
+export function createInitialState(): SimState {
+  return {
+    phase: 'alarm',
+    zone: 'room',
+    day: 1,
+    minuteOfDay: 7 * 60,
+    balanceInr: 340,
+    health: 82,
+    mood: 'okay',
+    ...initialHome(),
+    ...initialCommute(),
     alarmRinging: true,
     muted: false,
+    learned: [],
     prompt: null,
     speech: null,
     speaker: null,
@@ -137,16 +161,34 @@ function tick(state: SimState): SimState {
   // Clean air makes for better sleep.
   const healthDelta = sleeping ? HEALTH.sleepGainPerMin * (state.roomAqi > 200 ? 0.6 : 1) : -drain;
 
-  return {
+  const away = state.zone !== 'office' && state.arrivedAt !== null && isWorkTime(state.minuteOfDay);
+  const next = {
     ...state,
+    balanceInr: state.balanceInr - (away ? JOB.outsidePenaltyInr : 0),
+    outsideMinutes: state.outsideMinutes + Number(away),
     day: state.day + (newDay ? 1 : 0),
     minuteOfDay: (state.minuteOfDay + 1) % DAY,
     health: clamp(state.health + healthDelta),
     roomAqi: state.roomAqi + (targetAqi - state.roomAqi) * AIR.roomMixPerMin,
     meterUnits: state.meterUnits + loadWatts(state) / 1000 / 60,
     workedToday: newDay ? 0 : state.workedToday,
-    arrivedAt: newDay ? null : state.arrivedAt,
+    arrivedAt: newDay ? null : state.arrivedAt ?? (state.zone === 'office' && isWorkTime(state.minuteOfDay) ? state.minuteOfDay : null),
   };
+  if (!newDay) return next;
+  return startNextDay(state, next);
+}
+
+function startNextDay(state: SimState, next: SimState): SimState {
+  next.stock = dailyStock(next.day);
+  next.fuelStock = { ...SCOOTER.dailySupply };
+  next.outsideMinutes = 0;
+  if (qualifiesToday(state)) next.goodDays++;
+  if (state.day % JOB.reviewDays === 0) {
+    next.lastBonus = next.goodDays >= JOB.requiredDays ? JOB.bonusInr : 0;
+    next.balanceInr += next.lastBonus;
+    next.goodDays = 0;
+  }
+  return next;
 }
 
 export function advanceMinutes(state: SimState, minutes: number): SimState {
@@ -177,7 +219,7 @@ export function applySnooze(state: SimState): SimState {
 
 /** Out of HP: a clinic visit costs six hours and money, even if that puts him in debt. Then he wakes up at home. */
 export function applyCollapse(state: SimState): SimState {
-  const later = advanceMinutes({ ...state, phase: 'sleeping', zone: 'room', riding: false }, HEALTH.collapseMinutes);
+  const later = advanceMinutes({ ...state, phase: 'sleeping', zone: 'room', riding: false, pushing: false }, HEALTH.collapseMinutes);
   return {
     ...later,
     phase: 'exploring',
@@ -193,6 +235,7 @@ export function canCook(state: SimState, meal: MealId): boolean {
 }
 
 export function applyMeal(state: SimState, meal: MealId): SimState {
+  if (!canCook(state, meal)) return state;
   const { minutes, gas, groceries, hp } = MEALS[meal];
   const cooked = advanceMinutes(state, minutes);
   return {
@@ -203,12 +246,32 @@ export function applyMeal(state: SimState, meal: MealId): SimState {
   };
 }
 
-export function buyItem(state: SimState, item: ShopItemId): SimState {
-  const { priceInr, hp, groceries } = SHOP_ITEMS[item];
+export function dailyStock(day: number): SimState['stock'] {
   return {
-    ...state,
-    balanceInr: state.balanceInr - priceInr,
-    health: clamp(state.health + hp),
+    general_store: { groceries: day % 3, samosa: day % 2 },
+    chai_tapri: { tea: 3 + day % 4, samosa: (day + 1) % 3 },
+    sweet_shop: { samosa: 2 + day % 3 },
+    salon: { haircut: 2 },
+    clinic: { checkup: 1 + day % 2 },
+    tailor: { pressing: 2 },
+    mobile_shop: { delivery: 1 },
+    sabzi: { groceries: 2 - day % 3 },
+  };
+}
+
+export function buyItem(state: SimState, shop: ShopId, item: ShopItemId): SimState {
+  const left = state.stock[shop][item];
+  if (!left || state.minuteOfDay < SHOP_HOURS.open || state.minuteOfDay >= SHOP_HOURS.close) return state;
+  const { priceInr, hp, groceries, minutes } = SHOP_ITEMS[item];
+  if (state.balanceInr < priceInr) return state;
+  const later = advanceMinutes(state, minutes);
+  return {
+    ...later,
+    mood: item === 'haircut' ? 'happy' : later.mood,
+    outfit: item === 'pressing' ? 'formal' : later.outfit,
+    stock: { ...state.stock, [shop]: { ...state.stock[shop], [item]: left - 1 } },
+    balanceInr: later.balanceInr - priceInr,
+    health: clamp(later.health + hp),
     groceries: state.groceries + groceries,
   };
 }
@@ -220,28 +283,62 @@ export function refillGas(state: SimState): SimState {
 // --- Scooter ---
 
 /** How many kicks the old engine wants this time, from a roll of 0 to 1: one if he is lucky, ten at worst. */
-export function kicksNeeded(roll: number): number {
+export function kicksNeeded(roll: number, wear = 0): number {
+  roll = Math.min(0.99999, roll + wear / 400);
   const { firstKickChance, maxKicks } = SCOOTER;
   if (roll < firstKickChance) return 1;
   return 2 + Math.floor(((roll - firstKickChance) / (1 - firstKickChance)) * (maxKicks - 1));
 }
 
-/** Litres that fit in the tank and the wallet. */
-export function petrolToBuy(state: SimState): number {
-  return Math.max(0, Math.min(SCOOTER.tankL - state.petrolL, state.balanceInr / SCOOTER.petrolInrPerL));
+export type Fuel = 'Regular' | 'XP95';
+
+export function fuelPrice(fuel: Fuel): number {
+  return fuel === 'Regular' ? SCOOTER.petrolInrPerL : SCOOTER.xp95InrPerL;
 }
 
-export function fillPetrol(state: SimState, wantedL: number = SCOOTER.tankL): SimState {
-  const litres = Math.min(wantedL, petrolToBuy(state));
+/** Litres that fit in the tank and the wallet. */
+export function petrolToBuy(state: SimState, fuel: Fuel = 'Regular'): number {
+  return Math.max(0, Math.min(state.fuelStock[fuel], SCOOTER.tankL - state.petrolL, state.balanceInr / fuelPrice(fuel)));
+}
+
+export function fillPetrol(state: SimState, wantedL: number = SCOOTER.tankL, fuel: Fuel = 'Regular'): SimState {
+  const litres = Math.min(wantedL, petrolToBuy(state, fuel));
+  if (litres <= 0) return state;
   return {
     ...state,
+    fuelStock: { ...state.fuelStock, [fuel]: state.fuelStock[fuel] - litres },
     petrolL: state.petrolL + litres,
-    balanceInr: Math.max(0, state.balanceInr - litres * SCOOTER.petrolInrPerL),
+    balanceInr: Math.max(0, state.balanceInr - litres * fuelPrice(fuel)),
   };
 }
 
 export function burnPetrol(state: SimState, distancePx: number): SimState {
-  return { ...state, petrolL: Math.max(0, state.petrolL - distancePx * SCOOTER.litresPerPx) };
+  if (distancePx <= 0 || !state.petrolL) return state;
+  const usage = distancePx * SCOOTER.litresPerPx * (1 + state.wear / 250);
+  const wear = clamp(state.wear + distancePx * 100 / SCOOTER.serviceIntervalPx);
+  return { ...state, wear, petrolL: Math.max(0, state.petrolL - usage) };
+}
+
+export function serviceScooter(state: SimState): SimState {
+  if (!state.wear || state.balanceInr < SCOOTER.serviceInr) return state;
+  const later = advanceMinutes(state, SCOOTER.serviceMinutes);
+  return { ...later, wear: 0, balanceInr: later.balanceInr - SCOOTER.serviceInr };
+}
+
+// --- Traffic police ---
+
+/** How far he gets without a helmet before the police spot him, from a roll of 0 to 1. */
+export function policeAfterPx(roll: number): number {
+  return POLICE.minPx + roll * (POLICE.maxPx - POLICE.minPx);
+}
+
+export function payBribe(state: SimState): SimState {
+  return { ...state, balanceInr: state.balanceInr - POLICE.bribeInr, mood: 'annoyed' };
+}
+
+/** Dearer than a bribe and payable on credit, but the receipt covers him for the rest of the day. */
+export function payChallan(state: SimState): SimState {
+  return { ...state, balanceInr: state.balanceInr - POLICE.challanInr, challanDay: state.day, mood: 'annoyed' };
 }
 
 // --- Work and rent ---
@@ -250,7 +347,13 @@ export function isWorkTime(minuteOfDay: number): boolean {
   return minuteOfDay >= JOB.startMinute && minuteOfDay < JOB.endMinute;
 }
 
+export function qualifiesToday(state: SimState): boolean {
+  return state.arrivedAt !== null && state.arrivedAt <= JOB.lateMinute &&
+    state.workedToday >= JOB.targetMinutes && state.outsideMinutes === 0;
+}
+
 export function applyWork(state: SimState, minutes: number): SimState {
+  if (state.zone !== 'office' || !isWorkTime(state.minuteOfDay)) return state;
   const worked = Math.min(minutes, Math.max(0, JOB.endMinute - state.minuteOfDay));
   const next = advanceMinutes(state, worked);
   return {

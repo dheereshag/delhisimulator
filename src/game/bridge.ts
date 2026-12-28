@@ -1,4 +1,4 @@
-import type { GameCommands, SimSnapshot } from './types.ts';
+import type { Anchors, GameCommands, SimSnapshot } from './types.ts';
 
 type SnapshotListener = (snapshot: SimSnapshot) => void;
 
@@ -6,6 +6,8 @@ export class GameBridge {
   private listeners = new Set<SnapshotListener>();
   private lastSnapshot: SimSnapshot | null = null;
   private commands: GameCommands | null = null;
+  /** Set by the HUD; called on every frame with where the popups belong. */
+  onAnchors: ((anchors: Anchors) => void) | null = null;
 
   subscribe(listener: SnapshotListener): () => void {
     this.listeners.add(listener);

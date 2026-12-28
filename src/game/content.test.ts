@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Compiler } from 'inkjs/full';
+import { home } from './art/home.ts';
+import { office } from './art/office.ts';
+import { people } from './art/people.ts';
+import { render } from './art/pix.ts';
+import { PX_PER_M, REAL_SIZE_M } from './art/scale.ts';
+import { shops } from './art/shops.ts';
+import { street } from './art/street.ts';
+import { SHOP_ITEMS, WORLD_WIDTH } from './config.ts';
+import { resolveZone, WAKE_POS } from './map.ts';
 import { deleteSave, parseSave, restoreState, saveGame, toSave } from './save.ts';
 import { createInitialState } from './simulation.ts';
 
@@ -11,51 +20,138 @@ test('a save round-trips and resumes awake', () => {
   const state = {
     ...createInitialState(),
     phase: 'exploring' as const,
-    zone: 'gully' as const,
+    zone: 'street' as const,
+    petrolL: 2.5,
+    outfit: 'kurta' as const,
     balanceInr: 120,
-    devices: { fanOn: true, lightOn: false, roomDoorOpen: true, mainGateOpen: true },
+    devices: { ...createInitialState().devices, fanOn: true, curtainsOpen: false },
   };
-  const save = parseSave(structuredClone(toSave(state, { x: 200, y: 280 })));
+  const save = parseSave(structuredClone(toSave(state, { x: 200, y: 280 }, { x: 900, y: 340 })));
   assert.ok(save);
   assert.equal(save.x, 200);
+  assert.deepEqual(save.scooter, { x: 900, y: 340 });
 
   const restored = restoreState(save);
   assert.equal(restored.phase, 'exploring');
   assert.equal(restored.alarmRinging, false);
   assert.equal(restored.balanceInr, 120);
   assert.deepEqual(restored.devices, state.devices);
-  assert.ok(restored.aqi > createInitialState().aqi);
+  assert.equal(restored.petrolL, 2.5);
+  assert.equal(restored.outfit, 'kurta');
 });
 
 test('corrupt or outdated saves are ignored', (t) => {
   t.mock.method(console, 'warn', () => {});
-  const good = toSave(createInitialState(), { x: 80, y: 80 });
+  const good = toSave(createInitialState(), { x: 80, y: 80 }, { x: 80, y: 80 });
   assert.equal(parseSave({ ...good, health: 900 }), null);
-  assert.equal(parseSave({ ...good, version: 2 }), null);
+  assert.equal(parseSave({ ...good, version: 1 }), null);
   assert.equal(parseSave('nonsense'), null);
+});
+
+test('a save from the old, larger map keeps its progress and starts from the bed', () => {
+  const { mood, ...old } = { ...toSave(createInitialState(), { x: 80, y: 80 }, { x: 80, y: 80 }), version: 2, x: 2390, day: 9, balanceInr: 777 };
+  const save = parseSave(old);
+  assert.equal(save?.day, 9);
+  assert.equal(save.balanceInr, 777);
+  assert.equal(save.x, WAKE_POS.x);
 });
 
 test('blocked storage never throws into the game loop', async (t) => {
   t.mock.method(console, 'warn', () => {});
   // Node has no indexedDB, so idb-keyval throws synchronously, as it does when a browser blocks storage.
-  await assert.doesNotReject(() => saveGame(createInitialState(), { x: 80, y: 80 }));
+  await assert.doesNotReject(() => saveGame(createInitialState(), { x: 80, y: 80 }, { x: 80, y: 80 }));
   await assert.doesNotReject(() => deleteSave());
 });
 
+interface MapObject {
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  properties?: Array<{ name: string; value: unknown }>;
+}
+
+const map = JSON.parse(read('../../public/maps/delhi.json')) as {
+  layers: Array<{ name: string; objects?: MapObject[] }>;
+};
+const objects = (layer: string): MapObject[] => map.layers.find(({ name }) => name === layer)!.objects!;
+
 test('every knot the game asks for exists in the ink story', () => {
   const story = new Compiler(read('../story/delhi.ink')).Compile();
-  const map = JSON.parse(read('../../public/maps/delhi.json')) as {
-    layers: Array<{ name: string; objects?: Array<{ name: string }> }>;
-  };
-  const devices = ['bed', 'room_door', 'main_gate', 'light_switch', 'fan_switch'];
-  const objects = map.layers.find((layer) => layer.name === 'interactables')!.objects!.map((object) => object.name);
-  const inScene = [...read('./DelhiScene.ts').matchAll(/line\((.*?)\)/g)]
-    .flatMap(([, args]) => [...args.matchAll(/'(\w+)'/g)])
-    .map(([, knot]) => knot);
+  // These open menus or switch things instead of saying the line named after them.
+  const handled = [
+    'bed', 'room_door', 'main_gate', 'light_switch', 'fan_switch', 'purifier', 'window', 'wardrobe', 'stove',
+    'meter_box', 'general_store', 'chai_tapri', 'petrol_pump', 'desk', 'aunty', 'boss', 'office_door', 'sweet_shop',
+  ];
+  const named = [...objects('interactables'), ...objects('people').filter((o) => o.properties?.some((p) => p.name === 'prompt'))]
+    .map((object) => object.name)
+    .filter((name) => !handled.includes(name));
+  const scene = read('./DelhiScene.ts');
+  const inScene = [
+    ...[...scene.matchAll(/say\('(\w+)'/g), ...scene.matchAll(/'([a-z]+(?:_[a-z]+)+)'/g)].map(([, knot]) => knot),
+    ...Object.keys(SHOP_ITEMS).map((id) => `bought_${id}`),
+  ].filter((knot) => !handled.includes(knot));
 
-  assert.ok(objects.length > 0 && inScene.length > 0);
-  for (const knot of [...objects.filter((name) => !devices.includes(name)), ...inScene]) {
+  assert.ok(named.length > 0 && inScene.length > 0);
+  for (const knot of [...named, ...inScene]) {
     story.ChoosePathString(knot);
     assert.ok(story.Continue()?.trim(), knot);
   }
+});
+
+test('every prop and person on the map has a sprite', () => {
+  const sprites = { ...home, ...street, ...shops, ...office, ...people };
+  for (const { name } of objects('props')) assert.ok(name in sprites, name);
+  for (const { name } of objects('people')) assert.ok(`person-${name}` in sprites, name);
+});
+
+test('every interaction can be reached on foot from the bed', () => {
+  // Flood fill over a 2 px grid with the player's 10x8 body, all doors open.
+  const solid = objects('walls');
+  const free = (x: number, y: number): boolean =>
+    x > 5 && x < WORLD_WIDTH - 5 && !solid.some((w) => x + 5 > w.x && x - 5 < w.x + w.width && y - 1 > w.y && y - 9 < w.y + w.height);
+  const seen = new Set<string>();
+  const queue = [[WAKE_POS.x, WAKE_POS.y]];
+  while (queue.length > 0) {
+    const [x, y] = queue.pop()!;
+    const key = `${x},${y}`;
+    if (seen.has(key) || !free(x, y)) continue;
+    seen.add(key);
+    queue.push([x + 2, y], [x - 2, y], [x, y + 2], [x, y - 2]);
+  }
+  const reached = [...seen].map((key) => key.split(',').map(Number));
+  for (const { name, x, y, properties } of objects('interactables')) {
+    const radius = properties!.find((p) => p.name === 'radius')!.value as number;
+    assert.ok(reached.some(([px, py]) => Math.hypot(px - x, py - y) <= radius), name);
+  }
+});
+
+test('every sprite is drawn at its real size', () => {
+  for (const [name, sprite] of Object.entries({ ...people, ...home, ...street, ...shops, ...office })) {
+    const size = REAL_SIZE_M[name.replace(/^(person|aman)-.*/, 'person').replace(/^ride-.*/, 'ride').replace(/-shut$/, '')];
+    assert.ok(size, `${name} is missing from scale.ts`);
+    // Measure the first frame, without its outline.
+    const pix = render({ ...sprite, frames: 1, outline: false });
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (let i = 0; i < pix.w * pix.h; i++) {
+      if (pix.data[i * 4 + 3] < 60) continue;
+      xs.push(i % pix.w);
+      ys.push(Math.floor(i / pix.w));
+    }
+    [xs, ys].forEach((values, axis) => {
+      const drawn = values.reduce((a, b) => Math.max(a, b)) - values.reduce((a, b) => Math.min(a, b)) + 1;
+      const real = size[axis] * PX_PER_M;
+      assert.ok(Math.abs(drawn - real) <= Math.max(1.5, real * 0.12), `${name}: ${drawn} px drawn, ${real.toFixed(1)} px real`);
+    });
+  }
+});
+
+test('every spot he can stand on belongs to the place it looks like', () => {
+  assert.equal(resolveZone(WAKE_POS.x, WAKE_POS.y), 'room');
+  assert.equal(resolveZone(200, 230), 'corridor');
+  assert.equal(resolveZone(300, 330), 'street');
+  assert.equal(resolveZone(2000, 220), 'office');
+  assert.equal(resolveZone(2190, 230), 'street');
 });

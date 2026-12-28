@@ -6,10 +6,8 @@
     <title>Delhi Simulator</title>
   </head>
   <body>
-    <div class="app-shell">
-      <main id="game-stage" aria-label="Delhi Simulator game viewport"></main>
-      <div id="hud"></div>
-    </div>
+    <main id="game-stage" class="h-full" aria-label="Delhi Simulator game viewport"></main>
+    <div id="hud" class="pointer-events-none absolute inset-0 text-xs font-bold"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

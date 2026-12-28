@@ -1,0 +1,98 @@
+/** One scale for everything on screen. A 1.65 m person is 21 pixels tall. */
+export const PX_PER_M = 13;
+
+/**
+ * Real width and height in metres of every sprite, as seen from the game's angle: a little of the
+ * top shows, so low, deep things look taller than they are. A test holds the drawings to this.
+ * Change a size here first, then the drawing.
+ */
+export const REAL_SIZE_M: Record<string, readonly [w: number, h: number]> = {
+  person: [0.75, 1.65],
+  ride: [1.85, 1.85],
+
+  // Home
+  'door-room': [2.45, 3.7], // both doorways include the wall around and above them
+  'main-gate': [2.45, 3.7],
+  'neighbour-door': [1.2, 2.2],
+  'stairs-door': [1.2, 2.2],
+  'window-view': [2.1, 1.1],
+  'window-frame': [2.3, 1.35],
+  curtains: [2.75, 1.6],
+  bed: [1.2, 2.3],
+  'side-table': [0.6, 0.7],
+  phone: [0.2, 0.3],
+  wardrobe: [1.5, 2.1],
+  kitchen: [2.3, 1.45],
+  flame: [0.4, 0.2],
+  pot: [0.45, 0.35],
+  cylinder: [0.38, 0.68],
+  purifier: [0.5, 0.75],
+  fan: [1.35, 1.2],
+  tubelight: [1.3, 0.2],
+  switch: [0.2, 0.3],
+  calendar: [0.4, 0.55],
+  poster: [0.65, 0.95],
+  rug: [2.3, 1.4],
+  bucket: [0.42, 0.45],
+  slippers: [0.38, 0.3],
+  shelf: [1.3, 0.65],
+  'shoe-rack': [0.85, 0.75],
+  drum: [0.6, 1],
+  meter: [0.35, 0.5],
+  bulb: [0.25, 0.55],
+  'water-tank': [1.15, 1.35],
+
+  // Street. A storey is 3.2 m; the shop floor is 3.8 m.
+  scooter: [1.8, 1.15],
+  'shop-general': [7.4, 12],
+  'shop-salon': [6.2, 12],
+  'shop-mobile': [7.4, 15.2],
+  'shop-sweets': [7.4, 12],
+  'shop-clinic': [7.4, 12],
+  'shop-tailor': [7.4, 12],
+  'flats-a': [7.4, 15.2],
+  'flats-b': [6.2, 12],
+  'tea-stall': [2.4, 2.4],
+  'petrol-canopy': [13, 5.5],
+  'petrol-pump': [0.9, 1.6],
+  auto: [2.7, 1.8],
+  car: [3.8, 1.55],
+  'veg-cart': [2, 1.1],
+  tree: [3.3, 4.3],
+  bush: [1.7, 1.1],
+  bench: [1.6, 0.8],
+  'street-light': [1.4, 5.3],
+  'power-pole': [1.7, 7.1],
+  cow: [2.2, 1.45],
+  dog: [1, 0.5],
+  'trash-heap': [2.8, 1.2],
+  'trash-bin': [0.65, 1],
+  litter: [0.3, 0.2],
+  puddle: [1.9, 0.5],
+  pothole: [1.5, 0.5],
+  manhole: [0.85, 0.5],
+  'bus-stop': [4, 2.6],
+  cone: [0.4, 0.6],
+
+  // Office
+  'glass-door': [3.7, 3.7],
+  'skyline-sign': [6.5, 1],
+  'office-window': [3.1, 1.85],
+  cubicle: [2, 1.8],
+  chair: [0.6, 0.8],
+  'name-plate': [1.3, 0.55], // a hanging sign, so the name can be read
+  'reception-desk': [2.6, 1.35],
+  'boss-desk': [2, 1.25],
+  sofa: [2.1, 1],
+  'coffee-table': [1.1, 0.65],
+  plant: [0.95, 1.45],
+  'water-cooler': [0.4, 1.3],
+  pantry: [2.6, 1.6],
+  'meeting-table': [3.2, 1.9],
+  whiteboard: [1.8, 1.1],
+  painting: [1.2, 0.9],
+  'glass-front': [3.1, 2.3],
+  'glass-side': [0.25, 4.6],
+  'boss-rug': [3.4, 1.7],
+  planter: [1.5, 0.9],
+};

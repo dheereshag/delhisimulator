@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite';
 import { Compiler } from 'inkjs/full';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -13,7 +14,7 @@ const ink: Plugin = {
 
 export default defineConfig({
   base: './',
-  plugins: [ink],
+  plugins: [ink, tailwindcss()],
   server: {
     port: 5173,
     strictPort: false,

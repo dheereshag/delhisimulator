@@ -3,30 +3,40 @@ import type { ZoneId } from './types.ts';
 
 Howler.autoSuspend = false; // keeps isUnlocked() true once sound is unlocked
 
-const FAN_VOLUME_IN_ROOM = 0.031;
-const FAN_VOLUME_OUTSIDE = 0.008;
-
 function sound(name: string, volume: number, loop = false): Howl {
   return new Howl({ src: [`sounds/${name}.wav`], volume, loop });
 }
 
+type LoopName = 'fan' | 'purifier' | 'engine' | 'cooking' | 'typing';
+type EffectName = 'switch' | 'wake' | 'snooze' | 'cash' | 'doorOpen' | 'doorClose' | 'kick' | 'engineStart';
+
 export class AudioEngine {
-  private readonly sounds = {
-    alarm: sound('alarm', 0.042, true),
-    fan: sound('fan', 0, true),
+  private readonly alarm = sound('alarm', 0.042, true);
+  private readonly honk = sound('honk', 0.035);
+  private readonly effects: Record<EffectName, Howl> = {
     doorOpen: sound('door-open', 0.053),
     doorClose: sound('door-close', 0.053),
     switch: sound('switch', 0.048),
     wake: sound('wake', 0.053),
     snooze: sound('snooze', 0.049),
-    honk: sound('honk', 0.035),
+    cash: sound('cash', 0.04),
+    kick: sound('kick', 0.09),
+    engineStart: sound('engine-start', 0.08),
+  };
+  private readonly steps: Record<ZoneId, Howl> = {
     room: sound('step-room', 0.031),
     corridor: sound('step-corridor', 0.041),
-    gully: sound('step-gully', 0.031),
+    street: sound('step-street', 0.031),
+    office: sound('step-office', 0.03),
+  };
+  private readonly loops: Record<LoopName, { howl: Howl; volume: number; started: boolean }> = {
+    fan: { howl: sound('fan', 0, true), volume: 0, started: false },
+    purifier: { howl: sound('purifier', 0, true), volume: 0, started: false },
+    engine: { howl: sound('engine', 0, true), volume: 0, started: false },
+    cooking: { howl: sound('cooking', 0, true), volume: 0, started: false },
+    typing: { howl: sound('typing', 0, true), volume: 0, started: false },
   };
   private stepFlip = false;
-  private fanStarted = false;
-  private fanTarget = 0;
 
   /** Browsers block sound until the first click or key press; howler then unlocks itself. */
   isUnlocked(): boolean {
@@ -38,49 +48,44 @@ export class AudioEngine {
   }
 
   setAlarmRinging(active: boolean): void {
-    const { alarm } = this.sounds;
-    if (!active) alarm.stop();
-    else if (!alarm.playing()) alarm.play();
+    if (!active) this.alarm.stop();
+    else if (!this.alarm.playing()) this.alarm.play();
   }
 
-  setFanAmbience(active: boolean, inRoom: boolean): void {
-    const { fan } = this.sounds;
-    const target = !active ? 0 : inRoom ? FAN_VOLUME_IN_ROOM : FAN_VOLUME_OUTSIDE;
-    if (target === this.fanTarget) return;
-    this.fanTarget = target;
-    if (!this.fanStarted) fan.play();
-    this.fanStarted = true;
-    fan.fade(fan.volume(), target, 400);
+  /** Fades a background loop to a volume; 0 silences it. */
+  setLoop(name: LoopName, volume: number): void {
+    const loop = this.loops[name];
+    if (volume === loop.volume) return;
+    loop.volume = volume;
+    if (!loop.started) loop.howl.play();
+    loop.started = true;
+    loop.howl.fade(loop.howl.volume(), volume, 300);
+  }
+
+  setEngineRate(rate: number): void {
+    // While sound is locked howler queues every call, and a long enough queue overflows the stack.
+    if (this.isUnlocked()) this.loops.engine.howl.rate(rate);
   }
 
   playFootstep(zone: ZoneId): void {
     this.stepFlip = !this.stepFlip;
-    this.sounds[zone].rate(this.stepFlip ? 1.08 : 0.94);
-    this.sounds[zone].play();
+    this.steps[zone].rate(this.stepFlip ? 1.08 : 0.94);
+    this.steps[zone].play();
   }
 
-  playDoor(open: boolean): void {
-    (open ? this.sounds.doorOpen : this.sounds.doorClose).play();
+  play(name: EffectName): void {
+    this.effects[name].play();
   }
 
-  playSwitch(): void {
-    this.sounds.switch.play();
-  }
-
-  playWakeChime(): void {
-    this.sounds.wake.play();
-  }
-
-  playSnooze(): void {
-    this.sounds.snooze.play();
-  }
-
-  playDistantHonk(): void {
+  playHonk(): void {
     // Not triggered by the player, so honks would otherwise queue up until sound is unlocked.
-    if (this.isUnlocked()) this.sounds.honk.play();
+    if (this.isUnlocked()) this.honk.play();
   }
 
   dispose(): void {
-    for (const howl of Object.values(this.sounds)) howl.unload();
+    const loops = Object.values(this.loops).map((loop) => loop.howl);
+    for (const howl of [this.alarm, this.honk, ...Object.values(this.effects), ...Object.values(this.steps), ...loops]) {
+      howl.unload();
+    }
   }
 }

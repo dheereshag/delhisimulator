@@ -170,6 +170,9 @@ class Hud {
   private sureAboutNewGame = false;
   private readonly map: HTMLDialogElement;
   private pinned?: StreetMap['places'][number];
+  private readonly elements = new Map<string, HTMLElement>();
+  private miniX = NaN;
+  private miniY = NaN;
   private readonly miniRoad: HTMLElement;
   private readonly destination: HTMLElement;
   private readonly settings: HTMLDialogElement;
@@ -180,6 +183,9 @@ class Hud {
     this.container = container;
     this.bridge = bridge;
     container.innerHTML = HUD_HTML;
+    for (const element of container.querySelectorAll<HTMLElement>('[data-hud]')) {
+      this.elements.set(element.dataset.hud!, element);
+    }
     container.hidden = true;
     this.miniRoad = this.el('mini-road');
     this.destination = this.el('destination');
@@ -188,7 +194,7 @@ class Hud {
   }
 
   private el(name: string): HTMLElement {
-    return this.container.querySelector<HTMLElement>(`[data-hud="${name}"]`)!;
+    return this.elements.get(name)!;
   }
 
   private renderOptions = (menu: Menu | null): void => {
@@ -382,7 +388,8 @@ class Hud {
     this.placeMiniMap(worldX, worldY);
     const pantry = this.el('pantry');
     if (pantry.hidden === inKitchen) pantry.hidden = !inKitchen;
-    this.el('prompt').style.transform = `translate(${promptX}px, ${promptY + 8}px) translateX(-50%)`;
+    const prompt = this.el('prompt');
+    if (!prompt.hidden) prompt.style.transform = `translate(${promptX}px, ${promptY + 8}px) translateX(-50%)`;
     const popup = this.el('popup');
     if (popup.hidden) return;
     if (!this.el('jail').hidden) {
@@ -441,6 +448,9 @@ class Hud {
   }
 
   private placeMiniMap(x: number, y: number): void {
+    if (this.el('mini').hidden || (this.miniX === x && this.miniY === y)) return;
+    this.miniX = x;
+    this.miniY = y;
     this.miniRoad.style.transform = `translate(${-100 * x / WORLD_WIDTH}%, ${-100 * y / WORLD_HEIGHT}%)`;
     if (!this.pinned) return;
     // Keep distant destinations visible on the rim while preserving their direction.
@@ -462,6 +472,7 @@ class Hud {
 
   private pinPlace(place: StreetMap['places'][number]): void {
     this.pinned = this.pinned?.name === place.name ? undefined : place;
+    this.miniX = NaN; // A new pin needs placement even if the player hasn't moved.
     this.destination.hidden = !this.pinned;
     this.el('pin-label').textContent = this.pinned?.name ?? 'Uttam Nagar';
     this.map.close();

@@ -121,7 +121,13 @@ All money, health, inventory, scheduling and dialogue rules below are **external
 | [Traffic](../src/game/traffic.test.ts) | 4 | Phase and queue calculations, obstacle selection and walker response |
 | **Total** | **64** | Node tests. No Phaser renderer or browser instance is started. |
 
-`pnpm test` and `pnpm build` passed. The build includes strict type checking. Against the graphics baseline at `e744066`, total minified JS fell from 1,968,461 to 1,849,324 bytes. Vite reports approximately 504 kB gzip across all JS chunks, down from 538 kB. The official Phaser Arcade distribution omits Matter, and Howler Core omits spatial audio. Phaser and Ink have independent cache keys. The Phaser chunk still exceeds Vite's 500 kB warning threshold at 1,437 kB.
+`pnpm test` and `pnpm build` passed. The build includes strict type checking. Against the graphics baseline at `e744066`, total minified JS fell from 1,968,461 to 1,849,324 bytes. Vite reports approximately 504 kB gzip across all JS chunks, down from 538 kB. The official Phaser Arcade distribution omits Matter, and Howler Core omits spatial audio. Phaser and Ink have independent cache keys. The single Phaser chunk was 1,437 kB at that checkpoint.
+
+### Production size follow-up
+
+The [production entry](../build/phaser.js) uses the installed Phaser 4.3 source. [Vite](../vite.config.ts) keeps both renderers, Arcade Physics, particles, lighting, keyboard input and Tiled JSON support. Howler handles audio. The development server still uses the prebuilt Arcade distribution. When adding a Phaser feature or upgrading the package, verify the source imports and feature flags, then run the production checks below. Preserve module execution order so cross-chunk plugin registration completes before game boot.
+
+Compared with `96e02ee`, total minified JavaScript dropped from 1,902,153 to 1,441,123 bytes. The largest file is 407,587 bytes, below the default 500 kB warning threshold. The follow-up passed 93 Node tests and both production renderer checks.
 
 ### Browser regression checks
 

@@ -5,6 +5,8 @@ export class Pix {
   readonly data: Uint8ClampedArray<ArrayBuffer>;
   private ox = 0;
   private oy = 0;
+  private lastColor = '';
+  private rgb = 0;
 
   constructor(w: number, h: number) {
     this.w = w;
@@ -23,13 +25,27 @@ export class Pix {
     y = Math.round(y) + this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     const i = (y * this.w + x) * 4;
-    const rgb = parseInt(color.slice(1), 16);
-    const under = (this.data[i + 3] / 255) * (1 - alpha);
+    if (color !== this.lastColor) {
+      this.rgb = parseInt(color.slice(1), 16);
+      this.lastColor = color;
+    }
+    const r = this.rgb >> 16;
+    const g = (this.rgb >> 8) & 255;
+    const b = this.rgb & 255;
+    const data = this.data;
+    if (alpha === 1) {
+      data[i] = r;
+      data[i + 1] = g;
+      data[i + 2] = b;
+      data[i + 3] = 255;
+      return;
+    }
+    const under = (data[i + 3] / 255) * (1 - alpha);
     const out = alpha + under;
-    [rgb >> 16, (rgb >> 8) & 255, rgb & 255].forEach((c, k) => {
-      this.data[i + k] = (c * alpha + this.data[i + k] * under) / out;
-    });
-    this.data[i + 3] = out * 255;
+    data[i] = (r * alpha + data[i] * under) / out;
+    data[i + 1] = (g * alpha + data[i + 1] * under) / out;
+    data[i + 2] = (b * alpha + data[i + 2] * under) / out;
+    data[i + 3] = out * 255;
   }
 
   rect(x: number, y: number, w: number, h: number, color: string, alpha = 1): void {

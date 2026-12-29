@@ -618,7 +618,8 @@ export class DelhiScene extends Phaser.Scene {
 
   private followShadows(): void {
     for (const { actor, shadow } of this.movingShadows) {
-      shadow.setVisible(actor.visible).setPosition(actor.x - 1, actor.y - 1);
+      if (shadow.visible !== actor.visible) shadow.setVisible(actor.visible);
+      if (shadow.x !== actor.x - 1 || shadow.y !== actor.y - 1) shadow.setPosition(actor.x - 1, actor.y - 1);
       if (actor === this.player) shadow.displayWidth = actor.displayWidth + 3;
     }
   }
@@ -1589,13 +1590,16 @@ export class DelhiScene extends Phaser.Scene {
   private nearestTarget(): Target | null {
     const { riding, pushing } = this.state;
     let best: Target | null = null;
-    let bestDistance = Infinity;
+    let bestDistanceSquared = Infinity;
     for (const target of this.targets) {
-      if (target.visible?.() === false || ((riding || pushing) && target.id !== 'petrol_pump' && target.id !== 'mechanic')) continue;
-      const distance = Phaser.Math.Distance.BetweenPoints(this.player, target.at);
-      if (distance <= target.radius && distance < bestDistance && this.promptFor(target)) {
+      if ((riding || pushing) && target.id !== 'petrol_pump' && target.id !== 'mechanic') continue;
+      const dx = this.player.x - target.at.x;
+      const dy = this.player.y - target.at.y;
+      const distanceSquared = dx * dx + dy * dy;
+      if (distanceSquared > target.radius ** 2 || distanceSquared >= bestDistanceSquared) continue;
+      if (target.visible?.() !== false && this.promptFor(target)) {
         best = target;
-        bestDistance = distance;
+        bestDistanceSquared = distanceSquared;
       }
     }
 

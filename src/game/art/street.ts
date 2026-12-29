@@ -234,8 +234,8 @@ export const street: SpriteSet = {
     w: 37, h: 26, frames: 2, outline: true,
     draw: (p, f) => {
       for (const x of [6, 10, 21, 25]) {
-        p.rect(x, 15, 3, 9, '#393033');
-        p.rect(x, 23, 3, 2, '#211d20');
+        p.rect(x, 15, 3, 9 - (f && (x === 6 || x === 25) ? 2 : 0), '#393033');
+        p.rect(x, 23 - (f && (x === 6 || x === 25) ? 2 : 0), 3, 2, '#211d20');
       }
       p.line(5, 9, 2 + f, 19, '#493938');
       p.rect(1 + f, 18, 2, 4, '#241e20');
@@ -260,7 +260,7 @@ export const street: SpriteSet = {
   cow: {
     w: 31, h: 21, frames: 2, outline: true,
     draw: (p, f) => {
-      for (const x of [6, 9, 18, 21]) p.rect(x, 14, 2, 6, '#c9b99a');
+      for (const x of [6, 9, 18, 21]) p.rect(x, 14, 2, f && (x === 6 || x === 21) ? 4 : 6, '#c9b99a');
       p.rect(4, 6, 20, 9, '#ece2cc');
       p.rect(5, 5, 18, 1, '#fbf5e6');
       p.rect(4, 12, 20, 3, '#c9b99a');
@@ -281,6 +281,8 @@ export const street: SpriteSet = {
     draw: (p, f) => {
       p.oval(8, 5, 5, 2, '#b98452');
       p.rect(5, 3 - f, 6, 2, '#cf9d68');
+      p.rect(6 - f, 6, 1, 2, '#76432e');
+      p.rect(11 + f, 6, 1, 2, '#76432e');
       p.rect(1, 4, 5, 3, '#b98452');
       p.rect(1, 3, 2, 1, '#7a5230');
       p.dot(3, 5, '#1d1719');

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { impact, incidentMenu, resolveIncident } from './incidents.ts';
+import { callAmbulance, impact, incidentMenu, resolveIncident } from './incidents.ts';
 import { available, completeTask } from './jobs.ts';
 import { parseSave, restoreState, toSave } from './save.ts';
-import { advanceMinutes, applyWork, buyItem, createInitialState, qualifiesToday } from './simulation.ts';
+import { advanceMinutes, applyWork, buyItem, createInitialState, pushDestination, qualifiesToday } from './simulation.ts';
 import type { SimState } from './types.ts';
 
 const street = (overrides: Partial<SimState> = {}): SimState => ({
@@ -23,7 +23,7 @@ test('a bull charges on foot, with a chance of a fracture and a smashed phone', 
   assert.equal(hit.brokenMirror, false);
   assert.equal(hit.health, 63);
   assert.equal(impact(hit, 'bull', 0), hit);
-  assert.match(incidentMenu(hit).title, /bull charged/);
+  assert.equal(incidentMenu(hit), null);
   const lucky = impact(street(), 'bull', 0, () => 1);
   assert.equal(lucky.brokenLeg, false);
   assert.equal(lucky.brokenPhone, false);
@@ -82,7 +82,8 @@ test('custody crosses midnight, docks one shift per day and survives reload', ()
 
 test('ambulance, overnight treatment, medication and repairs each have distinct costs', () => {
   const fall = impact(street({ riding: true, minuteOfDay: 1390 }), 'crash', 200, () => 0);
-  const arrived = resolveIncident(fall, 'ambulance');
+  assert.equal(callAmbulance(fall), fall);
+  const arrived = callAmbulance(resolveIncident({ ...fall, riding: false }, 'leave'));
   assert.equal(arrived.balanceInr, 1750);
   assert.equal(arrived.minuteOfDay, 1420);
   const cast = buyItem(arrived, 'clinic', 'cast');
@@ -159,4 +160,23 @@ test('a custody job pays once for each day served without creating salary slips'
     assert.equal(paid.pendingDeductionInr, jailed.pendingDeductionInr + 540);
     assert.equal(paid.monthPay, 0);
   }
+});
+
+test('a damaged scooter needs a belt to run, while lights and mirrors can wait', () => {
+  const hit = impact(street({ riding: true }), 'crash', 220, () => 0);
+  assert.ok(hit.brokenBelt && hit.brokenLamp && hit.brokenMirror);
+  assert.equal(hit.balanceInr, 2000);
+  const parked = resolveIncident({ ...hit, riding: false, brokenLeg: false }, 'leave');
+  const pos = { x: 884, y: 318 };
+  const loaded = restoreState(parseSave(toSave(parked, pos, pos))!);
+  assert.equal(pushDestination(loaded), 'mechanic');
+  const belted = buyItem(loaded, 'mechanic', 'belt');
+  assert.equal(belted.balanceInr, 1350);
+  assert.equal(belted.stock.mechanic.belt, 0);
+  assert.equal(pushDestination(belted), null);
+  assert.equal(pushDestination({ ...belted, petrolL: 0 }), 'petrol_pump');
+  assert.equal(belted.brokenLamp, true);
+  const lit = buyItem(belted, 'mechanic', 'lamp');
+  assert.equal(lit.balanceInr, 1090);
+  assert.ok(!lit.brokenLamp && lit.brokenMirror);
 });

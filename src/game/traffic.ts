@@ -1,4 +1,4 @@
-export const CROSSINGS = [136, 560, 1260, 1896];
+export const CROSSINGS = [368, 1360];
 export const STOP_OFFSET = 25;
 export const BRAKING = 480;
 
@@ -48,4 +48,14 @@ export function roadAhead(car: RoadUser, direction: number, speed: number, obsta
 export function waitingAtLight(player: RoadUser, direction: number, signals: Signal[]): boolean {
   const front = player.x + direction * player.width / 2;
   return stopDistance(signals, front, direction, 0) <= 12;
+}
+
+/** Compare consecutive positions so slow approaches and fast crossings both count once. */
+export function crossedStopLine(signals: Signal[], previousX: number, x: number, y: number, halfWidth: number): Signal | undefined {
+  if (y < 336 || y > 416 || x === previousX) return;
+  const dir = Math.sign(x - previousX);
+  return signals.find(signal => {
+    const line = signal.x - dir * (STOP_OFFSET + halfWidth);
+    return (previousX - line) * dir < 0 && (x - line) * dir >= 0;
+  });
 }

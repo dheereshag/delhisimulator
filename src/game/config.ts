@@ -2,7 +2,7 @@ export const TILE_SIZE = 16;
 export const MAP_COLS = 138;
 export const MAP_ROWS = 30;
 export const WORLD_WIDTH = MAP_COLS * TILE_SIZE;
-export const WORLD_HEIGHT = MAP_ROWS * TILE_SIZE;
+export const WORLD_HEIGHT = 2208;
 
 export const MS_PER_GAME_MINUTE = 1000;
 
@@ -72,15 +72,15 @@ export const SCOOTER = {
   serviceMinutes: 45,
   serviceIntervalPx: 24000,
   firstKickChance: 0.3,
-  maxKicks: 10,
+  maxKicks: 5,
 } as const;
 
-/** A rider without a helmet is stopped somewhere between these distances. */
 export const POLICE = {
   bribeInr: 200,
   challanInr: 1000,
-  minPx: 600,
-  maxPx: 3000,
+  redLightInr: 500,
+  cameraChance: 0.7,
+  deliveryMinutes: 30,
 } as const;
 
 export const MONTH = 30;
@@ -104,11 +104,13 @@ export const MEALS = {
 export const SHOP_ITEMS = {
   tea: { icon: 'tea', minutes: 3, label: 'Tea', priceInr: 10, hp: 4, groceries: 0 },
   samosa: { icon: 'samosa', minutes: 3, label: 'Samosa', priceInr: 15, hp: 5, groceries: 0 },
-  medicine: { icon: 'cash', minutes: 5, label: 'Medication', priceInr: 65, hp: 18, groceries: 0 },
-  cast: { icon: 'boot', minutes: 90, label: 'Fracture care · Credit OK', priceInr: 600, hp: 25, groceries: 0 },
-  mirror: { icon: 'petrol', minutes: 20, label: 'Replace mirror', priceInr: 180, hp: 0, groceries: 0 },
-  screen: { icon: 'cash', minutes: 40, label: 'Replace screen', priceInr: 450, hp: 0, groceries: 0 },
-  checkup: { icon: 'cash', minutes: 25, label: 'Clinic visit', priceInr: 150, hp: 35, groceries: 0 },
+  medicine: { icon: 'medicine', minutes: 5, label: 'Medication', priceInr: 65, hp: 18, groceries: 0 },
+  cast: { icon: 'cast', minutes: 90, label: 'Fracture care · Credit OK', priceInr: 600, hp: 25, groceries: 0 },
+  belt: { icon: 'belt', minutes: 50, label: 'Fit drive belt', priceInr: 650, hp: 0, groceries: 0 },
+  lamp: { icon: 'lamp', minutes: 25, label: 'Replace headlamp', priceInr: 260, hp: 0, groceries: 0 },
+  mirror: { icon: 'mirror', minutes: 20, label: 'Replace mirror', priceInr: 180, hp: 0, groceries: 0 },
+  screen: { icon: 'screen', minutes: 40, label: 'Replace screen', priceInr: 450, hp: 0, groceries: 0 },
+  checkup: { icon: 'checkup', minutes: 25, label: 'Clinic visit', priceInr: 150, hp: 35, groceries: 0 },
   haircut: { icon: 'hair', minutes: 15, label: 'Haircut · Happy', priceInr: 50, hp: 0, groceries: 0 },
   pressing: { icon: 'formal', minutes: 10, label: 'Press & wear formals', priceInr: 40, hp: 0, groceries: 0 },
   delivery: { icon: 'groceries', minutes: 20, label: 'Order 2 meals of groceries', priceInr: 105, hp: 0, groceries: 2 },
@@ -121,7 +123,7 @@ export const SHOPS = {
   sweet_shop: { name: 'Shree Sweets', items: ['samosa'] },
   salon: { name: 'Modern Salon', items: ['haircut'] },
   clinic: { name: 'Life Care Hospital', items: ['cast', 'medicine', 'checkup'] },
-  mechanic: { name: 'Motor Works', items: ['mirror'] },
+  mechanic: { name: 'Motor Works', items: ['belt', 'lamp', 'mirror'] },
   tailor: { name: 'Tailor', items: ['pressing'] },
   mobile_shop: { name: 'Raju Mobile · Phone orders', items: ['screen', 'delivery'] },
   sabzi: { name: 'Sabzi cart', items: ['groceries'] },

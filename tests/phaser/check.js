@@ -1,3 +1,4 @@
+import { mountHud } from '../../src/ui/hud.ts';
 import { isolated } from 'idb-keyval';
 import Phaser from 'phaser';
 import { DelhiScene } from '../../src/game/DelhiScene.ts';
@@ -62,6 +63,168 @@ function checkLighting() {
   scene.applyTimeOfDay();
 }
 
+function checkVehicle() {
+  scene.choose('wake');
+  scene.state.minuteOfDay = 600;
+  scene.state.zone = 'street';
+  scene.parkScooter(884, 320);
+  scene.resetPlayer(884, 332);
+  scene.state.brokenBelt = true;
+  scene.toggleScooter();
+  check('belt prevents kick', scene.state.menu.options[0].id === 'push');
+  scene.choose('push');
+  check('damaged scooter art', scene.player.texture.key.endsWith('-100'));
+  scene.interactOutside('mechanic');
+  check('workshop quote', scene.state.menu.options.some(item => item.id === 'belt' && item.label.includes('650')));
+  scene.choose('belt');
+  check('repaired art', !scene.state.brokenBelt && scene.scooter.texture.key === 'scooter');
+  scene.state.petrolL = 0;
+  scene.toggleScooter();
+  check('empty tank prevents kick', scene.state.menu.options[0].id === 'push');
+  scene.choose('cancel');
+  scene.state.petrolL = 1;
+}
+
+const hud = document.createElement('div');
+const field = name => hud.querySelector('[data-hud="' + name + '"]');
+
+function checkHud() {
+  check('fuel hidden on foot', field('petrol').hidden);
+  scene.state.zone = 'room';
+  scene.resetPlayer(138, 119);
+  scene.placePopups();
+  check('pantry at stove', !field('pantry').hidden);
+  scene.state.zone = 'street';
+  scene.resetPlayer(884, 332);
+  scene.placePopups();
+  check('pantry hidden outside', field('pantry').hidden);
+  const { places } = bridge.getCommands().streetMap();
+  check('map landmarks', ['Skyline Tower · Your office', 'ChaiCart', 'Bharat Dispatch', 'MetroMetrics', 'Sector 9 Logistics', 'Motor Works', 'Life Care Hospital', 'Petrol pump', 'Washroom', 'Public library', 'Career Centre'].every(
+    name => places.some(place => place.name === name && Number.isFinite(place.x))));
+}
+
+function checkNeighborhood() {
+  scene.resetPlayer(232, 154);
+  scene.updateZone();
+  scene.updateTarget();
+  check('walk-in washroom', scene.activeTarget?.id === 'washroom');
+  scene.interact(scene.activeTarget.id);
+  check('every choice has artwork', field('options').querySelectorAll('img').length === scene.state.menu.options.length);
+  scene.choose('brush');
+  scene.choose('shower');
+  scene.choose('perfume');
+  check('washroom routines', scene.state.hygiene.water === 25);
+  scene.choose('cancel');
+  for (const [x, id] of [[512, 'library'], [1104, 'interview']]) {
+    scene.resetPlayer(x, 65);
+    scene.updateZone();
+    scene.updateTarget();
+    check(id + ' interaction', scene.activeTarget?.id === id);
+    scene.interact(id);
+    scene.choose(id === 'library' ? '1' : 'cancel');
+  }
+  check('study progress', scene.state.career.lessons === 1);
+  scene.resetPlayer(884, 332);
+}
+
+function checkDistrict() {
+  const prior = scene.state;
+  for (const [i, { campus, door }] of scene.sites.entries()) {
+    const { x, y, id } = campus;
+    scene.state = { ...prior, minuteOfDay: 720, career: {
+      ...prior.career, rank: i < 2 ? 1 : 2, employer: i % 2 ? 'email' : 'portal',
+    }};
+    scene.resetPlayer(x + 160, y + 175);
+    scene.updateOfficeDoor();
+    check(id + ' badge', !door.enable && scene.sites.filter(s => !s.door.enable).length === 1);
+    scene.resetPlayer(x + 220, y + 105);
+    scene.updateZone();
+    scene.updateTarget();
+    check(id + ' workplace', scene.state.zone === 'office' && scene.activeTarget?.id === 'desk');
+    scene.interact('desk');
+    check(id + ' ticket', scene.state.menu.options[0].id === 'patch');
+    scene.choose('routine');
+    check(id + ' desk', scene.player.x === x + 220 && scene.player.y === y + 101);
+    scene.stopWork('work_stop');
+    scene.takeScooter('riding');
+    scene.resetPlayer(x + 160, y + 190);
+    scene.toggleScooter();
+    check(id + ' restricted entrance', scene.state.riding);
+    scene.resetPlayer(x + 50, y + 190);
+    scene.toggleScooter();
+    check(id + ' parking bay', !scene.state.riding && scene.scooter.x === x + 50);
+  }
+  scene.state = prior;
+  scene.parkScooter(884, 320);
+  scene.resetPlayer(72, 144);
+  scene.updateZone();
+  scene.updateTarget();
+  check('home laptop', scene.activeTarget?.id === 'laptop');
+  scene.interact('laptop');
+  for (const key of ['enter', 'space', 'e']) {
+    scene.keys[key]._justDown = true;
+    scene.update(0, 16);
+    check(key + ' selects one option', !scene.state.menu);
+    if (key !== 'e') scene.interact('laptop');
+  }
+  scene.state = prior;
+  scene.resetPlayer(884, 332);
+}
+
+function checkRide() {
+  scene.takeScooter('riding');
+  scene.keys.space.isDown = true;
+  check('brake overrides throttle', scene.scooterSpeed(100, 1, 0.1) === 38);
+  const signal = scene.crossingLights.signals[0];
+  signal.light = 'red';
+  scene.resetPlayer(signal.x - 40, 365);
+  check('manual brakes at red', scene.scooterSpeed(100, 1, 0.1) === 38);
+  scene.keys.space.isDown = false;
+  check('rider can jump red', scene.scooterSpeed(100, 1, 0.1) > 100);
+  scene.previousRoadX = signal.x - 40;
+  scene.state.helmet = false;
+  scene.resetPlayer(signal.x - 30, 365);
+  check('fixed helmet checkpoint', scene.checkJunction() && scene.state.menu.options.some(o => o.id === 'challan'));
+  scene.choose('challan');
+  scene.state.helmet = true;
+  scene.resetPlayer(884, 320);
+  scene.state.minuteOfDay = 1200;
+  scene.state.brokenLamp = true;
+  scene.ride(1, 0, 0.1);
+  check('broken headlamp stays dark', scene.headlight.alpha === 0);
+  scene.state.brokenLamp = false;
+  scene.state.petrolL = 0.000001;
+  scene.ride(1, 0, 0.1);
+  check('ran dry mid-ride', !scene.state.riding && scene.state.menu.options[0].id === 'push');
+  scene.choose('cancel');
+  scene.state.petrolL = 1;
+}
+
+function checkFall() {
+  scene.takeScooter('riding');
+  check('fuel on scooter', !field('petrol').hidden);
+  scene.startIncident('bull');
+  check('fall without menu', !scene.state.menu && scene.state.incident.fell && field('petrol').hidden);
+  return new Promise((resolve, reject) => {
+    scene.time.delayedCall(2650, () => {
+      try {
+        check('automatic recovery', !scene.state.incident && !scene.physics.world.isPaused && scene.player.angle === 0);
+        check('clear dismount', !scene.physics.overlap(scene.player, scene.scooter));
+        const x = scene.player.x;
+        scene.keys.d.isDown = true;
+        scene.time.delayedCall(220, () => {
+          scene.keys.d.isDown = false;
+          if (scene.player.x <= x) return reject(Error('FAIL walking after fall'));
+          check('walking after fall', true);
+          resolve();
+        });
+      } catch (error) {
+        reject(error);
+      }
+    });
+  });
+}
+
 async function run() {
   try {
     log('Run ' + ++runs + (canvas ? ' Canvas' : ' WebGL'));
@@ -71,6 +234,17 @@ async function run() {
     await checkAlarm();
     checkLighting();
     if (runs < 3) return scene.scene.restart();
+    const unmount = mountHud(hud, bridge);
+    checkVehicle();
+    checkHud();
+    checkNeighborhood();
+    checkDistrict();
+    checkRide();
+    const start = scene.animals.map(({ image }) => image.x);
+    await checkFall();
+    check('moving animal and collider', scene.animals.some(({ image, body }, i) =>
+      start[i] !== image.x && Math.abs(image.x - body.center.x) < 0.001));
+    unmount();
     game.events.once('destroy', () => check('destroy cleanup', bridge.getCommands() === null));
     game.destroy(true);
   } catch (error) {

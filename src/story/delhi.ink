@@ -214,7 +214,7 @@ FINALLY. I've already sweated through this shirt.
 -> END
 
 === petrol_empty ===
-Bone dry. I'll have to get off (press E) and push. In public.
+Bone dry. Push to the petrol pump. In public.
 -> END
 
 === push_start ===
@@ -302,11 +302,11 @@ Enough. I've typed 'as per my last email' nine times.
 -> END
 
 === work_done ===
-6 PM! Laptop shut so fast it clapped.
+Shift over! Laptop shut so fast it clapped.
 -> END
 
 === work_closed ===
-Work is 9 to 6. I'm not doing it for free. Again.
+Outside my shift. I'm not doing it for free. Again.
 -> END
 
 === coffee ===
@@ -403,6 +403,14 @@ The screen looks like a map of the metro. Raju Mobile can replace it.
 
 === bought_screen ===
 "New glass, bhai. Now stop testing it on the road."
+-> END
+
+=== bought_lamp ===
+I can see the potholes again. All of them.
+-> END
+
+=== bought_belt ===
+New belt. Finally, the engine can do the walking.
 -> END
 
 === bought_mirror ===

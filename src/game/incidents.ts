@@ -12,7 +12,7 @@ export interface Incident {
 }
 
 const BRIBE = 900;
-const AMBULANCE = 250;
+export const AMBULANCE = 250;
 
 export function impact(state: SimState, kind: Incident['kind'], speed: number, roll = Math.random): SimState {
   if (state.incident) return state;
@@ -29,6 +29,8 @@ export function impact(state: SimState, kind: Incident['kind'], speed: number, r
     brokenLeg: state.brokenLeg || (fell && roll() < (fast ? 0.4 : 0.18)),
     brokenPhone: state.brokenPhone || (fell && roll() < 0.45),
     brokenMirror: state.brokenMirror || (state.riding && roll() < (fell ? 0.7 : 0.2)),
+    brokenLamp: state.brokenLamp || (state.riding && fell && roll() < 0.38),
+    brokenBelt: state.brokenBelt || (state.riding && fell && roll() < (fast ? 0.28 : 0.08)),
     incident: { kind, stage: hospitalBill ? 'bill' : 'recovery', days: 0, hospitalBill, fell, damage },
   };
 }
@@ -90,11 +92,18 @@ export function resolveIncident(state: SimState, choice: string): SimState {
   if (stage === 'police' || stage === 'jail') {
     return choice === 'bribe' ? settle(state, incident, BRIBE) : jailDay(state, incident, choice);
   }
-  if (stage !== 'recovery') return state;
-  if (choice === 'leave') return { ...state, incident: null };
-  if (choice !== 'ambulance') return state;
+  return choice === 'leave' ? { ...state, incident: null } : state;
+}
+
+export function canCallAmbulance(state: SimState): boolean {
+  return state.phase === 'exploring' && !state.incident && !state.menu && !state.riding && !state.pushing &&
+    (state.brokenLeg || state.health < 20);
+}
+
+export function callAmbulance(state: SimState): SimState {
+  if (!canCallAmbulance(state)) return state;
   const later = advanceMinutes(state, 30);
-  return { ...later, balanceInr: later.balanceInr - AMBULANCE, health: Math.max(20, later.health), incident: null };
+  return { ...later, balanceInr: later.balanceInr - AMBULANCE, health: Math.max(20, later.health), zone: 'street' };
 }
 
 export function damageList(state: SimState): string[] {
@@ -102,26 +111,16 @@ export function damageList(state: SimState): string[] {
   if (state.needsMedicine) issues.push('Health cap 88 → Buy medication');
   if (state.brokenLeg) issues.push('Fracture → Life Care Hospital');
   if (state.brokenPhone) issues.push('Screen → Raju Mobile');
+  if (state.brokenBelt) issues.push('Drive belt snapped · Push to Motor Works');
+  if (state.brokenLamp) issues.push('Headlamp smashed · No beam');
   if (state.brokenMirror) issues.push('Broken mirror · Slow → Motor Works');
   return issues;
 }
 
-function recoveryMenu(state: SimState, incident: Incident): Menu {
-  const cause = { bull: 'The bull charged!', pedestrian: 'Hospital bill settled.', crash: 'Scooter crash!' };
-  const details = [cause[incident.kind], incident.fell ? 'You fell.' : '', `Impact −${incident.damage} HP`, ...damageList(state)].filter(Boolean);
-  return {
-    title: details.join(' · '),
-    options: [
-      { id: 'leave', label: state.brokenLeg ? 'Limp to hospital · No riding' : 'Get back up' },
-      { id: 'ambulance', label: `Ambulance to Life Care · ₹${AMBULANCE} · 30 min · Stabilise to 20 HP` },
-    ],
-  };
-}
-
-export function incidentMenu(state: SimState): Menu {
+export function incidentMenu(state: SimState): Menu | null {
   const incident = state.incident!;
   const { stage, hospitalBill } = incident;
-  if (stage === 'recovery') return recoveryMenu(state, incident);
+  if (stage === 'recovery') return null;
   if (stage === 'bill' || stage === 'warning') {
     return {
       title: stage === 'bill' ? 'You hit a pedestrian. “My wrist! Who’s paying for the X-ray?”' : '“One more excuse and I’m calling the police.”',

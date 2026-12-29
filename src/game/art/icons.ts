@@ -1,8 +1,142 @@
 import { OUTFITS } from '../config.ts';
 import type { Pix } from './pix.ts';
 
+function bottle(color: string, cap: string) {
+  return (p: Pix): void => {
+    p.rect(6, 1, 4, 3, cap);
+    p.box(4, 4, 8, 11, color, '#c2eadc', '#255561');
+    p.rect(5, 5, 1, 7, '#bee6dc');
+    p.rect(6, 7, 5, 4, '#fff3d1');
+    p.rect(7, 8, 3, 1, cap);
+  };
+}
+
 /** Little pictures for the choices in popups, 16 pixels square with a dark edge. */
 const drawn = {
+  shower: (p: Pix) => {
+    p.rect(2, 2, 2, 12, '#7c888f');
+    p.rect(3, 2, 8, 2, '#bccad6');
+    p.box(7, 4, 7, 3, '#8fa9b6', '#ccdfe3', '#435763');
+    for (const x of [7, 10, 13]) {
+      p.line(x, 8, x - 1, 10, '#66ceef');
+      p.rect(x - 1, 12, 1, 2, '#479dcc');
+    }
+  },
+  brush: (p: Pix) => {
+    p.box(1, 8, 14, 3, '#338f8c', '#75dfc7', '#225861');
+    p.rect(2, 9, 5, 1, '#fff6e1');
+    for (const x of [9, 11, 13]) p.rect(x, 5, 1, 3, '#fff6e1');
+    p.rect(9, 4, 5, 1, '#87d6ff');
+  },
+  toothpaste: (p: Pix) => {
+    p.box(4, 1, 8, 11, '#fff6e1', '#adc8d9', '#c6c6b4');
+    p.rect(4, 4, 8, 5, '#dc4138');
+    p.line(5, 8, 10, 5, '#fff6e1');
+    p.rect(6, 12, 4, 3, '#4278af');
+  },
+  shampoo: bottle('#8865be', '#452e7c'),
+  gel: bottle('#288aa0', '#134450'),
+  perfume: (p: Pix) => {
+    p.rect(6, 1, 4, 2, '#db9c3c');
+    p.rect(7, 3, 2, 3, '#794658');
+    p.box(3, 6, 10, 8, '#e985a3', '#ffdad5', '#993950');
+    p.rect(4, 7, 1, 5, '#fff6df');
+    p.oval(8, 10, 2, 1, '#f9dc8c');
+    for (const [x, y] of [[11, 2], [13, 1], [14, 3]]) p.dot(x, y, '#61d9c2');
+  },
+  study: (p: Pix) => {
+    p.rect(1, 4, 14, 10, '#1c655b');
+    for (const x of [2, 8]) {
+      p.box(x, 3, 6, 9, '#fff4d6', '#ffffff', '#bd9875');
+      for (const y of [5, 7, 9]) p.rect(x + 1, y, 4, 1, '#a17458');
+    }
+    p.rect(7, 3, 1, 10, '#a67d66');
+  },
+  mail: (p: Pix) => {
+    p.box(1, 3, 14, 10, '#ffebbc', '#fff7ec', '#b58c66');
+    p.line(1, 3, 7, 9, '#ae7140');
+    p.line(8, 9, 14, 3, '#ae7140');
+    p.rect(10, 3, 3, 3, '#ca4141');
+  },
+  job: (p: Pix) => {
+    p.rect(5, 2, 6, 1, '#553126');
+    for (const x of [5, 10]) p.rect(x, 3, 1, 2, '#553126');
+    p.box(1, 5, 14, 9, '#95462a', '#f4aa62', '#4b3226');
+    p.rect(1, 8, 14, 1, '#4b3226');
+    p.rect(7, 8, 2, 3, '#ffcd4d');
+  },
+  belt: (p: Pix) => {
+    p.oval(5, 8, 4, 4, '#373640');
+    p.oval(11, 8, 3, 3, '#373640');
+    p.oval(5, 8, 2, 2, '#abb3bc');
+    p.oval(11, 8, 1, 1, '#abb3bc');
+    p.line(5, 4, 11, 5, '#202023');
+    p.line(5, 12, 11, 11, '#202023');
+  },
+  lamp: (p: Pix) => {
+    p.oval(5, 8, 4, 5, '#4a5266');
+    p.oval(7, 8, 2, 4, '#ffe579');
+    for (const y of [3, 8, 13]) p.line(11, 8 + Math.sign(y - 8) * 3, 14, y, '#f2ac39');
+  },
+  mirror: (p: Pix) => {
+    p.line(4, 13, 10, 6, '#394458');
+    p.rect(2, 13, 5, 2, '#394458');
+    p.oval(10, 5, 4, 4, '#394458');
+    p.oval(10, 5, 3, 3, '#8cd3e6');
+    p.line(8, 5, 10, 3, '#ffffff');
+  },
+  screen: (p: Pix) => {
+    p.rect(3, 1, 10, 14, '#373640');
+    p.box(4, 3, 8, 9, '#5497c6', '#87dbd5', '#25567e');
+    p.line(5, 7, 8, 4, '#d3f1ff');
+    p.rect(7, 13, 2, 1, '#eeeeee');
+  },
+  medicine: (p: Pix) => {
+    p.rect(5, 2, 6, 12, '#fff0cf');
+    p.box(4, 1, 8, 3, '#a7c6d3', '#ffffff', '#4f7ca6');
+    p.rect(5, 6, 6, 6, '#be333d');
+    p.rect(7, 7, 2, 4, '#fff0cf');
+    p.rect(6, 8, 4, 2, '#fff0cf');
+  },
+  cast: (p: Pix) => {
+    p.rect(4, 1, 6, 11, '#ffefce');
+    p.rect(4, 10, 10, 4, '#ffefce');
+    for (const y of [4, 7, 10]) p.line(4, y, 9, y - 2, '#988972');
+    p.rect(4, 13, 10, 1, '#988972');
+  },
+  checkup: (p: Pix) => {
+    p.rect(1, 3, 14, 11, '#f2eee3');
+    p.rect(6, 4, 4, 9, '#c13d39');
+    p.rect(3, 7, 10, 3, '#c13d39');
+  },
+  service: (p: Pix) => {
+    p.oval(10, 5, 4, 4, '#8794ac');
+    p.clear(10, 1, 5, 5);
+    for (const d of [0, 1, 2]) p.line(2 + d, 13, 8 + d, 6, '#b8cada');
+    p.oval(4, 12, 2, 2, '#8794ac');
+    p.dot(4, 12, '#202024');
+  },
+  park: (p: Pix) => {
+    p.box(2, 1, 12, 14, '#2d699d', '#8ac4d9', '#1d3d64');
+    p.rect(5, 3, 2, 10, '#fff6df');
+    for (const y of [3, 8]) p.rect(6, y, 5, 2, '#fff6df');
+    p.rect(10, 4, 2, 5, '#fff6df');
+  },
+  argue: (p: Pix) => {
+    p.rect(1, 2, 14, 10, '#fff6e1');
+    p.rect(4, 12, 2, 3, '#fff6e1');
+    p.rect(7, 3, 2, 5, '#bc3329');
+    p.rect(7, 9, 2, 2, '#bc3329');
+  },
+  crates: (p: Pix) => {
+    p.box(2, 3, 12, 11, '#ca8641', '#fac478', '#733e26');
+    p.line(3, 4, 12, 12, '#865235');
+    p.line(12, 4, 3, 12, '#865235');
+  },
+  next: (p: Pix) => {
+    p.rect(2, 6, 8, 4, '#31926a');
+    for (let i = 0; i < 6; i++) p.rect(8 + i, 2 + i, 1, 12 - i * 2, '#49b484');
+  },
   tea: (p: Pix) => {
     p.rect(4, 5, 7, 8, '#c98d4a');
     p.rect(4, 5, 7, 2, '#e9c08a');
@@ -143,3 +277,14 @@ export const icons = {
   ...drawn,
   ...Object.fromEntries(Object.entries(OUTFITS).map(([id, { shirt, pants }]) => [id, outfit(shirt, pants)])),
 } as Record<IconId, (p: Pix) => void>;
+
+const actionIcons: Record<string, IconId> = {
+  pay: 'cash', bribe: 'cash', push: 'walk', wait: 'snooze', hangup: 'screen', orders: 'screen',
+  notes: 'study', pitch: 'job', packing: 'crates', kitchen: 'dal_rice', binding: 'study', cancel: 'no',
+};
+
+export function optionIcon(id: string, icon?: IconId): IconId {
+  if (icon) return icon;
+  if (Object.hasOwn(icons, id)) return id as IconId;
+  return Object.hasOwn(actionIcons, id) ? actionIcons[id] : 'next';
+}

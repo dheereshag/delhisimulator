@@ -32,18 +32,45 @@ export class Walker {
     this.path = path.split(' ').map((point) => point.split(',').map(Number) as [number, number]);
   }
 
+  private noticed = false;
+  private reaction = 0;
+  private sidestepSpeed = 0;
+
+  noticeScooter(rider: { x: number; y: number; flipX: boolean }, speed: number, roll = Math.random): void {
+    const ahead = (this.sprite.x - rider.x) * (rider.flipX ? -1 : 1);
+    if (ahead < -20 || ahead > 280 || Math.abs(this.sprite.y - rider.y) > 36) this.noticed = false;
+    if (this.noticed || speed < 12 || ahead > Math.min(260, 65 + speed * 0.7)) return;
+    this.react(rider, ahead, 0.72, roll);
+  }
+
   hearHorn(rider: { x: number; y: number; flipX: boolean }, roll = Math.random): void {
-    const { x, y, visible } = this.sprite;
-    const ahead = (x - rider.x) * (rider.flipX ? -1 : 1);
-    if (!visible || ahead <= 0 || ahead > 135 || Math.abs(y - rider.y) > 13) return;
-    if (this.asideY !== null || roll() >= 0.75) return;
-    this.asideY = y < 380 ? Math.max(311, rider.y - 18) : Math.min(450, rider.y + 18);
+    const ahead = (this.sprite.x - rider.x) * (rider.flipX ? -1 : 1);
+    if (ahead <= 135) this.react(rider, ahead, 0.85, roll);
+  }
+
+  private react(rider: { y: number }, ahead: number, chance: number, roll: () => number): void {
+    const { y, visible } = this.sprite;
+    if (!visible || ahead <= 0 || Math.abs(y - rider.y) > 13 || this.asideY !== null) return;
+    // One decision per approach, even at high frame rates. A horn gets another chance.
+    this.noticed = true;
+    if (roll() >= chance) return;
+    const side = y === rider.y ? (y < 380 ? -1 : 1) : Math.sign(y - rider.y);
+    this.asideY = Math.max(314, Math.min(446, rider.y + side * 18));
+    this.reaction = 0.12 + roll() * 0.13;
+    this.sidestepSpeed = 0;
     this.pause = 0;
   }
 
   private stepAside(target: number, dt: number): void {
     const dy = target - this.sprite.y;
-    const step = Math.min(Math.abs(dy), SPEED.stroll * KMH * 2 * dt);
+    this.reaction -= dt;
+    if (this.reaction > 0) {
+      this.sprite.setFrame(personFrame(directionOf(0, dy), 0));
+      return;
+    }
+    const pace = Math.min(SPEED.stroll * KMH * 1.25, Math.sqrt(440 * Math.abs(dy)));
+    this.sidestepSpeed = Math.min(pace, this.sidestepSpeed + 220 * dt);
+    const step = Math.min(Math.abs(dy), this.sidestepSpeed * dt);
     this.walkedFor += dt;
     this.sprite.y += Math.sign(dy) * step;
     this.sprite.setDepth(this.sprite.y).setFrame(personFrame(directionOf(0, dy), this.walkedFor));

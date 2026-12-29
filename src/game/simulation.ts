@@ -1,3 +1,6 @@
+import { companyFor } from './companies.ts';
+import { initialCareer, careerPayMultiplier } from './careerState.ts';
+import { initialHygiene } from './hygiene.ts';
 import { gameOver, settleMidnight } from './finance.ts';
 import {
   AIR,
@@ -65,6 +68,8 @@ function initialCondition() {
     brokenLeg: false,
     brokenPhone: false,
     brokenMirror: false,
+    brokenLamp: false,
+    brokenBelt: false,
   };
 }
 
@@ -78,12 +83,15 @@ function initialCommute() {
     pushing: false,
     helmet: true,
     challanDay: 0,
+    cameraDue: [] as number[],
+    cameraFines: 0,
   };
 }
 
 function initialWork() {
   return {
     gigDay: 0,
+    ticketBonus: 0,
     meetingBonus: 0,
     meetingDay: 0,
     outsideMinutes: 0,
@@ -98,6 +106,8 @@ function initialWork() {
 export function createInitialState(): SimState {
   return {
     phase: 'alarm',
+    career: initialCareer(),
+    hygiene: initialHygiene(),
     zone: 'room',
     day: 1,
     minuteOfDay: 7 * 60,
@@ -208,11 +218,13 @@ function tick(state: SimState): SimState {
     workedToday: newDay ? 0 : state.workedToday,
     arrivedAt: newDay ? null : state.arrivedAt ?? (state.zone === 'office' && shift ? state.minuteOfDay : null),
   };
-  if (!newDay) return next;
+  if (next.cameraDue.length) deliverChallans(next);
+  if (!newDay || gameOver(next)) return next;
   return startNextDay(state, next);
 }
 
 function startNextDay(state: SimState, next: SimState): SimState {
+  next.ticketBonus = 0;
   next.stock = dailyStock(next.day);
   next.fuelStock = { ...SCOOTER.dailySupply };
   next.outsideMinutes = 0;
@@ -293,7 +305,7 @@ export function dailyStock(day: number): SimState['stock'] {
     clinic: { checkup: 1 + day % 2, medicine: 3, cast: 1 },
     tailor: { pressing: 2 },
     mobile_shop: { delivery: 1, screen: 2 },
-    mechanic: { mirror: 2 },
+    mechanic: { mirror: 2, lamp: 2, belt: 1 },
     sabzi: { groceries: 2 - day % 3 },
   };
 }
@@ -303,6 +315,8 @@ export function canBuy(state: SimState, shop: ShopId, item: ShopItemId): boolean
   if (shop !== 'clinic' && (state.minuteOfDay < SHOP_HOURS.open || state.minuteOfDay >= SHOP_HOURS.close)) return false;
   if (item === 'cast') return state.brokenLeg;
   if (state.balanceInr < SHOP_ITEMS[item].priceInr) return false;
+  if (item === 'lamp') return state.brokenLamp;
+  if (item === 'belt') return state.brokenBelt;
   if (item === 'mirror') return state.brokenMirror;
   if (item === 'screen') return state.brokenPhone;
   return item !== 'delivery' || !state.brokenPhone;
@@ -318,6 +332,8 @@ export function buyItem(state: SimState, shop: ShopId, item: ShopItemId): SimSta
     mood: item === 'haircut' ? 'happy' : later.mood,
     outfit: item === 'pressing' ? 'formal' : later.outfit,
     brokenLeg: later.brokenLeg && item !== 'cast',
+    brokenLamp: later.brokenLamp && item !== 'lamp',
+    brokenBelt: later.brokenBelt && item !== 'belt',
     brokenMirror: later.brokenMirror && item !== 'mirror',
     brokenPhone: later.brokenPhone && item !== 'screen',
     stock: later.day !== state.day ? later.stock : { ...state.stock, [shop]: { ...state.stock[shop], [item]: left - 1 } },
@@ -334,7 +350,7 @@ export function refillGas(state: SimState): SimState {
 
 // --- Scooter ---
 
-/** How many kicks the old engine wants this time, from a roll of 0 to 1: one if he is lucky, ten at worst. */
+/** How many kicks the old engine wants this time, from a roll of 0 to 1: one if he is lucky, five at worst. */
 export function kicksNeeded(roll: number, wear = 0): number {
   roll = Math.min(0.99999, roll + wear / 400);
   const { firstKickChance, maxKicks } = SCOOTER;
@@ -343,6 +359,15 @@ export function kicksNeeded(roll: number, wear = 0): number {
 }
 
 export type Fuel = 'Regular' | 'XP95';
+
+export type PushDestination = 'mechanic' | 'petrol_pump' | 'clinic';
+
+export function pushDestination(state: SimState): PushDestination | null {
+  if (state.brokenBelt) return 'mechanic';
+  if (state.petrolL <= 0) return 'petrol_pump';
+  if (state.brokenLeg) return 'clinic';
+  return null;
+}
 
 export function scooterPerformance({ xpShare, brokenMirror }: SimState) {
   return { torque: 1 + 0.25 * xpShare, speed: (1 + 0.15 * xpShare) * (brokenMirror ? 0.55 : 1) };
@@ -385,9 +410,23 @@ export function serviceScooter(state: SimState): SimState {
 
 // --- Traffic police ---
 
-/** How far he gets without a helmet before the police spot him, from a roll of 0 to 1. */
-export function policeAfterPx(roll: number): number {
-  return POLICE.minPx + roll * (POLICE.maxPx - POLICE.minPx);
+function absoluteMinute(state: SimState): number {
+  return (state.day - 1) * DAY + state.minuteOfDay;
+}
+
+export function recordRedLight(state: SimState, roll: number): SimState {
+  if (!state.riding || state.challanDay === state.day || roll >= POLICE.cameraChance) return state;
+  return { ...state, cameraDue: [...state.cameraDue, absoluteMinute(state) + POLICE.deliveryMinutes] };
+}
+
+function deliverChallans(next: SimState): void {
+  const now = absoluteMinute(next);
+  if (next.cameraDue[0] > now) return;
+  const remaining = next.cameraDue.filter(due => due > now);
+  const count = next.cameraDue.length - remaining.length;
+  next.cameraDue = remaining;
+  next.balanceInr -= count * POLICE.redLightInr;
+  next.cameraFines += count;
 }
 
 export function payBribe(state: SimState): SimState {
@@ -396,7 +435,8 @@ export function payBribe(state: SimState): SimState {
 
 /** Dearer than a bribe, but the receipt covers him for the rest of the day. */
 export function payChallan(state: SimState): SimState {
-  return { ...state, balanceInr: state.balanceInr - POLICE.challanInr, challanDay: state.day, mood: 'annoyed' };
+  if (state.challanDay === state.day) return state;
+  return { ...state, cameraDue: [], balanceInr: state.balanceInr - POLICE.challanInr, challanDay: state.day, mood: 'annoyed' };
 }
 
 // --- Work and rent ---
@@ -405,20 +445,24 @@ export function isSunday(day: number): boolean {
   return day % 7 === 0;
 }
 
-export function isWorkTime({ day, minuteOfDay }: SimState): boolean {
-  return !isSunday(day) && minuteOfDay >= JOB.startMinute && minuteOfDay < JOB.endMinute;
+export function isWorkTime(state: SimState): boolean {
+  const { startMinute, endMinute } = companyFor(state);
+  return !isSunday(state.day) && state.minuteOfDay >= startMinute && state.minuteOfDay < endMinute;
 }
 
 export function qualifiesToday(state: SimState): boolean {
-  return !isSunday(state.day) && state.incident?.stage !== 'jail' && state.arrivedAt !== null && state.arrivedAt <= JOB.lateMinute &&
-    state.workedToday >= JOB.targetMinutes && state.outsideMinutes === 0;
+  const { lateMinute, targetMinutes } = companyFor(state);
+  return !isSunday(state.day) && state.incident?.stage !== 'jail' && state.arrivedAt !== null && state.arrivedAt <= lateMinute &&
+    state.workedToday >= targetMinutes && state.outsideMinutes === 0;
 }
 
 export function applyWork(state: SimState, minutes: number): SimState {
   if (gameOver(state) || state.incident || state.zone !== 'office' || !isWorkTime(state)) return state;
-  const worked = Math.min(minutes, Math.max(0, JOB.endMinute - state.minuteOfDay));
-  const next = advanceMinutes(state, worked);
-  const wages = worked * JOB.wageInrPerMin;
+  const end = Math.min(state.minuteOfDay + minutes, companyFor(state).endMinute);
+  let next = state;
+  while (next.minuteOfDay < end && next.health > 0 && !gameOver(next)) next = tick(next);
+  const worked = next.minuteOfDay - state.minuteOfDay;
+  const wages = Math.round(worked * JOB.wageInrPerMin * careerPayMultiplier(state));
   return { ...next, monthPay: next.monthPay + wages, workedToday: next.workedToday + worked };
 }
 
@@ -446,7 +490,7 @@ export function buildSnapshot(state: SimState): SimSnapshot {
   return {
     state,
     clockText: formatClock(state.minuteOfDay),
-    zoneLabel: ZONE_LABELS[state.zone],
+    zoneLabel: state.zone === 'office' ? companyFor(state).name : ZONE_LABELS[state.zone],
     aqi,
     temperatureC: currentTemperature(state),
     aqiMeta: getAqiMeta(aqi),

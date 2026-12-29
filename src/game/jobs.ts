@@ -1,5 +1,6 @@
 import { gameOver } from './finance.ts';
-import { JOB, SHOP_HOURS } from './config.ts';
+import { companyFor } from './companies.ts';
+import { SHOP_HOURS } from './config.ts';
 import { advanceMinutes, applyWork, isWorkTime } from './simulation.ts';
 import type { SimState } from './types.ts';
 
@@ -17,7 +18,7 @@ export function available(state: SimState, task: Task): boolean {
   const end = state.minuteOfDay + JOBS[task].minutes;
   if (task === 'pitch' || task === 'notes') {
     if (state.zone !== 'office' || state.meetingDay === state.day) return false;
-    if (!isWorkTime(state) || end > JOB.endMinute) return false;
+    if (!isWorkTime(state) || end > companyFor(state).endMinute) return false;
     return task === 'notes' || (!state.brokenPhone && state.outfit === 'formal');
   }
   if (state.zone !== 'street' || state.gigDay === state.day) return false;
@@ -30,7 +31,7 @@ export function completeTask(state: SimState, task: Task): SimState {
   const { minutes, pay } = JOBS[task];
   const office = state.zone === 'office';
   const later = office ? applyWork(state, minutes) : advanceMinutes(state, minutes);
-  if (gameOver(later)) return later;
+  if (gameOver(later) || later.health <= 0) return later;
   return {
     ...later,
     monthPay: later.monthPay + (office ? pay : 0),

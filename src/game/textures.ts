@@ -1,26 +1,34 @@
 import Phaser from 'phaser';
 import { WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
+import { campuses } from './district.ts';
+import { paintLaptop, paintOffice } from './art/campus.ts';
+import { paintDistrict } from './art/ringRoad.ts';
 import { paintSurfaces, windowLight } from './art/surfaces.ts';
 import { headlamp, nightStreet, streetShadows, sunset, tailLamp, vignette, type Scenery } from './art/light.ts';
+import { washroom } from './art/washroom.ts';
 import { home } from './art/home.ts';
 import { office } from './art/office.ts';
-import { people } from './art/people.ts';
-import { render } from './art/pix.ts';
+import type { SimState } from './types.ts';
+import { people, scooterArt } from './art/people.ts';
+import { render, type Sprite } from './art/pix.ts';
 import { shops } from './art/shops.ts';
 import { street } from './art/street.ts';
 
 /** Draws every sprite once. Frames are numbered from 0, also for single-frame sprites. */
 export function registerGameTextures(scene: Phaser.Scene): void {
   for (const [key, sprite] of Object.entries({ ...people, ...home, ...street, ...shops, ...office })) {
-    if (scene.textures.exists(key)) continue;
-    const pix = render(sprite);
-    const texture = scene.textures.createCanvas(key, pix.w, pix.h)!;
-    texture.getContext().putImageData(new ImageData(pix.data, pix.w, pix.h), 0, 0);
-    texture.refresh();
-    for (let f = 0; f < (sprite.frames ?? 1); f++) texture.add(f, 0, f * sprite.w, 0, sprite.w, sprite.h);
+    registerSprite(scene, key, sprite);
   }
 
-  bake(scene, 'surfaces', WORLD_WIDTH, WORLD_HEIGHT, paintSurfaces);
+  registerSprite(scene, 'washroom', washroom);
+  registerSprite(scene, 'laptop', { w: 38, h: 32, draw: paintLaptop });
+  for (const { id } of campuses) {
+    registerSprite(scene, id, { w: 320, h: 224, draw: pix => paintOffice(pix, id) });
+  }
+  bake(scene, 'surfaces', WORLD_WIDTH, WORLD_HEIGHT, ctx => {
+    paintSurfaces(ctx);
+    paintDistrict(ctx);
+  });
   bake(scene, 'sunlight', 72, 68, windowLight);
   bake(scene, 'shadow', 48, 12, shadow);
   bake(scene, 'glow', 128, 128, glow);
@@ -28,6 +36,24 @@ export function registerGameTextures(scene: Phaser.Scene): void {
     ctx.fillStyle = '#ead2a4';
     ctx.fillRect(0, 0, 2, 2);
   });
+}
+
+function registerSprite(scene: Phaser.Scene, key: string, sprite: Sprite): void {
+  if (scene.textures.exists(key)) return;
+  const pix = render(sprite);
+  const texture = scene.textures.createCanvas(key, pix.w, pix.h)!;
+  texture.getContext().putImageData(new ImageData(pix.data, pix.w, pix.h), 0, 0);
+  texture.refresh();
+  for (let f = 0; f < (sprite.frames ?? 1); f++) texture.add(f, 0, f * sprite.w, 0, sprite.w, sprite.h);
+}
+
+export function scooterTexture(scene: Phaser.Scene, state: SimState, pose: 'parked' | 'riding' | 'pushing'): string {
+  const { outfit, helmet, brokenBelt, brokenLamp, brokenMirror } = state;
+  const base = pose === 'parked' ? 'scooter' : pose === 'pushing' ? `push-${outfit}` : `ride-${outfit}${helmet ? '' : '-bare'}`;
+  if (!brokenBelt && !brokenLamp && !brokenMirror) return base;
+  const key = base + '-' + Number(brokenBelt) + Number(brokenLamp) + Number(brokenMirror);
+  if (!scene.textures.exists(key)) registerSprite(scene, key, scooterArt(state, pose));
+  return key;
 }
 
 function bake(scene: Phaser.Scene, key: string, width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void): void {

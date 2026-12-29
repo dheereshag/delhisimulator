@@ -1,5 +1,7 @@
 import { del, get, set } from 'idb-keyval';
 import * as z from 'zod';
+import { careerSchema, initialCareer } from './careerState.ts';
+import { hygieneSchema, initialHygiene } from './hygiene.ts';
 import { MONTH, SCOOTER, WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
 import { SCOOTER_START, WAKE_POS } from './map.ts';
 import { createInitialState, dailyStock } from './simulation.ts';
@@ -19,13 +21,17 @@ const stock = z.object({
   clinic: z.object({ checkup: count, medicine: count.default(3), cast: count.default(1) }),
   tailor: z.object({ pressing: count }),
   mobile_shop: z.object({ delivery: count, screen: count.default(2) }),
-  mechanic: z.object({ mirror: count }).default(() => ({ mirror: 2 })),
+  mechanic: z.object({ mirror: count, lamp: count.default(2), belt: count.default(1) }).default(() => ({ mirror: 2, lamp: 2, belt: 1 })),
   sabzi: z.object({ groceries: count }),
 });
 
 // Existing v3 saves predate the daily deliveries and appraisal cycle.
 const saveSchema = z.object({
   version: z.literal(4),
+  career: careerSchema.default(initialCareer),
+  hygiene: hygieneSchema.default(initialHygiene),
+  cameraDue: z.array(count).default([]),
+  cameraFines: count.default(0),
   x,
   y,
   scooter: z.object({ x, y }),
@@ -75,6 +81,9 @@ const saveSchema = z.object({
   needsMedicine: z.boolean().default(false),
   brokenLeg: z.boolean().default(false),
   brokenMirror: z.boolean().default(false),
+  brokenLamp: z.boolean().default(false),
+  brokenBelt: z.boolean().default(false),
+  ticketBonus: count.default(0),
   meetingBonus: count.default(0),
   meetingDay: count.default(0),
   gigDay: count.default(0),

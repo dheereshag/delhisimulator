@@ -1,9 +1,11 @@
+import type { Career } from './careerState.ts';
+import type { Hygiene } from './hygiene.ts';
 import type { Loan } from './finance.ts';
 import type { Incident } from './incidents.ts';
 import type { IconId } from './art/icons.ts';
 import type { MEALS, OUTFITS, SHOPS, SHOP_ITEMS } from './config.ts';
 
-export type GamePhase = 'alarm' | 'exploring' | 'sleeping' | 'cooking' | 'working' | 'kicking' | 'stopped';
+export type GamePhase = 'alarm' | 'exploring' | 'sleeping' | 'cooking' | 'working' | 'kicking';
 
 export type Mood = 'happy' | 'okay' | 'annoyed';
 
@@ -40,6 +42,10 @@ export interface Menu {
 
 export interface SimState {
   phase: GamePhase;
+  career: Career;
+  hygiene: Hygiene;
+  cameraDue: number[];
+  cameraFines: number;
   zone: ZoneId;
   day: number;
   minuteOfDay: number;
@@ -66,6 +72,9 @@ export interface SimState {
   needsMedicine: boolean;
   brokenLeg: boolean;
   brokenMirror: boolean;
+  brokenLamp: boolean;
+  brokenBelt: boolean;
+  ticketBonus: number;
   meetingBonus: number;
   meetingDay: number;
   gigDay: number;
@@ -113,7 +122,15 @@ export interface SimSnapshot {
   rentNote: string;
 }
 
+export interface StreetMap {
+  player: { x: number; y: number };
+  scooter: { x: number; y: number };
+  places: { x: number; y: number; name: string }[];
+}
+
 export interface GameCommands {
+  streetMap: () => StreetMap;
+  ambulance: () => void;
   borrow: (bank: string) => void;
   toggleMute: () => void;
   newGame: () => void;
@@ -126,6 +143,9 @@ export interface Anchors {
   x: number;
   headY: number;
   feetY: number;
+  worldX: number;
+  worldY: number;
+  inKitchen: boolean;
   promptX: number;
   promptY: number;
   /** Put the popup next to the speaker instead of over the head, to keep what is above in view. */

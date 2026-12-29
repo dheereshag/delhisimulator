@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { JOB, KMH, POLICE, POWER, SCOOTER, SPEED, WORLD_WIDTH } from './config.ts';
+import { parseSave, restoreState, toSave } from './save.ts';
+import { JOB, KMH, MONTH, POLICE, POWER, SCOOTER, SPEED, WORLD_WIDTH } from './config.ts';
 import {
   advanceMinutes,
   applyCollapse,
@@ -27,7 +28,7 @@ import {
   payElectricity,
   kicksNeeded,
   payRent,
-  policeAfterPx,
+  recordRedLight,
   rentOwed,
   unpaidBill,
 } from './simulation.ts';
@@ -205,10 +206,10 @@ test('daylight is dark at night and bright at noon', () => {
   assert.ok(daylight(1065) > 0 && daylight(1065) < 1);
 });
 
-test('the scooter starts on the first kick if he is lucky, and by the tenth at worst', () => {
+test('the scooter starts on the first kick if he is lucky, and by the fifth at worst', () => {
   assert.equal(kicksNeeded(0), 1);
   assert.equal(kicksNeeded(0.31), 2);
-  assert.equal(kicksNeeded(0.9999), 10);
+  assert.equal(kicksNeeded(0.9999), 5);
 });
 
 test('traffic moves at real speeds next to someone walking', () => {
@@ -218,9 +219,45 @@ test('traffic moves at real speeds next to someone walking', () => {
   assert.ok(WORLD_WIDTH / (SPEED.walk * KMH) < 45); // seconds to walk the whole street
 });
 
-test('without a helmet the police turn up sooner or later, and both ways out cost money', () => {
-  assert.equal(policeAfterPx(0), POLICE.minPx);
-  assert.equal(policeAfterPx(1), POLICE.maxPx);
+test('a camera fine can arrive after midnight and is only collected once', () => {
+  const rider = awake({ minuteOfDay: 1430, riding: true, balanceInr: 900 });
+  assert.equal(recordRedLight(rider, 0.99), rider);
+  const walking = { ...rider, riding: false };
+  assert.equal(recordRedLight(walking, 0), walking);
+  const caught = recordRedLight(rider, 0);
+  const point = { x: 390, y: 330 };
+  const parked = toSave({ ...caught, riding: false }, point, point);
+  const waiting = advanceMinutes(restoreState(parseSave(parked)!), POLICE.deliveryMinutes - 1);
+  assert.equal(waiting.balanceInr, 900);
+  const fined = advanceMinutes(waiting, 1);
+  assert.equal(fined.balanceInr, 900 - POLICE.redLightInr);
+  assert.equal(fined.cameraFines, 1);
+  assert.equal(advanceMinutes(fined, 60).cameraFines, 1);
+  assert.deepEqual(fined.cameraDue, []);
+});
+
+test('a fine that bankrupts the player stops the clock before midnight payroll', () => {
+  const rider = awake({
+    day: MONTH, minuteOfDay: 1440 - POLICE.deliveryMinutes, riding: true,
+    balanceInr: POLICE.redLightInr - 1, monthPay: 6000,
+  });
+  const end = advanceMinutes(recordRedLight(rider, 0), 60);
+  assert.equal(end.balanceInr, -1);
+  assert.equal(end.minuteOfDay, 0);
+});
+
+test('an official receipt clears pending camera fines and protects the rider until midnight', () => {
+  const rider = awake({ balanceInr: 3000, minuteOfDay: 1435, riding: true });
+  const paid = payChallan(recordRedLight(rider, 0));
+  assert.deepEqual(paid.cameraDue, []);
+  assert.equal(payChallan(paid), paid);
+  assert.equal(recordRedLight(paid, 0), paid);
+  const tomorrow = advanceMinutes(paid, 5);
+  assert.equal(recordRedLight(tomorrow, 0).cameraDue.length, 1);
+  assert.equal(recordRedLight(payBribe(rider), 0).cameraDue.length, 1);
+});
+
+test('helmet enforcement at a crossing offers two ways to pay', () => {
   const rider = awake({ balanceInr: 340, day: 3, riding: true, helmet: false });
   assert.equal(payBribe(rider).balanceInr, 140);
   assert.equal(payBribe(rider).challanDay, 0);

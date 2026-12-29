@@ -1,3 +1,4 @@
+import type { SimState } from '../types.ts';
 import { OUTFITS } from '../config.ts';
 import type { Pix, Sprite, SpriteSet } from './pix.ts';
 
@@ -159,10 +160,24 @@ function drawHead(p: Pix, look: Look, dir: number, y: number): void {
 const person = (look: Look): Sprite => ({
   w: 16,
   h: 24,
-  frames: PERSON_FRAMES,
+  frames: look.commuter ? PERSON_FRAMES + 2 : PERSON_FRAMES,
   outline: true,
-  draw: (p, frame) => drawPerson(p, frame, look),
+  draw: (p, frame) => frame < PERSON_FRAMES ? drawPerson(p, frame, look) : drawKneeling(p, look, frame === PERSON_FRAMES),
 });
+
+function drawKneeling(p: Pix, look: Look, low: boolean): void {
+  const y = low ? 8 : 5;
+  p.rect(2, 20, 6, 2, shade(look.pants, -20));
+  p.rect(5, y + 12, 3, 10 - y, look.pants);
+  p.rect(7, y + 11, 6, 3, look.pants);
+  p.rect(11, y + 12, 2, 10 - y, look.pants);
+  p.rect(11, 21, 4, 2, '#2a2020');
+  p.rect(5, y + 6, 6, 7, look.shirt);
+  p.line(9, y + 7, 13, low ? 21 : 16, shade(look.shirt, -25));
+  p.rect(13, low ? 21 : 16, 2, 2, '#b97f56');
+  satchel(p, 2, y + 8, 4);
+  drawHead(p, look, 3, y);
+}
 
 function drawBareHead(p: Pix, x: number, y: number): void {
   p.rect(x, y + 1, 6, 5, '#b97f56');
@@ -188,14 +203,23 @@ function drawRiderLegs(p: Pix, frame: number, y: number, pants: string): void {
   }
 }
 
-/** Aman on the scooter, facing right: two riding frames, then rising onto the kick lever and stamping it down. */
-const rider = (look: Look, helmet: boolean): Sprite => ({
+type Damage = Pick<SimState, 'brokenLamp' | 'brokenBelt' | 'brokenMirror'>;
+
+export function scooterArt(state: SimState, pose: 'parked' | 'riding' | 'pushing'): Sprite {
+  const look = OUTFITS[state.outfit];
+  if (pose === 'riding') return rider(look, state.helmet, state);
+  if (pose === 'pushing') return pusher(look, state);
+  return { w: 26, h: 17, outline: true, draw: (p) => drawScooter(p, 1, 1, 0, state) };
+}
+
+/** Two riding frames followed by raising and stamping the kick lever. */
+const rider = (look: Look, helmet: boolean, damage?: Damage): Sprite => ({
   w: 28,
   h: 28,
   frames: 4,
   outline: true,
   draw: (p, frame) => {
-    drawScooter(p, 2, 12, frame === 1 ? 1 : 0);
+    drawScooter(p, 2, 12, frame === 1 ? 1 : 0, damage);
     const y = frame === 2 ? 0 : frame === 3 ? 4 : 3;
     p.rect(7, y + 6, 6, 8, look.shirt);
     p.rect(7, y + 6, 6, 1, shade(look.shirt, 18));
@@ -214,14 +238,14 @@ const rider = (look: Look, helmet: boolean): Sprite => ({
 });
 
 /** Aman behind a dead scooter, leaning into it with both hands on the seat. */
-const pusher = (look: Look): Sprite => ({
+const pusher = (look: Look, damage?: Damage): Sprite => ({
   w: 38,
   h: 28,
   frames: 2,
   outline: true,
   draw: (p, frame) => {
     const dark = shade(look.pants, -22);
-    drawScooter(p, 13, 12, frame);
+    drawScooter(p, 13, 12, frame, damage);
     // One leg stretched back, the other stepping forward
     const [near, far] = frame === 0 ? [look.pants, dark] : [dark, look.pants];
     for (const i of [0, 1, 2]) {
@@ -240,7 +264,7 @@ const pusher = (look: Look): Sprite => ({
 });
 
 /** A classic step-through scooter, 1.8 m long, facing right. */
-export function drawScooter(p: Pix, x: number, y: number, frame = 0): void {
+export function drawScooter(p: Pix, x: number, y: number, frame = 0, damage?: Damage): void {
   const body = '#139a99';
   const light = '#91ede1';
   const dark = '#33605e';
@@ -260,7 +284,15 @@ export function drawScooter(p: Pix, x: number, y: number, frame = 0): void {
   p.rect(x + 17, y + 3, 1, 7, light);
   p.rect(x + 16, y + 8, 5, 2, body);
   p.rect(x + 14, y + 1, 5, 1, '#33302f');
-  p.rect(x + 18, y + 2, 2, 2, '#f3dd9a');
+  if (!damage?.brokenMirror) {
+    p.line(x + 15, y + 1, x + 13, y, '#343033');
+    p.rect(x + 11, y, 3, 2, '#c6f6fa');
+  }
+  p.rect(x + 18, y + 2, 2, 2, damage?.brokenLamp ? '#35242a' : '#f3dd9a');
+  if (damage?.brokenBelt) {
+    p.line(x + 6, y + 10, x + 9, y + 13, '#261918');
+    p.line(x + 9, y + 13, x + 11, y + 10, '#261918');
+  }
   p.rect(x + 3, y + 7, 6, 1, '#ffe697');
   p.dot(x + 2, y + 8, '#dd8438');
   p.rect(x + 16, y + 5, 1, 3, '#bceee3');

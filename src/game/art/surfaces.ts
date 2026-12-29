@@ -1,4 +1,5 @@
 import { paintBuildings, paintInteriors } from './interiors.ts';
+import { paintNorthRoad } from './northRoad.ts';
 import { paintStreet } from './streetscape.ts';
 import { CROSSINGS, STOP_OFFSET } from '../traffic.ts';
 import { WORLD_WIDTH } from '../config.ts';
@@ -115,6 +116,7 @@ export function paintSurfaces(c: Brush): void {
   paintStreet(c);
   road(c);
   interiors(c);
+  paintNorthRoad(c);
 }
 
 export function windowLight(c: Brush): void {

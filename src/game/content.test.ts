@@ -63,6 +63,16 @@ test('a save from before helmets and hints still loads', () => {
   assert.deepEqual(save.learned, []);
 });
 
+test('existing scooter saves gain stocked parts without losing mirror inventory', () => {
+  const point = { x: 190, y: 330 };
+  const { brokenLamp, brokenBelt, ...old } = toSave(createInitialState(), point, point);
+  const stock = { ...old.stock, mechanic: { mirror: 0 } };
+  const loaded = parseSave({ ...old, stock });
+  assert.equal(loaded?.brokenLamp, false);
+  assert.equal(loaded?.brokenBelt, false);
+  assert.deepEqual(loaded?.stock?.mechanic, { mirror: 0, lamp: 2, belt: 1 });
+});
+
 test('blocked storage never throws into the game loop', async (t) => {
   t.mock.method(console, 'warn', () => {});
   // Node has no indexedDB, so idb-keyval throws synchronously, as it does when a browser blocks storage.
@@ -88,7 +98,7 @@ test('every knot the game asks for exists in the ink story', () => {
   const story = new Compiler(read('../story/delhi.ink')).Compile();
   // These open menus or switch things instead of saying the line named after them.
   const handled = [
-    'bed', 'room_door', 'main_gate', 'light_switch', 'fan_switch', 'purifier', 'window', 'wardrobe', 'stove',
+    'washroom', 'library', 'interview', 'bed', 'room_door', 'main_gate', 'light_switch', 'fan_switch', 'purifier', 'window', 'wardrobe', 'stove',
     'meter_box', 'general_store', 'chai_tapri', 'petrol_pump', 'desk', 'aunty', 'boss', 'office_door', 'sweet_shop',
   ];
   const named = [...objects('interactables'), ...objects('people').filter((o) => o.properties?.some((p) => p.name === 'prompt'))]

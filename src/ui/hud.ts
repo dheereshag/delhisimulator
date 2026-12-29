@@ -1,12 +1,16 @@
 import { drawLockup } from '../game/art/lockup.ts';
-import { damageList } from '../game/incidents.ts';
+import { careerSummary, careerPayMultiplier } from '../game/career.ts';
+import { companyFor } from '../game/companies.ts';
+import { hygieneSummary } from '../game/hygiene.ts';
+import { drawStreetMap, plan } from './streetMap.ts';
+import { AMBULANCE, canCallAmbulance, damageList } from '../game/incidents.ts';
 import { GameBridge } from '../game/bridge.ts';
-import { icons, type IconId } from '../game/art/icons.ts';
+import { icons, optionIcon, type IconId } from '../game/art/icons.ts';
 import { Pix } from '../game/art/pix.ts';
 import { healthLimit, formatClock, isSunday, qualifiesToday, unpaidBill } from '../game/simulation.ts';
 import { gameOver, loanOffers, netSalary, TERM } from '../game/finance.ts';
-import { JOB, MONTH, RENT, SCOOTER } from '../game/config.ts';
-import type { Anchors, Menu, Mood, SimSnapshot } from '../game/types.ts';
+import { JOB, MONTH, RENT, SCOOTER, WORLD_HEIGHT, WORLD_WIDTH } from '../game/config.ts';
+import type { Anchors, Menu, Mood, SimSnapshot, StreetMap } from '../game/types.ts';
 
 function statColor(value: number): string {
   if (value >= 65) return '#6db878';
@@ -16,29 +20,43 @@ function statColor(value: number): string {
 
 const MOODS: Record<Mood, string> = { happy: '😊 Happy', okay: '🙂 Okay', annoyed: '😤 Annoyed' };
 
+const iconUrls = new Map<IconId, string>();
+
 /** Draws an option's icon as a picture the page can show. */
 function iconUrl(id: IconId): string {
+  const cached = iconUrls.get(id);
+  if (cached) return cached;
   const pix = new Pix(16, 16);
   icons[id](pix);
   pix.outline();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 16;
   canvas.getContext('2d')!.putImageData(new ImageData(pix.data, 16, 16), 0, 0);
-  return canvas.toDataURL();
+  const url = canvas.toDataURL();
+  iconUrls.set(id, url);
+  return url;
 }
 
-const BAR = 'h-1.5 w-20 border border-black bg-black/60';
+const BAR = 'h-1.5 min-w-8 flex-1 border border-black bg-black/60';
 const BUTTON = 'cursor-pointer rounded-lg border-2 border-ink px-3 py-1.5 hover:bg-amber focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 const KEY = 'rounded border border-ink/40 bg-white px-1.5 py-0.5';
+const MINI_ZOOM = 4;
 
 const HUD_HTML = `
   <div class="absolute inset-0 bg-[#171820]" data-hud="jail" hidden>
     <canvas class="absolute left-1/2 top-[38%] max-h-[43vh] w-[min(80vw,76vh)] -translate-1/2 [image-rendering:pixelated]" data-hud="cell" aria-label="Aman in police lockup"></canvas>
   </div>
+  <button class="mini-map" type="button" data-cmd="map" data-hud="mini" aria-label="Open street map" hidden>
+    <span class="mini-viewport">
+      <span data-hud="mini-road" class="map-road" style="width:${MINI_ZOOM * 100}%">${plan}</span>
+      <span data-hud="destination" class="destination-dot" hidden></span>
+      <span data-hud="player-pin" class="player-dot left-1/2 top-1/2"></span>
+    </span>
+    <span class="mini-label"><kbd class="text-amber">M</kbd> <span data-hud="pin-label">Uttam Nagar</span></span>
+  </button>
   <section class="hud-panel left-2" data-hud="air" aria-label="Air quality">
-    <div class="hud-header">AQI <span data-hud="aqi"></span></div>
+    <div class="hud-header">AQI <span data-hud="aqi"></span><span class="ml-auto text-[11px]" data-hud="aqi-label"></span></div>
     <div class="hud-info">
-      <div data-hud="aqi-label"></div>
       <div data-hud="place"></div>
       <div class="text-[#ff9b6a]" data-hud="exposure">Smog is hurting you</div>
     </div>
@@ -50,38 +68,35 @@ const HUD_HTML = `
         <span class="text-amber" data-hud="weekday"></span>
         <span data-hud="clock"></span>
       </div>
-      <button class="cursor-pointer px-2 py-2 text-[11px] hover:text-amber" data-cmd="visibility" aria-pressed="true">Hide HUD</button>
-      <button type="button" class="pointer-events-auto cursor-pointer border-l border-white/20 px-2 hover:text-amber focus-visible:text-amber" data-cmd="settings" aria-label="Settings">
-        <svg viewBox="0 0 24 24" class="size-5 drop-shadow-[0_1px_1px_#000]" fill="currentColor" stroke="#000" stroke-width="1" fill-rule="evenodd"><path d="M10 2h4l.6 2.7 1.9.8 2.4-1.5 2.8 2.8-1.5 2.4.8 1.9 2.7.6v4l-2.7.6-.8 1.9 1.5 2.4-2.8 2.8-2.4-1.5-1.9.8L14 23h-4l-.6-2.7-1.9-.8-2.4 1.5-2.8-2.8 1.5-2.4-.8-1.9L.3 14V10l2.700-.6.8-1.900L2.300 5.100 5.100 2.300l2.400 1.500 1.900-.8zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" /></svg>
-      </button>
+      <button class="cursor-pointer px-2 py-1 text-[11px] hover:text-amber" data-cmd="visibility" aria-pressed="true">Hide HUD</button>
     </div>
-    <div data-hud="details" class="hud-info flex flex-col items-end gap-1">
-      <div class="font-hud text-xl leading-none font-normal" data-hud="money"></div>
-      <div class="text-[10px]" data-hud="rent"></div>
-      <div class="flex items-center gap-1.5 text-[10px]">
+    <div data-hud="details" class="hud-info grid gap-0.5">
+      <div class="flex items-center justify-between gap-1">
+        <div class="font-hud text-base leading-none font-normal" data-hud="money"></div>
+        <div data-hud="mood"></div>
+      </div>
+      <div class="flex items-center gap-1.5">
         <span data-hud="hp"></span> <div class="${BAR}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="100" data-hud="health"><div class="h-full"></div></div>
       </div>
-      <div class="flex items-center gap-1.5 text-[10px]" data-hud="petrol">
+      <div class="flex items-center gap-1.5 text-[10px]" data-hud="petrol" hidden>
         <span data-hud="petrol-text"></span> <div class="${BAR}"><div class="h-full" data-hud="petrol-fill"></div></div>
       </div>
-      <div class="text-[10px] text-amber" data-hud="horn">H · Horn</div>
-      <div class="text-[10px]" data-hud="pantry"></div>
-      <div class="whitespace-pre-line text-[11px] text-[#ffbf83]" data-hud="damage"></div>
-      <div class="text-[10px]" data-hud="mood"></div>
+      <div data-hud="pantry" hidden></div>
+      <div class="text-white/80" data-hud="rent"></div>
     </div>
   </section>
 
   <div class="absolute top-0 left-0 rounded-full bg-black/70 px-2.5 py-1 text-[11px] whitespace-nowrap" data-hud="prompt"></div>
 
   <section class="absolute top-0 left-0" data-hud="popup" aria-live="polite">
-    <div class="relative max-w-72 rounded-2xl border-[3px] border-ink bg-paper px-3.5 py-2.5 text-[13px] leading-snug text-ink shadow-[0_3px_0_#0005]" data-hud="bubble">
+    <div class="relative max-w-[min(19rem,94vw)] rounded-xl border-[3px] border-ink bg-paper px-2.5 py-2 text-[13px] leading-tight text-ink shadow-[0_3px_0_#0005]" data-hud="bubble">
       <span class="absolute -top-3 left-3 rounded-full border-2 border-ink bg-amber px-2 text-[10px]" data-hud="speaker"></span>
       <div data-hud="alarm" class="mb-2 flex items-center gap-3 rounded-lg bg-[#262434] px-3 py-2 text-amber" hidden>
         <div class="dial"><i data-hud="hour"></i><i data-hud="minute"></i></div>
         <time class="font-mono text-xl tabular-nums" data-hud="digits"></time>
       </div>
       <div data-hud="speech"></div>
-      <div class="mt-2 grid gap-0.5" data-hud="options"></div>
+      <div class="pointer-events-auto mt-1 grid max-h-[55dvh] overflow-y-auto" data-hud="options"></div>
       <i class="absolute size-3 rotate-45 border-ink bg-paper" data-hud="tail"></i>
     </div>
   </section>
@@ -94,13 +109,30 @@ const HUD_HTML = `
     </div>
   </section>
 
-  <dialog class="pointer-events-auto m-auto w-[min(94vw,460px)] max-h-[94dvh] overflow-y-auto rounded-2xl border-[3px] border-ink bg-paper p-5 text-[13px] text-ink backdrop:bg-black/50" data-hud="settings" aria-label="Settings">
-    <div class="grid gap-3">
+  <dialog class="pointer-events-auto m-auto max-h-[94dvh] w-[min(94vw,846px)] overflow-y-auto rounded-2xl border-[3px] border-ink bg-paper p-3 text-ink backdrop:bg-black/50" data-hud="map" aria-label="Street map">
+    <header class="flex items-center justify-between">
+      <h2 class="text-lg font-bold">Uttam Nagar</h2>
+      <button class="${BUTTON} text-xs" data-cmd="close-map">Close · M</button>
+    </header>
+    <div class="map-layout">
+      <div>
+        <div class="map-road" aria-hidden="true"></div>
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 text-[11px]">
+          <span class="text-teal-800">● You</span><span class="text-red-800">■ Scooter</span>
+          <span>Tap a place to pin it · Straight-line distances</span>
+        </div>
+      </div>
+      <ol class="map-directory"></ol>
+    </div>
+    <button class="${BUTTON} mt-2 bg-amber text-xs" data-cmd="ambulance" data-hud="ambulance">Call ambulance · ₹${AMBULANCE} · 30 min</button>
+  </dialog>
+  <dialog class="pointer-events-auto m-auto w-[min(94vw,480px)] max-h-[94dvh] overflow-y-auto rounded-2xl border-[3px] border-ink bg-paper p-3 text-[13px] text-ink backdrop:bg-black/50" data-hud="settings" aria-label="Settings">
+    <div class="grid gap-2">
       <h2 class="text-lg">Settings</h2>
-      <section aria-label="Stats" class="rounded-xl bg-[#272431] p-4 text-paper">
+      <section aria-label="Stats" class="rounded-xl bg-[#272431] p-3 text-paper">
         <h3 class="mb-2 flex justify-between text-amber">Stats <span data-hud="date"></span></h3>
         <dl data-hud="stats" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs"></dl>
-        <div class="mt-3 border-t border-white/20 pt-2 text-xs leading-relaxed">
+        <div class="mt-2 border-t border-white/20 pt-1 text-xs leading-snug">
           <div class="text-amber" data-hud="shift"></div>
           <div data-hud="pay"></div>
           <div data-hud="review"></div>
@@ -113,13 +145,19 @@ const HUD_HTML = `
         <p class="my-2 text-xs" data-hud="loans"></p>
         <div class="grid gap-2 text-xs" data-hud="offers"></div>
       </details>
-      <button type="button" class="${BUTTON}" data-cmd="mute" data-hud="mute"></button>
-      <button type="button" class="${BUTTON}" data-cmd="new-game" data-hud="new-game"></button>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" class="${BUTTON}" data-cmd="mute" data-hud="mute"></button>
+        <button type="button" class="${BUTTON}" data-cmd="new-game" data-hud="new-game"></button>
+      </div>
       <dl class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[11px]">
-        <dt><kbd class="${KEY}">WASD</kbd></dt><dd>Walk or ride (or arrow keys)</dd>
-        <dt><kbd class="${KEY}">E</kbd></dt><dd>Use, choose, get off the scooter (or Space)</dd>
-        <dt><kbd class="${KEY}">H</kbd></dt><dd>Scooter horn · Some pedestrians ignore it</dd>
-        <dt><kbd class="${KEY}">Esc</kbd></dt><dd>Never mind</dd>
+        <dt><kbd class="${KEY}">WASD</kbd></dt><dd>Move or ride · Arrow keys also work</dd>
+        <dt><kbd class="${KEY}">F</kbd></dt><dd>Get on, push or park</dd>
+        <dt><kbd class="${KEY}">E</kbd></dt><dd>Interact · E, Enter or Space to select an option</dd>
+        <dt><kbd class="${KEY}">Space</kbd></dt><dd>Brake while riding</dd>
+        <dt><kbd class="${KEY}">H</kbd></dt><dd>Horn</dd>
+        <dt><kbd class="${KEY}">J</kbd></dt><dd>Career, lessons and inbox · On foot</dd>
+        <dt><kbd class="${KEY}">M</kbd></dt><dd>Street map</dd>
+        <dt><kbd class="${KEY}">Esc</kbd></dt><dd>Settings or back</dd>
       </dl>
       <button type="button" class="${BUTTON} bg-amber" data-cmd="close-settings">Back to the game</button>
     </div>
@@ -130,6 +168,10 @@ class Hud {
   private state!: SimSnapshot['state'];
   private shown: Menu | string | null = null;
   private sureAboutNewGame = false;
+  private readonly map: HTMLDialogElement;
+  private pinned?: StreetMap['places'][number];
+  private readonly miniRoad: HTMLElement;
+  private readonly destination: HTMLElement;
   private readonly settings: HTMLDialogElement;
   private readonly container: HTMLElement;
   private readonly bridge: GameBridge;
@@ -139,6 +181,9 @@ class Hud {
     this.bridge = bridge;
     container.innerHTML = HUD_HTML;
     container.hidden = true;
+    this.miniRoad = this.el('mini-road');
+    this.destination = this.el('destination');
+    this.map = this.el('map') as HTMLDialogElement;
     this.settings = this.el('settings') as HTMLDialogElement;
   }
 
@@ -153,17 +198,14 @@ class Hud {
         const button = document.createElement('button');
         button.type = 'button';
         button.className =
-          "pointer-events-auto flex cursor-pointer items-center gap-2 rounded-lg py-0.5 pr-2.5 pl-1.5 text-left hover:bg-amber/30 disabled:cursor-default disabled:opacity-45 data-[on=true]:bg-amber/60";
+          "flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-left hover:bg-amber/30 focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-45 data-[on=true]:bg-amber/60";
         button.dataset.option = id;
         button.disabled = disabled ?? false;
-        if (icon) {
-          const image = document.createElement('img');
-          image.src = iconUrl(icon);
-          image.alt = '';
-          image.className = 'size-6 shrink-0 [image-rendering:pixelated]';
-          button.append(image);
-        }
-        button.append(label);
+        const image = document.createElement('img');
+        image.src = iconUrl(optionIcon(id, icon));
+        image.alt = '';
+        image.className = 'size-5 shrink-0 [image-rendering:pixelated]';
+        button.append(image, label);
         return button;
       })
     );
@@ -202,15 +244,19 @@ class Hud {
 
   private renderStats(): void {
     const state = this.state;
+    const company = companyFor(state);
     this.el('date').textContent = `Day ${state.day} · ${this.el('weekday').textContent} · ${formatClock(state.minuteOfDay)}`;
     const rows = [
       ['Health', `${this.el('hp').textContent} · ${MOODS[state.mood]}`],
+      ['Career', careerSummary(state)],
+      ['Workplace', `${company.name} · ${company.duty}`],
+      ['Culture', company.culture],
+      ['Hygiene', hygieneSummary(state)],
+      ['E-challans', state.cameraFines + ' paid' + (state.challanDay === state.day ? ' · Covered today' : '')],
       ['Cash', this.el('money').textContent],
       ['Month-end salary', `₹${netSalary(state)} after deductions`],
       ['Home', this.el('rent').textContent],
       ['Electricity', `₹${unpaidBill(state)} unpaid`],
-      ['Kitchen', `${state.groceries} meal${state.groceries === 1 ? '' : 's'} · Gas ${state.gasPercent}%`],
-      ['Scooter', this.el('petrol-text').textContent],
       ['Injuries & repairs', damageList(state).join(' · ') || 'None'],
     ];
     this.el('stats').replaceChildren(...rows.flatMap(([label, value]) => {
@@ -227,13 +273,14 @@ class Hud {
 
   private renderAttendance = (state: SimSnapshot['state']): void => {
     const { arrivedAt, workedToday, outsideMinutes, day, goodDays, lastBonus } = state;
+    const { startMinute, endMinute, lateMinute, targetMinutes } = companyFor(state);
     this.el('shift').textContent = isSunday(day) ? 'Sunday · Office closed'
       : `Attendance · In ${arrivedAt === null ? '—' : formatClock(arrivedAt)} · ${workedToday} min worked`;
     const bonus = state.meetingDay === day ? state.meetingBonus : 0;
-    const gross = workedToday * JOB.wageInrPerMin + bonus;
+    const gross = workedToday * JOB.wageInrPerMin * careerPayMultiplier(state) + bonus + state.ticketBonus;
     this.el('pay').textContent = `${outsideMinutes} min missed · Today’s gross ₹${gross} · Pending salary deduction ₹${state.pendingDeductionInr}`;
     this.el('review').textContent = `Review day ${(day - 1) % JOB.reviewDays + 1}/${JOB.reviewDays} · ${goodDays + Number(qualifiesToday(state))} qualifying · ${JOB.requiredDays} earn ₹${JOB.bonusInr}${lastBonus === null ? '' : ` · Last ₹${lastBonus}`}`;
-    this.el('rules').textContent = 'Mon–Sat · Clock in by 9:30 AM · Work 8h · No exits';
+    this.el('rules').textContent = `Mon–Sat ${formatClock(startMinute)}–${formatClock(endMinute)} · Clock in by ${formatClock(lateMinute)} · Work ${targetMinutes / 60}h · No exits`;
   };
 
   private renderHealth(state: SimSnapshot['state']): void {
@@ -251,7 +298,6 @@ class Hud {
     const jail = state.incident?.stage === 'jail';
     this.el('jail').hidden = !jail;
     this.el('tail').hidden = jail;
-    this.el('damage').textContent = damageList(state).join('\n');
     if (!jail) return;
     this.el('place').textContent = 'Uttam Nagar police lockup';
     this.el('exposure').hidden = true;
@@ -279,14 +325,24 @@ class Hud {
       this.el('bubble').animate([{ transform: 'scale(0.5)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], 180);
     }
     this.shown = content;
-    [...this.el('options').children].forEach((option, i) => ((option as HTMLElement).dataset.on = String(i === state.menuIndex)));
+    if (state.menu) this.highlightOption(state.menuIndex);
+  }
+
+  private highlightOption(index: number): void {
+    const options = this.el('options');
+    const selected = options.children[index] as HTMLElement | undefined;
+    if (!selected || selected.dataset.on === 'true') return;
+    options.querySelector('[data-on="true"]')?.removeAttribute('data-on');
+    selected.dataset.on = 'true';
+    if (options.contains(document.activeElement)) selected.focus({ preventScroll: true });
+    if (options.scrollHeight > options.clientHeight) selected.scrollIntoView({ block: 'nearest' });
   }
 
   private renderEnvironment({ clockText, zoneLabel, aqiMeta, aqi, temperatureC }: SimSnapshot): void {
     this.el('aqi').textContent = String(aqi);
     this.el('aqi').style.color = this.el('aqi-label').style.color = aqiMeta.color;
     this.el('aqi-label').textContent = aqiMeta.label;
-    this.el('place').textContent = `${temperatureC} °C · ${zoneLabel}`;
+    this.el('place').textContent = `${temperatureC}°C · ${zoneLabel.split(',')[0]}`;
     this.el('exposure').hidden = aqi <= 200;
 
     this.el('clock').textContent = clockText;
@@ -297,11 +353,12 @@ class Hud {
     this.container.hidden = false;
     this.state = state;
     if (gameOver(state)) {
-      for (const name of ['air', 'status', 'popup', 'prompt', 'jail']) this.el(name).hidden = true;
+      for (const name of ['air', 'status', 'popup', 'prompt', 'jail', 'mini']) this.el(name).hidden = true;
       this.el('over').hidden = false;
       this.el('loss').textContent = `Day ${state.day} · Your balance fell below zero (−₹${Math.abs(state.balanceInr).toFixed(2)}).`;
       return;
     }
+    this.el('mini').hidden = this.el('air').hidden || state.incident !== null;
     this.renderEnvironment(snapshot);
     this.el('money').textContent = `${state.balanceInr < 0 ? '-' : ''}₹${Math.floor(Math.abs(state.balanceInr)).toLocaleString('en-IN')}`;
     this.el('money').style.color = state.balanceInr < 0 ? '#ff7a6e' : '#96e08b';
@@ -310,7 +367,7 @@ class Hud {
     this.renderHealth(state);
     this.el('pantry').textContent = `Pantry · ${state.groceries} meal${state.groceries === 1 ? '' : 's'} · Gas ${state.gasPercent}%`;
     this.el('weekday').textContent = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][state.day % 7];
-    this.el('horn').hidden = !state.riding;
+    this.el('petrol').hidden = !state.riding;
     this.el('petrol-text').textContent = `${state.xpShare ? 'XP95 ' + Math.round(state.xpShare * 100) + '% · ' : ''}${state.wear >= 75 ? 'Service due' : `Wear ${Math.round(state.wear)}%`} · ${state.petrolL.toFixed(2)} L`;
     this.el('petrol-fill').style.width = `${(state.petrolL / SCOOTER.tankL) * 100}%`;
     this.el('petrol-fill').style.background = statColor((state.petrolL / SCOOTER.tankL) * 200);
@@ -321,7 +378,10 @@ class Hud {
   };
 
   /** Hangs speech over the speaker's head and choices beside them, or under the feet when neither has room. */
-  private place = ({ x, headY, feetY, promptX, promptY, beside, side, reach }: Anchors): void => {
+  private place = ({ x, headY, feetY, worldX, worldY, inKitchen, promptX, promptY, beside, side, reach }: Anchors): void => {
+    this.placeMiniMap(worldX, worldY);
+    const pantry = this.el('pantry');
+    if (pantry.hidden === inKitchen) pantry.hidden = !inKitchen;
     this.el('prompt').style.transform = `translate(${promptX}px, ${promptY + 8}px) translateX(-50%)`;
     const popup = this.el('popup');
     if (popup.hidden) return;
@@ -380,6 +440,33 @@ class Hud {
     this.el('bubble').style.transformOrigin = `${tailX}px ${below ? 'top' : 'bottom'}`;
   }
 
+  private placeMiniMap(x: number, y: number): void {
+    this.miniRoad.style.transform = `translate(${-100 * x / WORLD_WIDTH}%, ${-100 * y / WORLD_HEIGHT}%)`;
+    if (!this.pinned) return;
+    // Keep distant destinations visible on the rim while preserving their direction.
+    const dx = MINI_ZOOM * (this.pinned.x - x) / WORLD_WIDTH;
+    const dy = MINI_ZOOM * (this.pinned.y - y) / WORLD_HEIGHT;
+    const scale = 100 / Math.max(1, Math.hypot(dx, dy) / 0.4);
+    this.destination.style.left = 50 + dx * scale + '%';
+    this.destination.style.top = 50 + dy * scale + '%';
+  }
+
+  private openMap(): void {
+    const commands = this.bridge.getCommands();
+    if (!commands || this.state.incident) return;
+    drawStreetMap(this.map, commands.streetMap(), this.pinned);
+    this.el('ambulance').hidden = !canCallAmbulance(this.state);
+    commands.setPaused(true);
+    this.map.showModal();
+  }
+
+  private pinPlace(place: StreetMap['places'][number]): void {
+    this.pinned = this.pinned?.name === place.name ? undefined : place;
+    this.destination.hidden = !this.pinned;
+    this.el('pin-label').textContent = this.pinned?.name ?? 'Uttam Nagar';
+    this.map.close();
+  }
+
   private onClick = (event: MouseEvent): void => {
     const target = (event.target as HTMLElement).closest<HTMLElement>('[data-cmd], [data-option]');
     const commands = this.bridge.getCommands();
@@ -387,20 +474,23 @@ class Hud {
 
     const cmd = target.dataset.cmd;
     if (target.dataset.option) commands.chooseOption(target.dataset.option);
+    else if (cmd === 'map') return this.openMap();
+    else if (cmd === 'pin') return this.pinPlace(commands.streetMap().places[Number(target.dataset.index)]);
     else if (cmd === 'restart') return commands.newGame();
     else if (cmd === 'visibility') {
       const hide = !this.el('air').hidden;
       for (const name of ['air', 'time', 'details']) this.el(name).hidden = hide;
+      this.el('mini').hidden = hide || this.state.incident !== null;
       target.textContent = hide ? 'Show HUD' : 'Hide HUD';
       target.setAttribute('aria-pressed', String(!hide));
     } else if (cmd === 'quote') this.renderBank(target.dataset.bank);
     else if (cmd === 'borrow' && event.detail < 2) {
       commands.borrow(target.dataset.bank!);
       this.renderStats();
-    } else if (cmd === 'settings') {
-      this.renderStats();
-      commands.setPaused(true);
-      this.settings.showModal();
+    } else if (cmd === 'close-map') this.map.close();
+    else if (cmd === 'ambulance') {
+      this.map.close();
+      commands.ambulance();
     } else if (cmd === 'close-settings') this.settings.close();
     else if (cmd === 'mute') commands.toggleMute();
     else if (cmd === 'new-game' && event.detail < 2) {
@@ -409,8 +499,7 @@ class Hud {
       this.sureAboutNewGame = true;
       this.el('new-game').textContent = 'Delete my progress and start over';
     }
-    // Otherwise Space (interact) would press the button again.
-    if (!this.settings.open && event.detail) target.blur();
+    if (!this.settings.open && !this.map.open && event.detail) target.blur();
   };
 
   private onSettingsClose = (): void => {
@@ -420,23 +509,51 @@ class Hud {
     this.bridge.getCommands()?.setPaused(false);
   };
 
-  // Keys meant for the settings window or a focused button must not also reach the game.
   private onKeyDown = (event: KeyboardEvent): void => {
-    if (this.settings.open && event.repeat && event.key === 'Enter') event.preventDefault();
-    if (this.settings.open || (event.code === 'Space' && event.target instanceof HTMLButtonElement)) event.stopPropagation();
+    const select = event.code === 'KeyE' || event.key === 'Enter' || event.code === 'Space';
+    const focused = event.target;
+    if (select && focused instanceof HTMLButtonElement && this.container.contains(focused)
+        && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      // Focused DOM buttons take priority over the highlighted Phaser choice.
+      event.stopPropagation();
+      event.preventDefault();
+      if (!event.repeat) focused.click();
+      return;
+    }
+    if (this.settings.open || this.map.open) {
+      event.stopPropagation();
+      if (event.repeat && (event.key === 'Enter' || event.key === 'Escape')) event.preventDefault();
+      if (this.map.open && event.code === 'KeyM' && !event.repeat) this.map.close();
+      return;
+    }
+    const commands = this.bridge.getCommands();
+    if (!commands || !this.state || gameOver(this.state) || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.code === 'KeyM') {
+      if (event.repeat || this.state.incident) return;
+      this.openMap();
+    } else if (event.key === 'Escape' && !this.state.menu?.options.some(({ id }) => id === 'cancel')) {
+      if (event.repeat) return;
+      this.renderStats();
+      commands.setPaused(true);
+      this.settings.showModal();
+    } else return;
+    event.stopPropagation();
+    event.preventDefault();
   };
 
   mount(): () => void {
     const { container, settings, bridge, onClick, onKeyDown, onSettingsClose, place, render } = this;
     container.addEventListener('click', onClick);
-    container.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    this.map.addEventListener('close', onSettingsClose);
     settings.addEventListener('close', onSettingsClose);
     bridge.onAnchors = place;
     const unsubscribe = bridge.subscribe(render);
 
     return () => {
       container.removeEventListener('click', onClick);
-      container.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
+      this.map.removeEventListener('close', onSettingsClose);
       settings.removeEventListener('close', onSettingsClose);
       bridge.onAnchors = null;
       unsubscribe();

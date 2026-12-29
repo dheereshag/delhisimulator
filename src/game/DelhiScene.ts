@@ -65,7 +65,7 @@ import {
   unpaidBill,
 } from './simulation.ts';
 import { line } from './story.ts';
-import { registerGameTextures, registerStreetLighting } from './textures.ts';
+import { registerGameTextures, registerStreetLighting, tintImage } from './textures.ts';
 import type { Devices, FacingDir, MealId, Menu, MenuOption, OutfitId, ShopId, ShopItemId, SimState, ZoneId } from './types.ts';
 import { directionOf, personFrame, Walker } from './walkers.ts';
 
@@ -123,8 +123,8 @@ const rupees = (amount: number): string => `₹${Math.round(amount).toLocaleStri
 export class DelhiScene extends Phaser.Scene {
   private readonly bridge: GameBridge;
   private readonly save: SaveGame | null;
-  private readonly audio = new AudioEngine();
-  private state: SimState = createInitialState();
+  private audio!: AudioEngine;
+  private state!: SimState;
 
   private keys!: Record<KeyName, Phaser.Input.Keyboard.Key>;
   private map!: Phaser.Tilemaps.Tilemap;
@@ -196,11 +196,12 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.tilemapTiledJSON('delhi', 'maps/delhi.json');
-    this.load.image('tiles', 'maps/tiles.png');
+    if (!this.cache.tilemap.exists('delhi')) this.load.tilemapTiledJSON('delhi', 'maps/delhi.json');
+    if (!this.textures.exists('tiles')) this.load.image('tiles', 'maps/tiles.png');
   }
 
   create(): void {
+    this.audio = new AudioEngine();
     this.state = this.save ? restoreState(this.save) : createInitialState();
 
     registerGameTextures(this);
@@ -224,6 +225,7 @@ export class DelhiScene extends Phaser.Scene {
 
     this.events.on(Phaser.Scenes.Events.RENDER, this.placePopups, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
   }
 
   private resumePlayer(): void {
@@ -414,8 +416,9 @@ export class DelhiScene extends Phaser.Scene {
 
     // A second row of flats behind the market and the forecourt.
     for (let x = 320; x < 1740; x += 86) {
-      this.add.image(x, 233 + x % 31, x % 4 ? 'flats-b' : 'flats-a', 0)
-        .setOrigin(0.5, 1).setDepth(0.5).setTint(0xb4a28c);
+      const flat = this.add.image(x, 233 + x % 31, x % 4 ? 'flats-b' : 'flats-a', 0)
+        .setOrigin(0.5, 1).setDepth(0.5);
+      tintImage(flat, 0xb4a28c);
     }
     const locals = ['student', 'lady', 'worker', 'uncle'];
     for (let i = 0; i < 24; i++) {
@@ -504,6 +507,8 @@ export class DelhiScene extends Phaser.Scene {
   private buildPlayer(): void {
     const parked = this.save?.scooter ?? SCOOTER_START;
     this.scooter = this.physics.add.staticImage(parked.x, parked.y, 'scooter', 0).setOrigin(0.5, 1);
+    const body = this.scooter.body as Phaser.Physics.Arcade.StaticBody;
+    body.setSize(20, 5, false).setOffset(this.scooter.width / 2 - 10, this.scooter.height - 6);
     this.parkScooter(parked.x, parked.y);
 
     this.player = this.physics.add.sprite(WAKE_POS.x, WAKE_POS.y, `aman-${this.state.outfit}`, 0).setOrigin(0.5, 1);
@@ -516,12 +521,10 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private parkScooter(x: number, y: number): void {
-    this.scooter.setPosition(x, y).setDepth(y).setVisible(true);
+    this.scooter.setDepth(y).setVisible(true);
     const body = this.scooter.body as Phaser.Physics.Arcade.StaticBody;
     body.enable = true;
-    body.setSize(20, 5, false);
-    body.position.set(x - 10, y - 6);
-    body.updateCenter();
+    body.reset(x, y);
   }
 
   private beam(x: number, y: number, left: boolean): Phaser.GameObjects.Image {
@@ -580,14 +583,15 @@ export class DelhiScene extends Phaser.Scene {
     this.sunbeam = this.add.image(56, 88, 'sunlight').setOrigin(0).setDepth(DEPTH_CEILING - 1);
     for (const window of this.windows) {
       if (window.texture.key !== 'office-window') continue;
-      this.officeBeams.push(this.add.image(window.x - 49, window.y, 'sunlight').setOrigin(0)
-        .setDepth(DEPTH_CEILING - 1).setTint(0xadfaff).setBlendMode(Phaser.BlendModes.ADD));
+      const beam = this.add.image(window.x - 49, window.y, 'sunlight').setOrigin(0)
+        .setDepth(DEPTH_CEILING - 1).setBlendMode(Phaser.BlendModes.ADD);
+      this.officeBeams.push(tintImage(beam, 0xadfaff));
     }
     for (const name of [...SHOPFRONTS, 'shop-clinic']) {
       const { x, y } = this.prop(name);
       const tint = ['shop-salon', 'shop-mobile', 'shop-clinic'].includes(name) ? 0x77dfff : 0xffb774;
-      const sign = this.glow(x - 7, y - 40, 1).setScale(1.2, 0.34).setTint(tint);
-      const spill = this.glow(x - 7, y, 1).setScale(1, 0.52).setTint(tint);
+      const sign = tintImage(this.glow(x - 7, y - 40, 1).setScale(1.2, 0.34), tint);
+      const spill = tintImage(this.glow(x - 7, y, 1).setScale(1, 0.52), tint);
       (name === 'shop-clinic' ? this.lamps : this.shopLights).push(sign, spill);
     }
   }
@@ -630,16 +634,25 @@ export class DelhiScene extends Phaser.Scene {
       this.goldenHour.setDisplaySize(this.scale.width, this.scale.height);
     };
     resize();
+    this.onResize(resize);
+  }
+
+  private onResize(resize: () => void): void {
     this.scale.on(Phaser.Scale.Events.RESIZE, resize);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, resize));
+    const remove = (): void => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, resize);
+      this.events.off(Phaser.Scenes.Events.SHUTDOWN, remove);
+      this.events.off(Phaser.Scenes.Events.DESTROY, remove);
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, remove);
+    this.events.once(Phaser.Scenes.Events.DESTROY, remove);
   }
 
   private buildSmog(): void {
     // Drifting smog, fixed to the screen and only shown on the street
     const smogArea = new Phaser.Geom.Rectangle(-40, 0, this.scale.width + 40, WORLD_HEIGHT);
     const resize = (): void => { smogArea.width = this.scale.width + 40; };
-    this.scale.on(Phaser.Scale.Events.RESIZE, resize);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, resize));
+    this.onResize(resize);
     this.smog = this.add
       .particles(0, 0, 'smog', {
         emitZone: { type: 'random', source: smogArea },
@@ -675,7 +688,9 @@ export class DelhiScene extends Phaser.Scene {
       if (option) this.choose(option.id);
     });
     // macOS sends no keyup for letters released while Cmd is held, which would leave him walking.
-    keyboard.on('keyup-META', () => keyboard.resetKeys());
+    keyboard.on(Phaser.Input.Keyboard.Events.ANY_KEY_UP, (event: KeyboardEvent) => {
+      if (event.key === 'Meta') keyboard.resetKeys();
+    });
   }
 
   private setupTimers(): void {
@@ -730,6 +745,7 @@ export class DelhiScene extends Phaser.Scene {
     if (before.phase === 'alarm' && before.alarmRinging) {
       this.state = ringingMinute(before);
       this.afterTime(before);
+      if (!gameOver(this.state)) this.autosave();
       this.publish();
       return;
     }
@@ -805,7 +821,7 @@ export class DelhiScene extends Phaser.Scene {
     const dark = Phaser.Display.Color.ValueToColor(0x26305a);
     const { r, g, b } = Phaser.Display.Color.Interpolate.ColorWithColor(dark, Phaser.Display.Color.ValueToColor(0xffffff), 100, day * 100);
     const sky = Phaser.Display.Color.GetColor(r, g, b);
-    for (const window of this.windows) window.setTint(sky);
+    for (const window of this.windows) tintImage(window, sky);
   }
 
   private officeOpen(): boolean {
@@ -1930,9 +1946,37 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private onShutdown(): void {
+    this.events.off(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
+    this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
     this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.followShadows, this);
     this.events.off(Phaser.Scenes.Events.RENDER, this.placePopups, this);
     this.bridge.unbindCommands();
     this.audio.dispose();
+    this.clearSceneReferences();
+  }
+
+  /** Scene instances survive a stop, but their display objects and timers do not. */
+  private clearSceneReferences(): void {
+    this.props.clear();
+    for (const list of [this.walkers, this.staff, this.standing, this.traffic, this.trafficObstacles,
+      this.litter, this.officeBeams, this.shopLights, this.movingShadows, this.windows, this.lamps,
+      this.bulls, this.potholes, this.targets]) {
+      list.length = 0;
+    }
+    this.activeTarget = null;
+    this.speakerAt = null;
+    this.onChoose = null;
+    this.bullContact = null;
+    this.speechTimer = null;
+    this.hornCooldown = 0;
+    this.trafficHornCooldown = 0;
+    this.fanSpeed = 0;
+    this.walkedFor = 0;
+    this.stepIn = 0;
+    this.rodeAt = 0;
+    this.joltIn = 0;
+    this.policeIn = 0;
+    this.facing = 'down';
+    this.powerCutUntold = false;
   }
 }

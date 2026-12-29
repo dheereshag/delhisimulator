@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { Compiler } from 'inkjs/full';
 import { defineConfig, type Plugin } from 'vite';
@@ -14,6 +15,25 @@ const ink: Plugin = {
 
 export default defineConfig({
   base: './',
+  // Phaser's official Arcade build keeps both renderers and omits unused Matter physics.
+  resolve: {
+    alias: {
+      howler: fileURLToPath(new URL('./node_modules/howler/dist/howler.core.min.js', import.meta.url)),
+      phaser: fileURLToPath(new URL('./node_modules/phaser/dist/phaser-arcade-physics.js', import.meta.url)),
+    },
+  },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'phaser', test: /node_modules[/\\]phaser[/\\]/ },
+            { name: 'ink', test: /node_modules[/\\]inkjs[/\\]/ },
+          ],
+        },
+      },
+    },
+  },
   plugins: [ink, tailwindcss()],
   server: {
     port: 5173,

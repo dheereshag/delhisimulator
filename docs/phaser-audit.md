@@ -2,7 +2,7 @@
 
 **Verdict — partially aligned.** The current game follows the open-source Phaser 4 workflow. Its core scene, loader, clock, tilemap and drawing patterns fit the documented APIs. The clearest issue affecting normal play is a Mac key-release handler that cannot fire through Phaser's key map. Other issues concern static-body indexing, renderer fallback, scene reuse and cleanup. None of these findings requires an engine rewrite.
 
-This review covers the working tree based on `5aeac01`, including the pending traffic, payroll, audio, art and save changes. It records source inspection and automated checks. Browser scenarios below remain unverified in this audit.
+This review covers the source at `1a30daa`, including traffic, payroll, audio, art and save changes. It records source inspection and automated checks. Browser scenarios below remain unverified in this audit.
 
 **Navigation** — [Reference scope](#reference-scope) · [Findings](#findings) · [Feature map](#feature-map) · [Verification](#verification) · [Implementation index](phaser-inventory.md)
 
@@ -20,6 +20,23 @@ The index covers all 37 files under `src`, the Vite plugin, named functions and 
 | [Lines 61–65](phaser.txt#L61) | Optional examples and sitemap | No implementation requirement. |
 
 The file does not prescribe individual game mechanics, loan rates, salary timing, function length, a renderer, a sound library or a frame-rate target. A feature can use Phaser correctly and still have an application bug. The findings distinguish those cases. Engine paths below are relative to the installed `node_modules/phaser/src/`.
+
+## Local Guide review
+
+The [71-page Guide](phaser/README.md) follows the complete Next sequence from Welcome through Utils. This pass covered the same 37 source files as the [implementation index](phaser-inventory.md). Five modules reference Phaser directly. The remaining files supply data, simulation, persistence, UI, content, art, tests and startup wiring. Their integration points are mapped below. The API reference and Editor manual are separate collections.
+
+| Source | Guide checks | Result |
+|---|---|---|
+| [createGame.ts](../src/game/createGame.ts) | [Game](phaser/concepts/game.md), [manual canvas resizing](phaser/concepts/scale-manager.md#L120), [audio](phaser/concepts/audio.md) | Explicit dimensions, manual resize and zoom fit NONE. The game routes audio to Howler. AUTO makes renderer fallback relevant to finding 5. |
+| [DelhiScene.ts](../src/game/DelhiScene.ts) | [Loader](phaser/concepts/loader.md#L47), [Tiled maps](phaser/concepts/tilemaps.md#L9), [camera rounding](phaser/concepts/cameras.md#L320), [particles](phaser/concepts/gameobjects/particles.md#L167), [time](phaser/concepts/time.md#L29), [tweens](phaser/concepts/tweens.md#L348) | Assets load before map construction. Camera follow explicitly enables rounding. Smog is an emitter Game Object capped at 70 particles. Scene timers and tweens own delayed work. Exceptions follow in the next two rows. |
+| [Input and bodies](../src/game/DelhiScene.ts#L491) | [Named and generic releases](phaser/concepts/input.md#L817), [static synchronization](phaser/concepts/physics/arcade.md#L1838) | Findings 1 and 2. The guide explains the supported patterns. The installed key map and tree implementation establish the specific risks. |
+| [Scene lifetime and visuals](../src/game/DelhiScene.ts#L196) | [Shutdown](phaser/concepts/scenes.md#L1050), [event removal](phaser/concepts/events.md#L221), [restart state](phaser/concepts/scenes.md#L1074), [tint](phaser/concepts/gameobjects/components.md#L863) | Findings 3–5. Scene timers and keyboard input have automatic cleanup. Custom scene and global subscriptions need explicit cleanup. |
+| [textures.ts](../src/game/textures.ts) | [Key existence](phaser/concepts/textures.md#L82), [canvas creation](phaser/concepts/textures.md#L329) | Drawing and refresh are appropriate. Key reuse remains unresolved on a second create. |
+| [signals.ts](../src/game/signals.ts) | [Graphics clearing](phaser/concepts/gameobjects/graphics.md#L220), [time](phaser/concepts/time.md) | Eight heads are allocated once. Color changes clear the previous commands before redrawing. Elapsed seconds come from scene delta. |
+| [walkers.ts](../src/game/walkers.ts) | [Sprites](phaser/concepts/gameobjects/sprite.md), [display list](phaser/concepts/gameobjects/display-list.md), [components](phaser/concepts/gameobjects/components.md) | Sprite position, frame and depth use the component APIs. Route math and pedestrian behavior are game rules. |
+| [UI bridge](../src/game/bridge.ts) and [HUD](../src/ui/hud.ts) | [Event ownership](phaser/concepts/events.md#L221), [scene communication](phaser/concepts/scenes/cross-scene-communication.md) | An external subscription connects the DOM and scene. Its unmount callback needs an owner under finding 4. |
+
+No additional framework defect was established by this pass. Finding 6 concerns the game's save policy. The installed source remains decisive for version-specific behavior. A scan found no calls to removed pipeline, mask or tint-fill methods and no native interval or timeout scheduling in game source.
 
 ## Findings
 

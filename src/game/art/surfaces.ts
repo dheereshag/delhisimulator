@@ -1,3 +1,5 @@
+import { paintBuildings, paintInteriors } from './interiors.ts';
+import { paintStreet } from './streetscape.ts';
 import { CROSSINGS, STOP_OFFSET } from '../traffic.ts';
 import { WORLD_WIDTH } from '../config.ts';
 
@@ -56,8 +58,6 @@ function road(c: Brush): void {
   for (let x = 0; x < WORLD_WIDTH; x += 13) {
     c.fillStyle = '#251e311a';
     for (const y of [350, 362, 397, 409]) c.fillRect(x, y + (x * y % 7), x % 31, 1);
-    c.fillStyle = '#f7ce77';
-    c.fillRect(x, 380, x % 7 === 0 ? 2 : 0, 1);
   }
   for (const x of CROSSINGS) crossing(c, x);
   for (let x = 22; x < WORLD_WIDTH; x += 211) gutter(c, x);
@@ -110,6 +110,9 @@ function interiors(c: Brush): void {
 
 /** Bake all floor detail once at native map resolution. */
 export function paintSurfaces(c: Brush): void {
+  paintBuildings(c);
+  paintInteriors(c);
+  paintStreet(c);
   road(c);
   interiors(c);
 }

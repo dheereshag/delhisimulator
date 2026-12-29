@@ -1,6 +1,8 @@
 import { drawScooter } from './people.ts';
 import type { Pix, SpriteSet } from './pix.ts';
 
+export const CAR_PAINT = ['#e9e5da', '#c44d44', '#6195aa', '#dfac44'];
+
 function leaves(p: Pix, cx: number, cy: number, r: number): void {
   p.oval(cx, cy, r, r - 3, '#244938');
   p.oval(cx, cy - 2, r - 1, r - 5, '#45783e');
@@ -110,18 +112,25 @@ export const street: SpriteSet = {
       p.rect(6, 15, 14, 3, '#286049');
       p.rect(23, 15, 6, 2, '#f2bd37');
       p.rect(3, 19, 29, 1, '#193944');
+      p.rect(3, 2, 24, 1, '#ffcc41');
+      p.rect(2, 6, 1, 5, '#ffe580');
+      p.rect(5, 7, 1, 5, '#735139');
+      p.rect(6, 8, 5, 1, '#503835');
+      p.rect(4, 16, 3, 2, '#f8ca42');
+      p.rect(14, 16, 5, 1, '#8ac996');
+      p.rect(28, 12, 4, 1, '#a0dba4');
       p.rect(33, 13, 2, 3, '#fff6b9');
       p.rect(1, 14, 1, 3, '#d2453a');
     },
   },
   car: {
-    w: 52, h: 22, outline: true,
-    draw: (p) => {
-      // A white hatchback
-      p.rect(2, 9, 48, 8, '#dfe2e4');
+    w: 52, h: 22, frames: CAR_PAINT.length, outline: true,
+    draw: (p, frame) => {
+      const paint = CAR_PAINT[frame];
+      p.rect(2, 9, 48, 8, paint);
       p.rect(2, 9, 48, 1, '#ffffff');
       p.rect(2, 15, 48, 2, '#9aa1a7');
-      p.rect(7, 2, 29, 7, '#dfe2e4');
+      p.rect(7, 2, 29, 7, paint);
       p.rect(8, 1, 26, 1, '#ffffff');
       p.rect(9, 3, 12, 6, '#2f3d48');
       p.rect(23, 3, 11, 6, '#2f3d48');
@@ -133,13 +142,25 @@ export const street: SpriteSet = {
       p.rect(2, 11, 2, 3, '#d2453a');
       p.line(24, 8, 28, 3, '#86a8b6');
       p.line(26, 8, 30, 3, '#5b7783');
-      p.rect(3, 14, 46, 1, '#77868d');
+      p.rect(3, 14, 46, 1, '#263a51', 0.64);
+      p.rect(3, 12, 45, 1, '#ffffff', 0.23);
+      p.rect(30, 5, 3, 3, '#b47750');
+      p.rect(29, 4, 4, 2, '#221f29');
+      p.rect(3, 10, 1, 2, '#ffbd6a');
+      p.rect(3, 16, 6, 1, '#303343');
+      p.rect(43, 16, 7, 1, '#303343');
+      p.line(35, 3, 40, 8, '#b9e8ea');
+      p.rect(5, 8, 4, 1, '#273344');
+      p.rect(7, 3, 1, 5, '#ffe3bf', 0.5);
       p.rect(24, 11, 3, 1, '#64747c');
       p.rect(33, 8, 3, 2, '#293944');
       p.rect(46, 11, 3, 1, '#fff8b2');
       for (const x of [11, 40]) {
         p.oval(x, 17, 3, 3, '#231f20');
-        p.oval(x, 17, 1, 1, '#a9b0b7');
+        p.oval(x, 17, 2, 2, '#5d697b');
+        p.oval(x, 17, 1, 1, '#b3bcca');
+        p.dot(x, 17, '#344057');
+        p.dot(x - 1, 16, '#ffffff');
       }
     },
   },
@@ -197,6 +218,15 @@ export const street: SpriteSet = {
       p.rect(2, 8, 22, 2, '#5f4a3a');
       for (const x of [3, 9, 17, 22]) p.rect(x, 5, 1, 3, '#d8d2c0');
       p.box(7, 34, 12, 15, '#7d8488', '#a8afb2', '#53595c');
+      p.box(9, 36, 8, 6, '#414551', '#323541', '#b2b2a7');
+      p.rect(10, 37, 6, 4, '#edb640');
+      p.line(13, 37, 11, 39, '#432436');
+      p.line(13, 39, 12, 40, '#432436');
+      for (const y of [44, 46]) p.rect(9, y, 7, 1, '#434857');
+      for (const y of [58, 73]) {
+        p.rect(12, y, 3, 6, '#e8d5ab');
+        p.rect(12, y + 1, 3, 2, '#bb443d');
+      }
       p.specks(5, 22, 16, 11, ['#231f20', '#3a3335'], 90, 4);
     },
   },
@@ -317,6 +347,10 @@ export const street: SpriteSet = {
       p.box(8, 10, 13, 12, '#d8a13f', '#f0cf86', '#94683f');
       p.rect(10, 13, 9, 2, '#a03c30');
       p.rect(10, 17, 6, 1, '#fff1cf');
+      p.box(26, 10, 19, 12, '#e6ddc5', '#fcf1bb', '#667a87');
+      p.text(29, 12, 'DTC', '#a34336');
+      p.rect(28, 19, 14, 1, '#405b64');
+      for (const x of [29, 33, 37, 41]) p.dot(x, 18, '#b34237');
       p.box(7, 26, 40, 2, '#8d959c', '#d5dadb', '#5a6166');
       for (const x of [10, 43]) p.rect(x, 28, 1, 7, '#5a6166');
     },

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-For Phaser 4 development, consult the [Phaser reference index](docs/phaser.txt) for framework documentation, tutorials, and examples.
+Before changing Phaser code, read the relevant chapters in the [local Phaser Guide](docs/phaser/README.md) and check the [project audit](docs/phaser-audit.md) for known issues. Verify version-sensitive APIs against the installed Phaser types and source. Use the [Phaser reference index](docs/phaser.txt) or the `phaser-docs` MCP server when available for additional API details and examples. Use pnpm and pnpx for commands shown in the guide.
 
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 

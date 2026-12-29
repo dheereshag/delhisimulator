@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
 import { paintSurfaces, windowLight } from './art/surfaces.ts';
+import { headlamp, nightStreet, streetShadows, sunset, tailLamp, vignette, type Scenery } from './art/light.ts';
 import { home } from './art/home.ts';
 import { office } from './art/office.ts';
 import { people } from './art/people.ts';
@@ -52,4 +53,28 @@ function registerLighting(scene: Phaser.Scene): void {
   smog.getContext().fillStyle = '#ead2a4';
   smog.getContext().fillRect(0, 0, 2, 2);
   smog.refresh();
+}
+
+export function registerStreetLighting(scene: Phaser.Scene, props: Scenery[]): void {
+  for (const [key, paint] of Object.entries({ sunset, vignette })) {
+    const overlay = scene.textures.createCanvas(key, 256, 144)!;
+    paint(overlay.getContext());
+    overlay.refresh();
+  }
+
+  const beam = scene.textures.createCanvas('beam', 76, 32)!;
+  headlamp(beam.getContext());
+  beam.refresh();
+
+  const tail = scene.textures.createCanvas('tail', 16, 10)!;
+  tailLamp(tail.getContext());
+  tail.refresh();
+
+  const lights = scene.textures.createCanvas('night-street', WORLD_WIDTH, 352)!;
+  nightStreet(lights.getContext(), props);
+  lights.refresh();
+
+  const shade = scene.textures.createCanvas('street-shadows', WORLD_WIDTH, 240)!;
+  streetShadows(shade.getContext(), props, (key) => scene.textures.get(key).getSourceImage() as HTMLCanvasElement);
+  shade.refresh();
 }

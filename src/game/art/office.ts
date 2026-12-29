@@ -88,7 +88,11 @@ export const office: SpriteSet = {
       monitor(p, 9, 6, f);
       p.rect(10, 14, 7, 1, '#3a3f46');
       p.rect(18, 14, 1, 1, '#3a3f46');
-      p.rect(5, 12, 2, 3, '#ffffff');
+      p.rect(4, 12, 3, 3, '#f3f6df');
+      p.rect(4, 12, 3, 1, '#7e3a22');
+      p.dot(7, 13, '#fff3dd');
+      p.rect(4, 17, 13, 1, '#6f6766');
+      p.rect(4, 18, 2, 5, '#b8b3a6');
       p.rect(20, 13, 4, 2, '#f6f1e4');
     },
   },
@@ -194,7 +198,14 @@ export const office: SpriteSet = {
       p.rect(1, 16, 42, 2, WOOD[2]);
       for (const x of [3, 39]) p.rect(x, 18, 2, 4, '#565c68');
       for (const [x, y] of [[8, 8], [28, 11]]) p.box(x, y, 6, 4, '#c9cfd4', '#ffffff', '#858c92');
-      p.rect(19, 9, 5, 4, '#f6f1e4');
+      p.box(18, 8, 8, 5, '#244465', '#1e2636', '#657491');
+      p.rect(19, 9, 4, 1, '#76dfcb');
+      p.rect(17, 13, 10, 1, '#cbd7db');
+      for (const x of [4, 36]) {
+        p.rect(x, 8, 2, 5, '#86c3cf');
+        p.rect(x, 8, 2, 1, '#406a8a');
+        p.dot(x, 10, '#ffffff');
+      }
       for (const x of [12, 25]) p.box(x, 19, 8, 7, '#30343c', '#565c68', '#1f2228');
     },
   },

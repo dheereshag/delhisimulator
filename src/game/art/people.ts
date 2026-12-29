@@ -12,6 +12,7 @@ interface Look {
   glasses?: boolean;
   moustache?: boolean;
   cap?: string;
+  commuter?: boolean;
 }
 
 /** Darkens (amount < 0) or lightens a colour. */
@@ -32,7 +33,28 @@ function drawPerson(p: Pix, frame: number, look: Look): void {
   const swing = step === 1 ? 1 : step === 2 ? -1 : 0;
   if (dir < 2) drawTorso(p, look, frame, dir, y, swing);
   else drawProfile(p, look, dir, y, swing);
+  if (look.commuter && frame < 12) commuterBag(p, dir, y);
   drawHead(p, look, dir, y);
+}
+
+function satchel(p: Pix, x: number, y: number, w: number): void {
+  p.box(x, y, w, 6, '#9a4027', '#ffb43d', '#48212b');
+  p.rect(x, y + 1, w - 1, 2, '#db6527');
+  p.dot(x + 1, y + 3, '#fff3a8');
+  p.rect(x, y + 1, 1, 4, '#ff9931');
+}
+
+function commuterBag(p: Pix, dir: number, y: number): void {
+  if (dir === 0) {
+    p.line(10, 8 + y, 4, 14 + y, '#492133');
+    p.line(9, 8 + y, 4, 13 + y, '#e28132');
+    satchel(p, 2, 12 + y, 4);
+  } else if (dir === 1) {
+    p.line(5, 8 + y, 10, 13 + y, '#52242a');
+    satchel(p, 7, 11 + y, 6);
+  } else {
+    satchel(p, dir === 2 ? 10 : 2, 9 + y, 4);
+  }
 }
 
 function drawLegs(p: Pix, pants: string, swing: number): void {
@@ -108,6 +130,13 @@ function drawHead(p: Pix, look: Look, dir: number, y: number): void {
   if (dir === 0) {
     p.rect(4, 1 + y, 1, longHair ? 7 : 2, hair);
     p.rect(11, 1 + y, 1, longHair ? 7 : 2, hair);
+    p.rect(5, 2 + y, 2, 1, shade(skin, 24));
+    p.dot(8, 4 + y, skinDark);
+    if (look.commuter) {
+      p.dot(7, 2 + y, hair);
+      p.rect(4, y, 2, 1, '#503032');
+      p.dot(10, y, '#956442');
+    }
     p.dot(6, 3 + y, '#1d1719');
     p.dot(9, 3 + y, '#1d1719');
     if (glasses) p.rect(5, 3 + y, 6, 1, '#1d1719');
@@ -174,6 +203,7 @@ const rider = (look: Look, helmet: boolean): Sprite => ({
     p.line(11, y + 8, 17, 13, shade(look.shirt, -30));
     p.line(11, y + 9, 16, 13, shade(look.shirt, -30));
     p.rect(17, 13, 2, 1, '#b97f56');
+    satchel(p, 4, y + 7, 4);
     drawRiderLegs(p, frame, y, look.pants);
     if (!helmet) return drawBareHead(p, 8, y);
     p.rect(7, y, 7, 6, '#c8452e');
@@ -204,14 +234,15 @@ const pusher = (look: Look): Sprite => ({
     p.line(10, 13, 14, 14, shade(look.shirt, -30));
     p.line(10, 14, 14, 15, shade(look.shirt, -30));
     p.rect(15, 14, 2, 1, '#b97f56');
+    satchel(p, 3, 11, 4);
     drawBareHead(p, 8, 5);
   },
 });
 
 /** A classic step-through scooter, 1.8 m long, facing right. */
 export function drawScooter(p: Pix, x: number, y: number, frame = 0): void {
-  const body = '#4e8a86';
-  const light = '#79b3ad';
+  const body = '#139a99';
+  const light = '#91ede1';
   const dark = '#33605e';
   for (const wx of [x + 4, x + 19]) {
     p.oval(wx, y + 12, 3, 3, '#231f20');
@@ -230,6 +261,10 @@ export function drawScooter(p: Pix, x: number, y: number, frame = 0): void {
   p.rect(x + 16, y + 8, 5, 2, body);
   p.rect(x + 14, y + 1, 5, 1, '#33302f');
   p.rect(x + 18, y + 2, 2, 2, '#f3dd9a');
+  p.rect(x + 3, y + 7, 6, 1, '#ffe697');
+  p.dot(x + 2, y + 8, '#dd8438');
+  p.rect(x + 16, y + 5, 1, 3, '#bceee3');
+  p.rect(x + 17, y + 8, 4, 1, '#9ed4cb');
   p.rect(x + 7, y + 11, 4, 1, '#77797d');
 }
 
@@ -237,7 +272,7 @@ const FORMAL = '#e8e6df';
 export const people: SpriteSet = {
   ...Object.fromEntries(
     Object.entries(OUTFITS).flatMap(([id, look]) => [
-      [`aman-${id}`, person(look)],
+      [`aman-${id}`, person({ ...look, commuter: true })],
       [`ride-${id}`, rider(look, true)],
       [`ride-${id}-bare`, rider(look, false)],
       [`push-${id}`, pusher(look)],

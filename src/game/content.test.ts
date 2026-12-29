@@ -7,8 +7,8 @@ import { office } from './art/office.ts';
 import { people } from './art/people.ts';
 import { render } from './art/pix.ts';
 import { PX_PER_M, REAL_SIZE_M } from './art/scale.ts';
-import { shops } from './art/shops.ts';
-import { street } from './art/street.ts';
+import { balconyWindows, shops } from './art/shops.ts';
+import { CAR_PAINT, street } from './art/street.ts';
 import { SHOP_ITEMS, WORLD_WIDTH } from './config.ts';
 import { resolveZone, WAKE_POS } from './map.ts';
 import { deleteSave, parseSave, restoreState, saveGame, toSave } from './save.ts';
@@ -131,6 +131,40 @@ test('every interaction can be reached on foot from the bed', () => {
   for (const { name, x, y, properties } of objects('interactables')) {
     const radius = properties!.find((p) => p.name === 'radius')!.value as number;
     assert.ok(reached.some(([px, py]) => Math.hypot(px - x, py - y) <= radius), name);
+  }
+});
+
+test('every car paint frame changes the body color without changing its silhouette', () => {
+  const sprite = street.car;
+  const { data, w } = render(sprite);
+  assert.equal(w, sprite.w * CAR_PAINT.length);
+  for (let frame = 0; frame < CAR_PAINT.length; frame++) {
+    const start = frame * sprite.w * 4;
+    const door = start + (w * 10 + 15) * 4;
+    assert.equal(Buffer.from(data.slice(door, door + 3)).toString('hex'), CAR_PAINT[frame].slice(1));
+    for (let y = 0; y < sprite.h; y++) {
+      for (let x = 0; x < sprite.w; x++) {
+        const alpha = (y * w + x) * 4 + 3;
+        assert.equal(data[start + alpha], data[alpha]);
+      }
+    }
+  }
+});
+
+test('night lighting aligns with the window bars above open and closed shops', () => {
+  for (const [name, sprite] of Object.entries(shops)) {
+    if (!name.startsWith('shop-') || name.endsWith('-shut')) continue;
+    const panes = balconyWindows(name);
+    assert.ok(panes.length > 0, name);
+    for (const key of [name, name + '-shut']) {
+      const { data, w, h } = render(shops[key]);
+      for (const pane of panes) {
+        for (let i = 0; i < 5; i++) {
+          const bar = ((h + pane.y) * w + w / 2 + pane.x + 2 + i * 3) * 4;
+          assert.equal(Buffer.from(data.slice(bar, bar + 3)).toString('hex'), '3a3335', key);
+        }
+      }
+    }
   }
 });
 

@@ -30,7 +30,7 @@ function building({ w, floors, wall, light, dark, ground }: Building, shut: bool
       p.specks(0, ROOF, w, h - ROOF, [light, dark], w * floors, w, 0.3);
       // Rain streaks under the parapet
       for (let x = 7; x < w; x += 19) p.rect(x, ROOF, 1, 7 + (x % 9), dark, 0.45);
-      for (let f = 0; f < floors - 1; f++) storey(p, w, ROOF + f * STOREY, f + (parseInt(wall.slice(1), 16) % 6), light, dark);
+      for (let f = 0; f < floors - 1; f++) storey(p, w, ROOF + f * STOREY, floorSeed(wall, f), light, dark);
       p.rect(0, ROOF, 1, h - ROOF, light);
       p.rect(w - 2, ROOF, 2, h - ROOF, dark);
       ground(p, w, h - GROUND, shut);
@@ -95,7 +95,7 @@ function storey(p: Pix, w: number, y: number, seed: number, light: string, dark:
   for (let x = door + 2; x < door + 10; x += 2) p.rect(x, y + 11, 1, 11, '#3a2a20');
   p.rect(door + 2, y + 24, 8, 9, '#6d4c39');
   // Barred window with a curtain
-  const window = seed % 2 ? 32 : w - 50;
+  const window = windowLeft(w, seed);
   p.box(window, y + 11, 18, 14, '#e8dcc0', '#fff6dd', '#8f8374');
   p.rect(window + 1, y + 12, 16, 12, seed % 3 === 1 ? '#e0b768' : '#4b6674');
   p.rect(window + 1, y + 12, 5, 12, ['#a85a4a', '#4a7ba8', '#5f8a5a'][seed % 3]);
@@ -374,12 +374,6 @@ const flats: Building['ground'] = (p, w, y) => {
   p.text(w - 14, y + 11, 'B27', '#30343c');
 };
 
-/** A shop as two sprites: open, and with its shutter down. */
-const shop = (name: string, design: Building): SpriteSet => ({
-  [name]: building(design, false),
-  [`${name}-shut`]: building(design, true),
-});
-
 const mechanic: Sprite = {
   w: 68, h: 46,
   draw: (p) => {
@@ -400,17 +394,44 @@ const mechanic: Sprite = {
   },
 };
 
-export const shops: SpriteSet = {
-  mechanic,
-  ...shop('shop-general', { w: 96, floors: 3, wall: '#d3b083', light: '#e6cba4', dark: '#9a7750', ground: generalStore }),
-  ...shop('shop-salon', { w: 80, floors: 3, wall: '#9db8b0', light: '#bfd3cb', dark: '#6b857e', ground: salon }),
-  ...shop('shop-mobile', { w: 96, floors: 4, wall: '#cfc09a', light: '#e4d8b8', dark: '#958562', ground: mobileShop }),
-  ...shop('shop-sweets', { w: 96, floors: 3, wall: '#d39a86', light: '#e8bba9', dark: '#985f4f', ground: sweetShop }),
-  ...shop('shop-clinic', { w: 96, floors: 3, wall: '#d8d5c8', light: '#efede3', dark: '#a09c8c', ground: clinic }),
-  ...shop('shop-tailor', { w: 96, floors: 3, wall: '#b39aa6', light: '#cdb8c2', dark: '#7b6570', ground: tailor }),
-  'flats-a': building({ w: 96, floors: 4, wall: '#c29b86', light: '#d9b8a5', dark: '#8b6654', ground: flats }, false),
-  'flats-b': building({ w: 80, floors: 3, wall: '#a9b08c', light: '#c4caa9', dark: '#767e5c', ground: flats }, false),
+const buildings: Record<string, Building> = {
+  'shop-general': { w: 96, floors: 3, wall: '#d3b083', light: '#e6cba4', dark: '#9a7750', ground: generalStore },
+  'shop-salon': { w: 80, floors: 3, wall: '#9db8b0', light: '#bfd3cb', dark: '#6b857e', ground: salon },
+  'shop-mobile': { w: 96, floors: 4, wall: '#cfc09a', light: '#e4d8b8', dark: '#958562', ground: mobileShop },
+  'shop-sweets': { w: 96, floors: 3, wall: '#d39a86', light: '#e8bba9', dark: '#985f4f', ground: sweetShop },
+  'shop-clinic': { w: 96, floors: 3, wall: '#d8d5c8', light: '#efede3', dark: '#a09c8c', ground: clinic },
+  'shop-tailor': { w: 96, floors: 3, wall: '#b39aa6', light: '#cdb8c2', dark: '#7b6570', ground: tailor },
+  'flats-a': { w: 96, floors: 4, wall: '#c29b86', light: '#d9b8a5', dark: '#8b6654', ground: flats },
+  'flats-b': { w: 80, floors: 3, wall: '#a9b08c', light: '#c4caa9', dark: '#767e5c', ground: flats },
 };
+
+export const shops: SpriteSet = { mechanic };
+for (const [name, design] of Object.entries(buildings)) {
+  shops[name] = building(design, false);
+  if (name.startsWith('shop-')) shops[name + '-shut'] = building(design, true);
+}
+
+function floorSeed(wall: string, floor: number): number {
+  return floor + parseInt(wall.slice(1), 16) % 6;
+}
+
+function windowLeft(width: number, seed: number): number {
+  return seed % 2 ? 32 : width - 50;
+}
+
+/** Lit panes relative to the building's bottom center, between the painted bars. */
+export function balconyWindows(name: string): Array<{ x: number; y: number }> {
+  const design = buildings[name];
+  if (!design) return [];
+  const { w, floors, wall } = design;
+  const panes = [];
+  for (let floor = 0; floor < floors - 1; floor++) {
+    const seed = floorSeed(wall, floor);
+    if (seed % 3 === 0) continue;
+    panes.push({ x: windowLeft(w, seed) + 1 - w / 2, y: 12 - GROUND - (floors - 1 - floor) * STOREY });
+  }
+  return panes;
+}
 
 function sewingMachine(p: Pix, y: number): void {
   p.box(24, y + 40, 26, 3, '#9a6b48', '#c99a6b', '#5d3d28');

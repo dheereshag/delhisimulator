@@ -1,3 +1,4 @@
+import { CAR_PAINT } from './art/street.ts';
 import { CrossingLights } from './signals.ts';
 import { roadAhead, speedLimit, stopDistance, waitingAtLight } from './traffic.ts';
 import Phaser from 'phaser';
@@ -64,7 +65,7 @@ import {
   unpaidBill,
 } from './simulation.ts';
 import { line } from './story.ts';
-import { registerGameTextures } from './textures.ts';
+import { registerGameTextures, registerStreetLighting } from './textures.ts';
 import type { Devices, FacingDir, MealId, Menu, MenuOption, OutfitId, ShopId, ShopItemId, SimState, ZoneId } from './types.ts';
 import { directionOf, personFrame, Walker } from './walkers.ts';
 
@@ -83,6 +84,7 @@ interface Vehicle {
   sprite: Phaser.Physics.Arcade.Image;
   direction: 1 | -1;
   beam: Phaser.GameObjects.Image;
+  tail: Phaser.GameObjects.Image;
   cruise: number;
   speed: number;
   blockedFor: number;
@@ -159,6 +161,11 @@ export class DelhiScene extends Phaser.Scene {
   private away!: Record<ZoneId, Phaser.GameObjects.Graphics>;
   private windows: Phaser.GameObjects.Image[] = [];
   private lamps: Phaser.GameObjects.Image[] = [];
+  private streetShadows!: Phaser.GameObjects.Image;
+  private streetLights!: Phaser.GameObjects.Image;
+  private goldenHour!: Phaser.GameObjects.Image;
+  private teaSteam!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private tubeGlow!: Phaser.GameObjects.Image;
   private headlight!: Phaser.GameObjects.Image;
 
   private facing: FacingDir = 'down';
@@ -338,7 +345,7 @@ export class DelhiScene extends Phaser.Scene {
       this.props.set((props.key as string) ?? name, image);
       if (name === 'window-view' || name === 'office-window') this.windows.push(image);
       if (name === 'street-light') {
-        this.lamps.push(this.glow(x + 5, y - 67, 0.68), this.glow(x + 6, y + 6, 1).setScale(1.15, 0.43));
+        this.lamps.push(this.glow(x + 5, y - 67, 0.56));
       }
     });
   }
@@ -370,10 +377,13 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private buildStreetLife(): void {
+    registerStreetLighting(this, this.objects('props'));
+    this.streetShadows = this.add.image(0, 240, 'street-shadows').setOrigin(0).setDepth(2.5);
+    this.streetLights = this.add.image(0, 96, 'night-street').setOrigin(0).setDepth(DEPTH_GLOW).setBlendMode(Phaser.BlendModes.ADD);
     this.buildRoadHazards();
     this.buildMarketCrowd();
     this.animateAnimals();
-    this.crossingLights = new CrossingLights(this);
+    this.crossingLights = new CrossingLights(this, DEPTH_GLOW);
     for (const signal of this.crossingLights.signals) {
       const x = signal.x;
       const sprite = this.add.sprite(x, 334, 'person-student', 0).setOrigin(0.5, 1).setDepth(334);
@@ -432,6 +442,7 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private buildTraffic(): void {
+    let paint = 0;
     // Traffic keeps left: the near lane goes east, the far lane goes west.
     for (const [key, x, direction] of [
       ['car', 120, 1], ['auto', 840, 1], ['car', 1460, 1], ['auto', 2100, 1],
@@ -440,10 +451,12 @@ export class DelhiScene extends Phaser.Scene {
     ] as const) {
       const y = direction > 0 ? 362 : 410;
       const sprite = this.physics.add.image(x, y, key, 0).setOrigin(0.5, 1).setFlipX(direction < 0).setDepth(y).setImmovable(true);
+      if (key === 'car') sprite.setFrame(paint++ % CAR_PAINT.length);
       sprite.body.setSize(sprite.width - 2, 8, false).setOffset(1, sprite.height - 9);
       this.trafficObstacles.push(sprite);
-      const beam = this.glow(x, y, 1).setScale(0.68, 0.18);
-      this.traffic.push({ sprite, direction, beam, cruise: this.cruiseSpeed(key), speed: 0, blockedFor: 0, bump: 0 });
+      const beam = this.beam(x + direction * (sprite.width / 2 - 2), y - 9, direction < 0);
+      const tail = this.add.image(x, y, 'tail').setDepth(DEPTH_GLOW).setBlendMode(Phaser.BlendModes.ADD);
+      this.traffic.push({ sprite, direction, beam, tail, cruise: this.cruiseSpeed(key), speed: 0, blockedFor: 0, bump: 0 });
     }
   }
 
@@ -511,6 +524,11 @@ export class DelhiScene extends Phaser.Scene {
     body.updateCenter();
   }
 
+  private beam(x: number, y: number, left: boolean): Phaser.GameObjects.Image {
+    return this.add.image(x, y, 'beam').setFlipX(left).setOrigin(left ? 1 : 0, 0.5)
+      .setDepth(DEPTH_GLOW).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+  }
+
   private glow(x: number, y: number, scale: number): Phaser.GameObjects.Image {
     return this.add.image(x, y, 'glow').setScale(scale).setDepth(DEPTH_GLOW).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
   }
@@ -529,6 +547,7 @@ export class DelhiScene extends Phaser.Scene {
       if (moving) this.movingShadows.push({ actor, shadow });
     }
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.followShadows, this);
+    this.followShadows();
   }
 
   private followShadows(): void {
@@ -589,15 +608,38 @@ export class DelhiScene extends Phaser.Scene {
 
     this.buildShadows();
     this.buildWindowLights();
-    this.headlight = this.glow(0, 0, 0.9);
+    this.headlight = this.beam(0, 0, false);
 
+    this.tubeGlow = this.glow(60, 73, 1).setScale(0.55, 0.26);
+    this.buildAtmosphere();
     this.buildSmog();
+  }
+
+  private buildAtmosphere(): void {
+    const { x, y } = this.prop('tea-stall');
+    this.teaSteam = this.add.particles(x - 9, y - 21, 'smog', {
+      speedX: { min: -3, max: 4 }, speedY: { min: -11, max: -7 },
+      scale: { start: 0.45, end: 1.8 }, alpha: { start: 0.68, end: 0 },
+      lifespan: 1350, frequency: 140, maxAliveParticles: 10,
+    }).setDepth(y + 1).setBlendMode(Phaser.BlendModes.ADD);
+
+    const edges = this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(DEPTH_GLOW + 1);
+    this.goldenHour = this.add.image(0, 0, 'sunset').setOrigin(0).setScrollFactor(0).setDepth(DEPTH_SHADE + 1);
+    const resize = (): void => {
+      edges.setDisplaySize(this.scale.width, this.scale.height);
+      this.goldenHour.setDisplaySize(this.scale.width, this.scale.height);
+    };
+    resize();
+    this.scale.on(Phaser.Scale.Events.RESIZE, resize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, resize));
   }
 
   private buildSmog(): void {
     // Drifting smog, fixed to the screen and only shown on the street
     const smogArea = new Phaser.Geom.Rectangle(-40, 0, this.scale.width + 40, WORLD_HEIGHT);
-    this.scale.on(Phaser.Scale.Events.RESIZE, () => (smogArea.width = this.scale.width + 40));
+    const resize = (): void => { smogArea.width = this.scale.width + 40; };
+    this.scale.on(Phaser.Scale.Events.RESIZE, resize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, resize));
     this.smog = this.add
       .particles(0, 0, 'smog', {
         emitZone: { type: 'random', source: smogArea },
@@ -734,18 +776,24 @@ export class DelhiScene extends Phaser.Scene {
 
     this.night.room.setAlpha(0.62 * (1 - inRoom));
     this.night.corridor.setAlpha(0.3 * (1 - day));
-    this.night.street.setAlpha(0.56 * (1 - day));
+    this.night.street.setAlpha(0.46 * (1 - day));
     this.night.office.setAlpha(officeOpen ? 0 : 0.6);
     this.updateLighting(day, devices.curtainsOpen);
     const working = isWorkTime(this.state);
     for (const person of this.staff) person.setVisible(working);
     this.vendor.setVisible(this.within(SHOP_HOURS));
+    this.teaSteam.emitting = this.vendor.visible;
     for (const { sprite, body } of this.standing) body.enable = sprite.visible;
     for (const name of SHOPFRONTS) this.prop(name).setTexture(this.within(SHOP_HOURS) ? name : `${name}-shut`, 0);
   }
 
   private updateLighting(day: number, curtainsOpen: boolean): void {
     const { minuteOfDay } = this.state;
+    const morning = minuteOfDay < 720;
+    const warmth = Math.max(0, 1 - Math.abs(minuteOfDay - (morning ? 405 : 1060)) / 96);
+    this.goldenHour.setFlipX(!morning).setAlpha(warmth * (morning ? 0.55 : 0.88));
+    this.streetShadows.setAlpha(day * 0.34);
+    this.streetLights.setAlpha(1 - day);
     this.festoons.setAlpha(this.within(SHOP_HOURS) ? 1 - day : 0);
     this.sunbeam.setAlpha(curtainsOpen ? day * 0.82 : 0);
     this.sunbeam.setFlipX(minuteOfDay >= 720).setX(minuteOfDay >= 720 ? 82 : 56);
@@ -916,7 +964,8 @@ export class DelhiScene extends Phaser.Scene {
     if (this.state.petrolL > 0) this.audio.runEngine(fast / TOP_SPEED, throttle !== 0);
     else this.audio.setLoop('engine', 0);
 
-    this.headlight.setPosition(x + (this.player.flipX ? -40 : 40), y - 6);
+    const left = this.player.flipX;
+    this.headlight.setFlipX(left).setOrigin(left ? 1 : 0, 0.5).setPosition(x + (left ? -10 : 10), y - 12);
     this.headlight.setAlpha(0.7 * (1 - daylight(this.state.minuteOfDay)));
 
     if (this.state.helmet || this.state.challanDay === this.state.day) return;
@@ -1301,17 +1350,26 @@ export class DelhiScene extends Phaser.Scene {
 
     for (const vehicle of this.traffic) {
       const { sprite, direction } = vehicle;
+      const previousSpeed = vehicle.speed;
       this.updateDriver(vehicle, dt);
       this.bumpTraffic(vehicle, dt);
       sprite.setVelocityX(vehicle.speed * direction);
-      vehicle.beam.setPosition(sprite.x + direction * (sprite.width / 2 + 12), sprite.y - 6);
 
       if (sprite.texture.key === 'auto' && vehicle.speed > 5) sprite.setFrame(Math.floor(this.time.now / 90) % 2);
       if (direction > 0 ? sprite.x > WORLD_WIDTH + 60 : sprite.x < -60) {
         sprite.body!.reset(direction > 0 ? -60 : WORLD_WIDTH + 60, sprite.y);
         vehicle.cruise = this.cruiseSpeed(sprite.texture.key);
       }
+      this.updateVehicleLights(vehicle, previousSpeed);
     }
+  }
+
+  private updateVehicleLights({ sprite, beam, tail, direction, speed }: Vehicle, previousSpeed: number): void {
+    const front = direction * (sprite.width / 2 - 2);
+    beam.setPosition(sprite.x + front, sprite.y - 9);
+    tail.setPosition(sprite.x - front, sprite.y - 10);
+    const braking = speed < previousSpeed || speed < 2;
+    tail.setAlpha(braking ? 0.95 : beam.alpha * 0.55);
   }
 
   /** The glass doors slide open by themselves during office hours, and always from the inside. */
@@ -1498,6 +1556,7 @@ export class DelhiScene extends Phaser.Scene {
     this.prop('main-gate').setFrame(Number(mainGateOpen));
     this.prop('light-switch').setFrame(Number(lightOn));
     this.prop('fan-switch').setFrame(Number(fanOn));
+    this.tubeGlow.setAlpha(lightOn && power ? 0.48 : 0);
     this.prop('tubelight').setFrame(Number(lightOn && power));
     this.prop('purifier').setFrame(Number(purifierOn && power));
     this.prop('curtains').setFrame(Number(curtainsOpen));
@@ -1871,6 +1930,8 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private onShutdown(): void {
+    this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.followShadows, this);
+    this.events.off(Phaser.Scenes.Events.RENDER, this.placePopups, this);
     this.bridge.unbindCommands();
     this.audio.dispose();
   }

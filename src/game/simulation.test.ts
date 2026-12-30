@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseSave, restoreState, toSave } from './save.ts';
-import { JOB, KMH, MONTH, POLICE, POWER, SCOOTER, SPEED, WORLD_WIDTH } from './config.ts';
+import { HEALTH, JOB, KMH, MONTH, POLICE, POWER, RENT, SCOOTER, SPEED, WORLD_WIDTH } from './config.ts';
 import {
   advanceMinutes,
   applyCollapse,
@@ -27,10 +27,12 @@ import {
   payChallan,
   payElectricity,
   kicksNeeded,
+  paidAhead,
   payRent,
   recordRedLight,
   rentOwed,
   unpaidBill,
+  weakness,
 } from './simulation.ts';
 import type { SimState } from './types.ts';
 
@@ -149,7 +151,7 @@ test('work accrues by the minute and stops at closing time', () => {
   assert.equal(done.minuteOfDay, JOB.endMinute);
   assert.equal(done.workedToday, 10);
   assert.equal(done.balanceInr, 0);
-  assert.equal(done.monthPay, 10 * JOB.wageInrPerMin);
+  assert.equal(done.monthPay, Math.round(10 * JOB.wageInrPerMin));
 });
 
 test('first rent comes due after payday and renews every 30 days', () => {
@@ -162,17 +164,19 @@ test('first rent comes due after payday and renews every 30 days', () => {
   assert.match(buildSnapshot(paid).rentNote, /due in 30 days/);
 });
 
-test('collapse fees can push cash below zero', () => {
+test('a collapse costs what he has, up to the fee, and never ends the run', () => {
   const after = applyCollapse(awake({ health: 0, balanceInr: 50, zone: 'street', riding: true }));
   assert.equal(after.zone, 'room');
   assert.equal(after.riding, false);
-  assert.equal(after.health, 45);
-  assert.equal(after.balanceInr, -250);
+  assert.equal(after.health, HEALTH.collapseRecovery);
+  assert.equal(after.balanceInr, 0);
+  assert.equal(applyCollapse(awake({ health: 0, balanceInr: 5000 })).balanceInr, 5000 - HEALTH.collapseFeeInr);
 });
 
 test('late rent grows daily and eventually costs him his power', () => {
   const late = awake({ day: 8, rentDueDay: 6, balanceInr: 5000 });
-  assert.equal(rentOwed(late), 4900);
+  assert.equal(rentOwed(late), 4500 + 2 * RENT.lateFeePerDayInr);
+  assert.equal(rentOwed({ ...late, day: 90 }), 4500 + RENT.lateDaysMost * RENT.lateFeePerDayInr);
   assert.equal(hasPower(late), true);
   const later = { ...late, day: 9 };
   assert.equal(hasPower(later), false);
@@ -195,7 +199,7 @@ test('a working week is sustainable with food and clean air, but not without foo
     return state;
   };
   assert.ok(week(1, true).health > 60);
-  assert.equal(week(0, true).health < 30, true);
+  assert.ok(week(0, true).health < week(1, true).health - 30);
   assert.ok(week(1, true).health > week(1, false).health);
 });
 
@@ -236,14 +240,14 @@ test('a camera fine can arrive after midnight and is only collected once', () =>
   assert.deepEqual(fined.cameraDue, []);
 });
 
-test('a fine that bankrupts the player stops the clock before midnight payroll', () => {
+test('a fine takes what is there, and payday comes all the same', () => {
   const rider = awake({
-    day: MONTH, minuteOfDay: 1440 - POLICE.deliveryMinutes, riding: true,
-    balanceInr: POLICE.redLightInr - 1, monthPay: 6000,
+    day: 6, minuteOfDay: 1440 - POLICE.deliveryMinutes, riding: true,
+    balanceInr: POLICE.redLightInr - 1, monthPay: 600,
   });
   const end = advanceMinutes(recordRedLight(rider, 0), 60);
-  assert.equal(end.balanceInr, -1);
-  assert.equal(end.minuteOfDay, 0);
+  assert.equal(end.balanceInr, 600);
+  assert.equal(end.cameraFines, 1);
 });
 
 test('an official receipt clears pending camera fines and protects the rider until midnight', () => {
@@ -259,9 +263,9 @@ test('an official receipt clears pending camera fines and protects the rider unt
 
 test('helmet enforcement at a crossing offers two ways to pay', () => {
   const rider = awake({ balanceInr: 340, day: 3, riding: true, helmet: false });
-  assert.equal(payBribe(rider).balanceInr, 140);
+  assert.equal(payBribe(rider).balanceInr, 340 - POLICE.bribeInr);
   assert.equal(payBribe(rider).challanDay, 0);
-  assert.equal(payChallan(rider).balanceInr, -660);
+  assert.equal(payChallan(rider).balanceInr, 0);
   assert.equal(payChallan(rider).challanDay, 3);
 });
 
@@ -272,12 +276,36 @@ test('groceries are finite per shop, unavailable at tea stalls and replenished o
   const bought = buyItem(start, 'general_store', 'groceries');
   assert.equal(bought.groceries, 2);
   assert.equal(bought.balanceInr, start.balanceInr - 70);
-  assert.equal(bought.stock.general_store.groceries, 0);
+  assert.equal(bought.stock.general_store.groceries, 1);
   assert.equal(bought.stock.sabzi.groceries, 1);
-  assert.equal(buyItem(bought, 'general_store', 'groceries'), bought);
+  const last = buyItem(bought, 'general_store', 'groceries');
+  assert.equal(last.stock.general_store.groceries, 0);
+  assert.equal(buyItem(last, 'general_store', 'groceries'), last);
   assert.equal(applyMeal(bought, 'dal_rice').groceries, 1);
   assert.deepEqual(advanceMinutes(bought, 1440 - bought.minuteOfDay).stock, dailyStock(2));
-  assert.equal(dailyStock(3).general_store.groceries, 0);
+});
+
+test('there is something to eat near home on every day', () => {
+  for (let day = 1; day < 40; day++) {
+    const { general_store: shop, chai_tapri: stall } = dailyStock(day);
+    assert.ok(shop.groceries > 0 && shop.samosa > 1 && stall.samosa > 3 && stall.tea > 7, `day ${day}`);
+  }
+});
+
+test('hunger weakens slowly at the end, so that a careless day hurts and does not finish him', () => {
+  const lost = (health: number): number => health - advanceMinutes(awake({ health, minuteOfDay: 600 }), 60).health;
+  assert.ok(lost(90) > 1.6 * lost(20));
+  assert.ok(lost(20) > 0);
+  assert.equal(weakness(HEALTH.savesBelow), 1);
+});
+
+test('two quick presses do not pay two months', () => {
+  const paid = payRent(awake({ balanceInr: 20_000, day: 31 }));
+  assert.ok(paidAhead(paid));
+  assert.equal(payRent(paid), paid);
+  const late = payRent(awake({ balanceInr: 20_000, day: 31 + RENT.lateDaysMost }));
+  assert.equal(payRent(late), late, 'nor when the first was late');
+  assert.ok(!paidAhead({ ...paid, day: paid.rentDueDay - RENT.earlyDays }), 'two weeks before the day she takes it');
 });
 
 test('shops enforce hours, affordability, appointments and service time', () => {
@@ -315,7 +343,7 @@ test('service consumes time and money and restores mileage and starting reliabil
   assert.equal(serviceScooter(fresh), fresh);
   assert.ok(kicksNeeded(0.25, worn.wear) > kicksNeeded(0.25, fresh.wear));
   assert.ok(burnPetrol(worn, 1000).petrolL < burnPetrol(fresh, 1000).petrolL);
-  assert.equal(burnPetrol(worn, 2000).wear, 100);
+  assert.equal(burnPetrol(worn, 5000).wear, 100);
 });
 
 test('only time away after arrival during the shift reduces pay, including time shopping', () => {
@@ -326,7 +354,7 @@ test('only time away after arrival during the shift reduces pay, including time 
   const away = buyItem({ ...atWork, zone: 'street' }, 'general_store', 'groceries');
   assert.equal(away.balanceInr, atWork.balanceInr - 70);
   assert.equal(away.outsideMinutes, 3);
-  assert.equal(away.pendingDeductionInr, 3);
+  assert.equal(away.pendingDeductionInr, 3 * JOB.outsidePenaltyInr);
   assert.equal(qualifiesToday(away), false);
   assert.equal(advanceMinutes({ ...away, zone: 'office' }, 5).outsideMinutes, 3);
   assert.equal(advanceMinutes(away, 80).outsideMinutes, 40);
@@ -335,13 +363,14 @@ test('only time away after arrival during the shift reduces pay, including time 
 
 test('the final shift counts toward the weekly appraisal and the bonus accrues once', () => {
   const end = awake({ day: 6, goodDays: 4, workedToday: 480, arrivedAt: 570, minuteOfDay: 1439 });
-  const paid = advanceMinutes(end, 1441);
+  const paid = advanceMinutes(end, 1);
   assert.equal(paid.lastBonus, JOB.bonusInr);
   assert.equal(paid.goodDays, 0);
-  assert.equal(paid.balanceInr, end.balanceInr);
-  assert.equal(advanceMinutes(paid, 1).monthPay, JOB.bonusInr);
+  assert.equal(paid.monthPay, 0);
+  assert.equal(paid.balanceInr, end.balanceInr + JOB.bonusInr);
+  assert.equal(advanceMinutes(paid, 1440).balanceInr, paid.balanceInr);
   for (const miss of [{ arrivedAt: 571 }, { workedToday: 479 }, { outsideMinutes: 1 }]) {
-    assert.equal(advanceMinutes({ ...end, ...miss }, 1441).lastBonus, 0);
+    assert.equal(advanceMinutes({ ...end, ...miss }, 1).lastBonus, 0);
   }
 });
 
@@ -349,27 +378,27 @@ test('53 minutes outside leave cash untouched and only reduce future wages', () 
   const start = awake({ zone: 'street', arrivedAt: 509, minuteOfDay: 540 });
   const away = advanceMinutes(start, 53);
   assert.equal(away.balanceInr, start.balanceInr);
-  assert.equal(away.pendingDeductionInr, 53);
+  assert.equal(away.pendingDeductionInr, 53 * JOB.outsidePenaltyInr);
   const back = applyWork({ ...away, zone: 'office' }, 15);
   assert.equal(back.balanceInr, start.balanceInr);
-  assert.equal(back.pendingDeductionInr, 53);
+  assert.equal(back.pendingDeductionInr, 53 * JOB.outsidePenaltyInr);
   const worked = applyWork(back, 30);
   assert.equal(worked.balanceInr, start.balanceInr);
-  const paid = advanceMinutes({ ...worked, day: 30, minuteOfDay: 1439 }, 1);
-  assert.equal(paid.balanceInr, start.balanceInr + 37);
+  const paid = advanceMinutes({ ...worked, day: 6, minuteOfDay: 1439 }, 1);
+  assert.equal(paid.balanceInr, start.balanceInr + Math.round(worked.monthPay - 53 * JOB.outsidePenaltyInr));
   assert.equal(paid.pendingDeductionInr, 0);
 });
 
 test('sleep before arrival docks only shift minutes from future salary', () => {
   const start = awake({ minuteOfDay: 525 });
   const nap = applySleep(start);
-  assert.equal(nap.pendingDeductionInr, 45);
+  assert.equal(nap.pendingDeductionInr, 45 * JOB.outsidePenaltyInr);
   assert.equal(nap.balanceInr, start.balanceInr);
   const back = applyWork({ ...nap, zone: 'office' }, 60);
   assert.equal(back.balanceInr, start.balanceInr);
-  assert.equal(back.pendingDeductionInr, 45);
-  assert.equal(applySnooze(awake({ minuteOfDay: 535 })).pendingDeductionInr, 5);
-  assert.equal(applySleep(awake({ minuteOfDay: 1070, arrivedAt: 550 })).pendingDeductionInr, 10);
+  assert.equal(back.pendingDeductionInr, 45 * JOB.outsidePenaltyInr);
+  assert.equal(applySnooze(awake({ minuteOfDay: 535 })).pendingDeductionInr, 5 * JOB.outsidePenaltyInr);
+  assert.equal(applySleep(awake({ minuteOfDay: 1070, arrivedAt: 550 })).pendingDeductionInr, 10 * JOB.outsidePenaltyInr);
 });
 
 test('Sunday exempts naps, snoozes and absences and has no paid shift', () => {
@@ -379,4 +408,9 @@ test('Sunday exempts naps, snoozes and absences and has no paid shift', () => {
   const office = { ...sunday, zone: 'office' as const };
   assert.equal(applyWork(office, 60), office);
   assert.equal(advanceMinutes(office, 1).arrivedAt, null);
+});
+
+test('half a rupee off his wages does not keep a game from being saved', () => {
+  const spot = { x: 100, y: 100 };
+  assert.equal(parseSave(toSave({ ...createInitialState(), pendingDeductionInr: 12.5 }, spot, spot))?.pendingDeductionInr, 12.5);
 });

@@ -1,5 +1,28 @@
 import { OUTFITS } from '../config.ts';
 import type { Pix } from './pix.ts';
+import { abroadIcons } from './icons/abroad.ts';
+import { bankIcons } from './icons/bank.ts';
+import { bodyIcons } from './icons/body.ts';
+import { cityIcons } from './icons/city.ts';
+import { datingIcons } from './icons/dating.ts';
+import { enclaveIcons } from './icons/enclave.ts';
+import { farmIcons } from './icons/farm.ts';
+import { festivalsIcons } from './icons/festivals.ts';
+import { flightsIcons } from './icons/flights.ts';
+import { flatIcons } from './icons/flat.ts';
+import { garageIcons } from './icons/garage.ts';
+import { gigIcons } from './icons/gig.ts';
+import { gymIcons } from './icons/gym.ts';
+import { missionsIcons } from './icons/missions.ts';
+import { outingsIcons } from './icons/outings.ts';
+import { papersIcons } from './icons/papers.ts';
+import { propertyIcons } from './icons/property.ts';
+import { questsIcons } from './icons/quests.ts';
+import { radioIcons } from './icons/radio.ts';
+import { recordsIcons } from './icons/records.ts';
+import { socialIcons } from './icons/social.ts';
+import { stallIcons } from './icons/stall.ts';
+import { weatherIcons } from './icons/weather.ts';
 
 function bottle(color: string, cap: string) {
   return (p: Pix): void => {
@@ -271,10 +294,15 @@ const outfit = (shirt: string, pants: string) => (p: Pix): void => {
   p.rect(9, 11, 2, 4, pants);
 };
 
-export type IconId = keyof typeof drawn | keyof typeof OUTFITS;
+const features = {
+  ...abroadIcons, ...bankIcons, ...bodyIcons, ...cityIcons, ...datingIcons, ...enclaveIcons, ...farmIcons, ...festivalsIcons, ...flatIcons, ...flightsIcons, ...garageIcons, ...gigIcons, ...gymIcons, ...missionsIcons, ...outingsIcons, ...papersIcons, ...propertyIcons, ...questsIcons, ...radioIcons, ...recordsIcons, ...socialIcons, ...stallIcons, ...weatherIcons,
+};
+
+export type IconId = keyof typeof drawn | keyof typeof features | keyof typeof OUTFITS;
 
 export const icons = {
   ...drawn,
+  ...features,
   ...Object.fromEntries(Object.entries(OUTFITS).map(([id, { shirt, pants }]) => [id, outfit(shirt, pants)])),
 } as Record<IconId, (p: Pix) => void>;
 

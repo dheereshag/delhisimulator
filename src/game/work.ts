@@ -1,150 +1,124 @@
-import { regressionMenu, reproduce } from './regression.ts';
 import { interviewReminder, nextInterviewReminder } from './career.ts';
-import { companyFor } from './companies.ts';
+import { companyFor, jobOn } from './companies.ts';
 import { gameOver } from './finance.ts';
-import { applyWork, formatClock, isWorkTime } from './simulation.ts';
-import type { Menu, SimState } from './types.ts';
+import { nextPart } from './life/office/day.ts';
+import { teamShare } from './life/office/duties.ts';
+import { countForPlan, credit } from './life/office/standing.ts';
+import { happened, patchToday, tick, todayOf } from './life/office/state.ts';
+import { grade, GRADES, makeTicket, queueFor, type Grade, type Ticket, type TicketKind } from './life/office/tickets.ts';
+import { gain, mastery } from './life/skills.ts';
+import { track } from './life/stats.ts';
+import { advanceMinutes, applyWork, isWorkTime } from './simulation.ts';
+import type { SimState } from './types.ts';
 
-const testMinutes = 30;
+/** What one ticket takes out of the day. */
+export const TICKET_MINUTES = 45;
+/** Letting the clock do the work pays the hours, but not all of them. */
+export const IDLE_SHARE = 0.85;
 
-interface Result {
-  state: SimState;
-  page: string | null;
-  message?: string;
-  routine?: boolean;
+/** Share of the pot by ticket. After the third the boss says “leave some for tomorrow”. */
+const SHARES = [0.45, 0.45, 0.45, 0.2, 0.2] as const;
+
+export const pot = (state: SimState): number => Math.round((40 + jobOn(state).rank * 35) * (1 + mastery(state, 'smarts')) * teamShare(state));
+
+export interface InTray { kind: TicketKind; seed: number; pay: number; done: boolean }
+
+export function inTray(state: SimState): InTray[] {
+  const { company } = jobOn(state);
+  if (!company) return [];
+  const { tickets } = todayOf(state);
+  const closed = closedOf(state);
+  const pay = Math.round(pot(state) * (SHARES[tickets] ?? 0));
+  return queueFor(company, state.day).map((kind, i) => ({ kind, seed: state.day * 101 + i, pay, done: closed.includes(i) }));
 }
 
-// Run real sample inputs against the candidate patches. A second, boundary case catches near misses.
-type Sample = [a: number, b: number, expected: number];
-const patches = {
-  'a + b': (a: number, b: number) => a + b,
-  'a − b': (a: number, b: number) => a - b,
-  'a × b': (a: number, b: number) => a * b,
-  'floor(a / b)': (a: number, b: number) => Math.floor(a / b),
-  'ceil(a / b)': (a: number, b: number) => Math.ceil(a / b),
-  'a % b': (a: number, b: number) => a % b,
-  'max(0, a − b)': (a: number, b: number) => Math.max(0, a - b),
-  'min(a, b)': (a: number, b: number) => Math.min(a, b),
-  'max(a, b)': (a: number, b: number) => Math.max(a, b),
+/** A day that was saved before he could choose only knows how many there were. */
+function closedOf(state: SimState): number[] {
+  const { tickets, closed } = todayOf(state);
+  return closed.length < tickets ? Array.from({ length: tickets }, (_, i) => i) : closed;
+}
+
+/** Harder with the rung, a little easier for somebody who has just started. */
+export const difficulty = (state: SimState): number => Math.min(5, jobOn(state).rank + Number(state.day > 14));
+
+export const ticketAt = (state: SimState, index: number): Ticket => {
+  const { kind, seed } = inTray(state)[index];
+  return makeTicket(kind, seed, difficulty(state));
 };
 
-interface Ticket {
-  spec: string;
-  cases: [Sample, Sample];
-  choices: (keyof typeof patches)[];
+export function atWork(state: SimState): boolean {
+  return state.zone === 'office' && !state.incident && state.health > 0 && !gameOver(state) && isWorkTime(state);
 }
 
-function ticket(state: SimState): Ticket {
-  const n = 4 + (state.day * 7) % 19;
-  const odd = state.day % 2;
-  switch (companyFor(state).id) {
-    case 'base':
-      return odd
-        ? { spec: 'Add a bonus b to salary a', cases: [[n * 100, 80, n * 100 + 80], [80, 0, 80]], choices: ['a − b', 'a + b', 'a × b'] }
-        : { spec: 'Pay a hours at ₹b per hour', cases: [[n, 120, n * 120], [0, 120, 0]], choices: ['a × b', 'a + b', 'max(a, b)'] };
-    case 'chai':
-      return odd
-        ? { spec: 'Bill a less coupon b, never negative', cases: [[n * 5, 10, n * 5 - 10], [10, 25, 0]], choices: ['a − b', 'min(a, b)', 'max(0, a − b)'] }
-        : { spec: 'Limit order a to stock b', cases: [[n, n + 5, n], [9, 0, 0]], choices: ['min(a, b)', 'max(a, b)', 'a − b'] };
-    case 'metro':
-      return odd
-        ? { spec: 'Peak of two gate counts a and b', cases: [[n, n + 4, n + 4], [8, 3, 8]], choices: ['min(a, b)', 'max(a, b)', 'a + b'] }
-        : { spec: 'Change from yesterday b to today a, including losses', cases: [[n + 8, n, 8], [3, 8, -5]], choices: ['max(0, a − b)', 'a + b', 'a − b'] };
-    case 'sector':
-      return odd
-        ? { spec: 'Trucks for a crates, capacity b', cases: [[n * 8, 8, n], [9, 8, 2]], choices: ['floor(a / b)', 'ceil(a / b)', 'a % b'] }
-        : { spec: 'Loose crates after filling boxes of b from a', cases: [[n * 8 + 3, 8, 3], [8, 8, 0]], choices: ['a % b', 'ceil(a / b)', 'floor(a / b)'] };
-    case 'bharat':
-      return odd
-        ? { spec: 'Full teams of b from a riders', cases: [[n * 3, 3, n], [8, 3, 2]], choices: ['a % b', 'ceil(a / b)', 'floor(a / b)'] }
-        : { spec: 'Open jobs a after b dispatches, floor at zero', cases: [[n, 3, n - 3], [5, 9, 0]], choices: ['max(0, a − b)', 'a − b', 'max(a, b)'] };
-  }
+/** The first ticket he may still start before the lights go out, or -1. Every other open one will do as well. */
+export function nextTicket(state: SimState): number {
+  if (!atWork(state) || companyFor(state).endMinute - state.minuteOfDay < TICKET_MINUTES) return -1;
+  return inTray(state).findIndex(({ done }) => !done);
 }
 
-function skipUntil(state: SimState): number {
-  const end = companyFor(state).endMinute;
-  return Math.min(nextInterviewReminder(state) ?? end, end);
+export interface TicketResult { state: SimState; grade: Grade; pay: number }
+
+/** Closes one ticket: the minutes, the money, the plan and what he learned. */
+export function finishTicket(state: SimState, mistakes: number, seconds: number, index = nextTicket(state)): TicketResult | null {
+  const ticket = inTray(state)[index];
+  if (nextTicket(state) < 0 || !ticket || ticket.done) return null;
+  const { kind, pay } = ticket;
+  const result = grade(kind, mistakes, seconds);
+  const later = applyWork(state, TICKET_MINUTES);
+  if (gameOver(later) || later.health <= 0) return { state: later, grade: result, pay: 0 };
+  const earned = Math.round(pay * GRADES[result].share);
+  const paid = { ...later, monthPay: later.monthPay + earned, ticketBonus: later.ticketBonus + earned };
+  return { state: count(gain(track(paid, 'tickets'), 'smarts', result === 'rough' ? 3 : 8), result, index), grade: result, pay: earned };
 }
 
-function patchMenu(state: SimState): Menu {
-  const { spec, cases, choices } = ticket(state);
-  const tests = cases.map(([a, b, expected]) => '(' + a + ', ' + b + ') → ' + expected);
-  return {
-    title: spec + ' · ' + tests.join(' · ') + ' · Run tests · 30 min',
-    options: choices.map((label, i) => ({ id: String(i), label, icon: 'screen' })),
-  };
+const EXTRA_CREDITS = 2;
+
+function count(state: SimState, result: Grade, index: number): SimState {
+  const today = todayOf(state);
+  const tickets = today.tickets + 1;
+  const extra = today.promised > 0 && tickets > today.promised && tickets <= today.promised + EXTRA_CREDITS && result !== 'rough';
+  const next = countForPlan(patchToday(state, { tickets, closed: [...closedOf(state), index], clean: today.clean + Number(result === 'clean') }), 'tickets');
+  return extra ? credit(next, 'extra') : next;
 }
 
-export function workMenu(state: SimState, page = 'desk'): Menu {
-  const company = companyFor(state);
-  if (state.zone !== 'office' || state.phase !== 'exploring' || state.incident || state.health <= 0 || gameOver(state)) {
-    return { title: 'Visit your desk to work.', options: [] };
-  }
-  const hours = formatClock(company.startMinute) + '–' + formatClock(company.endMinute);
-  if (!isWorkTime(state)) return { title: company.name + ' · Mon–Sat · ' + hours, options: [] };
-  const remaining = company.endMinute - state.minuteOfDay;
-  const stop = skipUntil(state);
-  const skip = stop === company.endMinute ? 'Skip to shift end' : 'Work until interview reminder';
-  const canPatch = !state.ticketBonus && remaining >= testMinutes;
-  const review = state.day % 3 === 0;
-  const duty = review ? 'Reproduce a reported bug' : company.duty;
-  if (page === 'patch' && canPatch) return review ? regressionMenu(state) : patchMenu(state);
-  const reward = state.ticketBonus ? 'Done today' : '30 min · +₹' + bonus(state);
-  return {
-    title: company.name + ' · ' + hours + ' · ' + company.culture,
-    options: [
-      { id: 'patch', label: duty + ' · ' + reward, icon: 'screen', disabled: !canPatch },
-      { id: 'routine', label: 'Work normally · Stop anytime', icon: 'job' },
-      { id: 'finish', label: skip + ' · ' + (stop - state.minuteOfDay) + ' min paid', icon: 'next' },
-    ],
-  };
+/** Minutes of the shift spent looking at a screen. Paid, less than work. */
+export function idle(state: SimState, minutes: number): SimState {
+  const later = applyWork(state, minutes);
+  if (later === state) return state;
+  const spent = later.workedToday - state.workedToday;
+  const wages = Math.round((later.monthPay - state.monthPay) * IDLE_SHARE);
+  return patchToday({ ...later, monthPay: state.monthPay + wages }, { idled: todayOf(state).idled + Math.max(0, spent) });
 }
 
-function bonus(state: SimState): number {
-  return 100 + (state.career.rank - Number(state.day < state.career.startDay)) * 50;
+/** The next minute that wants something from him: an interview, a part of the day, or the end of it. */
+export function skipTo(state: SimState): number {
+  const { endMinute } = companyFor(state);
+  return Math.min(nextInterviewReminder(state) ?? endMinute, nextPart(state) ?? endMinute, endMinute);
 }
 
-function testPatch(state: SimState, id: string): string | null {
-  const { choices, cases } = ticket(state);
-  const run = patches[choices[Number(id)]];
-  for (const [a, b, expected] of cases) {
-    const output = run(a, b);
-    if (output !== expected) {
-      return 'Failed (' + a + ', ' + b + ') · Got ' + output + ', expected ' + expected + '. Revise at desk.';
-    }
-  }
-  return null;
+export function skip(state: SimState, to = skipTo(state)): { state: SimState; message: string | null } {
+  if (!atWork(state)) return { state, message: null };
+  const later = idle(state, to - state.minuteOfDay);
+  if (gameOver(later) || later.health <= 0) return { state: later, message: null };
+  return { state: later, message: interviewReminder(later, state) };
 }
 
-function runTests(state: SimState, id: string): Result {
-  const later = applyWork(state, testMinutes);
-  if (gameOver(later) || later.health <= 0) return { state: later, page: null };
-  let success = 'Both tests passed. Merged!';
-  if (state.day % 3 === 0) {
-    const report = reproduce(state, id);
-    if (!report) return { state: later, page: null, message: 'Output matched the expected value. Try a different input.' };
-    success = report;
-  } else {
-    const failure = testPatch(state, id);
-    if (failure) return { state: later, page: null, message: failure };
-  }
-  const ticketBonus = bonus(state);
-  return {
-    state: { ...later, ticketBonus, monthPay: later.monthPay + ticketBonus, mood: 'happy' },
-    page: null, message: success + ' +₹' + ticketBonus + ' on your next payslip.',
-  };
+/** The lights are half off. One more ticket, for the feeling and a little money. Once an evening. */
+export function mayStay(state: SimState): boolean {
+  const { endMinute } = companyFor(state);
+  return state.zone === 'office' && !state.incident && state.arrivedAt !== null && state.minuteOfDay >= endMinute && state.minuteOfDay < endMinute + 60 &&
+    !happened(state, 'late') && inTray(state).some(({ done }) => !done);
 }
 
-export function workChoice(state: SimState, page: string, id: string): Result {
-  const menu = workMenu(state, page);
-  if (!menu.options.some(option => option.id === id && !option.disabled)) return { state, page: null };
-  if (id === 'routine') return { state, page: null, routine: true };
-  if (id === 'patch') return { state, page: 'patch' };
-  if (id === 'finish') {
-    const later = applyWork(state, skipUntil(state) - state.minuteOfDay);
-    if (gameOver(later) || later.health <= 0) return { state: later, page: null };
-    const message = interviewReminder(later, state) ?? 'Shift over. Wages added to month-end pay.';
-    return { state: later, page: null, message };
-  }
-  return runTests(state, id);
+export function overtime(state: SimState, mistakes: number, seconds: number): TicketResult | null {
+  if (!mayStay(state)) return null;
+  const index = inTray(state).findIndex(({ done }) => !done);
+  const { kind } = inTray(state)[index];
+  const result = grade(kind, mistakes, seconds);
+  const pay = Math.round(pot(state) * 0.35 * GRADES[result].share);
+  const later = advanceMinutes(state, TICKET_MINUTES);
+  if (gameOver(later) || later.health <= 0) return { state: later, grade: result, pay: 0 };
+  const paid = credit(tick(gain(track(later, 'tickets'), 'smarts', 6), 'late'), 'overtime');
+  const { tickets } = todayOf(paid);
+  return { state: countForPlan(patchToday({ ...paid, monthPay: paid.monthPay + pay }, { tickets: tickets + 1, closed: [...closedOf(paid), index] }), 'tickets'), grade: result, pay };
 }

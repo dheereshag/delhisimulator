@@ -1,4 +1,3 @@
-import { drawScooter } from './people.ts';
 import type { Pix, SpriteSet } from './pix.ts';
 
 export const CAR_PAINT = ['#e9e5da', '#c44d44', '#6195aa', '#dfac44'];
@@ -25,7 +24,6 @@ const LITTER: Array<(p: Pix) => void> = [
 ];
 
 export const street: SpriteSet = {
-  scooter: { w: 26, h: 17, outline: true, draw: (p) => drawScooter(p, 1, 1) },
   'tea-stall': {
     w: 34, h: 33, outline: true,
     draw: (p) => {
@@ -350,7 +348,7 @@ export const street: SpriteSet = {
       p.rect(10, 13, 9, 2, '#a03c30');
       p.rect(10, 17, 6, 1, '#fff1cf');
       p.box(26, 10, 19, 12, '#e6ddc5', '#fcf1bb', '#667a87');
-      p.text(29, 12, 'DTC', '#a34336');
+      p.text(29, 12, 'BUS', '#a34336');
       p.rect(28, 19, 14, 1, '#405b64');
       for (const x of [29, 33, 37, 41]) p.dot(x, 18, '#b34237');
       p.box(7, 26, 40, 2, '#8d959c', '#d5dadb', '#5a6166');

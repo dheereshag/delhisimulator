@@ -15,6 +15,7 @@ import 'phaser-src/tweens/TweenManager';
 import 'phaser-src/gameobjects/lights/LightsPlugin';
 import 'phaser-src/physics/arcade/ArcadePhysics';
 
+import 'phaser-src/gameobjects/blitter/BlitterFactory';
 import 'phaser-src/gameobjects/graphics/GraphicsFactory';
 import 'phaser-src/gameobjects/image/ImageFactory';
 import 'phaser-src/gameobjects/sprite/SpriteFactory';
@@ -35,6 +36,9 @@ import BlendModes from 'phaser-src/renderer/BlendModes';
 import Color from 'phaser-src/display/color';
 import Image from 'phaser-src/gameobjects/image/Image';
 import Sprite from 'phaser-src/gameobjects/sprite/Sprite';
+import ObjectEvents from 'phaser-src/gameobjects/events';
+import FilterController from 'phaser-src/filters/Controller';
+import BaseFilterShader from 'phaser-src/renderer/webgl/renderNodes/filters/BaseFilterShader';
 import QuadraticBezier from 'phaser-src/curves/QuadraticBezierCurve';
 import Rectangle from 'phaser-src/geom/rectangle/Rectangle';
 import Vector2 from 'phaser-src/math/Vector2';
@@ -47,7 +51,8 @@ import RandomDataGenerator from 'phaser-src/math/random-data-generator/RandomDat
 export default {
   ...constants, Game, Scene, Scale, BlendModes,
   Core: { Events: CoreEvents }, Scenes: { Events: SceneEvents },
-  Input: { Keyboard }, Display: { Color }, GameObjects: { Image, Sprite },
+  Input: { Keyboard }, Display: { Color }, GameObjects: { Image, Sprite, Events: ObjectEvents },
   Curves: { QuadraticBezier }, Geom: { Rectangle },
+  Filters: { Controller: FilterController }, Renderer: { WebGL: { RenderNodes: { BaseFilterShader } } },
   Math: { Vector2, Clamp, Linear, FloatBetween, RandomDataGenerator, Distance: { BetweenPoints } },
 };

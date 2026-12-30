@@ -1,4 +1,4 @@
-import type { CompanyId } from './companies.ts';
+import type { Company, CompanyId } from './companies.ts';
 import { MAP_ROWS, TILE_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
 import { DESK_POS, resolveZone, type Rect } from './map.ts';
 
@@ -24,7 +24,7 @@ export function insideCampus(c: Campus, x: number, y: number): boolean {
   return x > c.x && x < c.x + 320 && y > c.y && y <= c.y + 160;
 }
 
-export function workplaceZone(x: number, y: number, employer: CompanyId) {
+export function workplaceZone(x: number, y: number, employer: Company['id']) {
   const zone = resolveZone(x, y);
   if (zone === 'office' && employer !== 'base') return 'street';
   return campuses.some(c => c.id === employer && insideCampus(c, x, y)) ? 'office' : zone;
@@ -38,6 +38,16 @@ export function campusWalls({ x, y }: Campus): Rect[] {
   ];
 }
 
+/** Ground beyond the boundary wall that somebody has bought. The wall steps aside for it. */
+export const clearings: Rect[] = [[256, 576, 460, 160], [1744, 1632, 400, 144], [1600, 1856, 520, 176], [1650, 688, 310, 64], [40, 1112, 216, 228], [1880, 1484, 320, 112]];
+
+/** Where the wall starts on one side of the ring at a height, seen from the middle. */
+function wallAt(y: number, half: number, side: -1 | 1): number {
+  const edge = ring.x + side * half;
+  const plot = clearings.find(([x, top, , h]) => y >= top && y < top + h && Math.sign(x - ring.x) === side);
+  return !plot ? edge : side < 0 ? Math.min(edge, plot[0]) : Math.max(edge, plot[0] + plot[2]);
+}
+
 // Arcade static bodies are rectangular. Short horizontal strips follow the park perimeter.
 export function districtWalls(): Rect[] {
   const walls: Rect[] = [];
@@ -45,7 +55,8 @@ export function districtWalls(): Rect[] {
     const dy = y + 8 - ring.y;
     const radius = Math.sqrt(Math.max(0, ring.edge ** 2 - dy ** 2));
     const half = Math.max(radius, y < ring.y ? 60 : 0);
-    walls.push([0, y, ring.x - half, 16], [ring.x + half, y, WORLD_WIDTH - ring.x - half, 16]);
+    const [left, right] = [wallAt(y, half, -1), wallAt(y, half, 1)];
+    walls.push([0, y, left, 16], [right, y, WORLD_WIDTH - right, 16]);
   }
   walls.push([0, ring.y + ring.edge, WORLD_WIDTH, 32]);
   return walls;

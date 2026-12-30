@@ -1,0 +1,53 @@
+/*
+ * Two Cups. The app is a paper napkin: blue print, a dotted edge, and tea. How two people stand is not a number but
+ * how far apart their cups are.
+ */
+.cups { --napkin: #eef3f4; --print: #24344a; --tea: #9a5a26; display: grid; align-content: start; gap: 10px; min-height: 100%; padding: 12px; background: var(--napkin); color: var(--print); font-size: 13px; line-height: 1.4; font-weight: 500; }
+.cups button { cursor: pointer; text-align: left; }
+.cups button:disabled { cursor: default; opacity: 0.6; }
+.cups button:focus-visible { outline: 3px solid var(--print); outline-offset: 2px; }
+.cups h2 { font-size: 20px; line-height: 1.15; font-weight: 800; }
+.cups h3 { margin-top: 6px; font-size: 14px; font-weight: 800; }
+
+.cups-tabs { display: flex; gap: 14px; border-bottom: 2px dotted rgb(36 52 74 / 0.35); }
+.cups-tabs button { padding: 2px 0 6px; font-weight: 700; border-bottom: 4px solid transparent; margin-bottom: -2px; }
+.cups-tabs [aria-current] { border-color: var(--tea); }
+
+.cups-person { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 2px 0 6px; }
+.cups-face { display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 50%; border: 4px solid rgb(154 90 38 / 0.5); background: #cfdde2; }
+.cups-face img { max-width: none; }
+.cups-person b { display: block; font-size: 15px; }
+.cups-new { min-width: 22px; padding: 1px 6px; border-radius: 11px; background: var(--tea); color: #fff; font-weight: 700; text-align: center; }
+
+.cups-table { position: relative; display: flex; justify-content: center; align-items: end; height: 104px; margin: 0 -12px; padding: 0 12px; background: linear-gradient(#cfdde2 78px, #8f6a48 78px, #8f6a48 82px, #a57d58 82px); overflow: hidden; }
+.cups-table .cups-mug { margin-bottom: 12px; }
+.cups-table.is-cross .cups-mug { filter: saturate(0.25); }
+.cups-table.is-cross .cups-mug:first-child { transform: scaleX(-1); }
+
+.cups-signs { display: grid; gap: 3px; }
+.cups-signs li { padding-left: 14px; text-indent: -14px; }
+.cups-signs li::before { content: '– '; }
+
+.cups-notes { display: grid; gap: 5px; }
+.cups-notes p { width: fit-content; max-width: 84%; padding: 6px 10px; border-radius: 3px 12px 12px 12px; background: #fff; text-wrap: pretty; }
+.cups-notes .is-mine { justify-self: end; border-radius: 12px 12px 3px 12px; background: var(--print); color: #fff; }
+.cups-day { justify-self: center; font-size: 12px; }
+
+.cups-do { display: grid; grid-template-columns: 28px 1fr; gap: 1px 10px; align-items: center; width: 100%; padding: 8px 10px; background: #fff; border: 2px solid var(--print); border-radius: 4px; font-weight: 700; }
+.cups-do:not(:disabled):hover, .cups-pick:not(:disabled):hover { background: #dbe7ea; }
+.cups-do img { grid-row: span 2; }
+.cups-do small { grid-column: 2; font-size: 12px; font-weight: 500; }
+.cups-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.cups-pick { padding: 5px 10px; border: 2px solid var(--print); border-radius: 4px; background: #fff; font-weight: 700; }
+.cups-pick.is-on { background: var(--print); color: #fff; }
+.cups-main { padding: 8px 14px; border-radius: 4px; background: var(--print); color: #fff; font-weight: 800; }
+.cups-main:not(:disabled):hover { background: #34496a; }
+.cups-back { justify-self: start; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+.cups-card { display: grid; gap: 8px; padding: 14px; background: #fff; border: 2px solid var(--print); border-radius: 4px; }
+.cups-picture { display: grid; place-items: end center; height: 168px; margin: -14px -14px 0; overflow: hidden; border-bottom: 2px solid var(--print); }
+.cups-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cups-choice button { text-align: center; }
+.cups-plan { padding: 9px 12px; border-left: 5px solid var(--tea); background: #fff; }
+.cups select { padding: 5px 8px; border: 2px solid var(--print); border-radius: 4px; background: #fff; font-weight: 700; }
+.cups-job { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }

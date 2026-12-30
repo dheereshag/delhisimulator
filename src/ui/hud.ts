@@ -1,16 +1,36 @@
 import { drawLockup } from '../game/art/lockup.ts';
 import { careerSummary, careerPayMultiplier } from '../game/career.ts';
-import { companyFor } from '../game/companies.ts';
+import { companyFor, employed } from '../game/companies.ts';
 import { hygieneSummary } from '../game/hygiene.ts';
+import { onCityMap } from '../game/art/gali/plan.ts';
+import { countryName, inCountry, onCountrySheet } from './countryMap.ts';
 import { drawStreetMap, plan } from './streetMap.ts';
 import { AMBULANCE, canCallAmbulance, damageList } from '../game/incidents.ts';
 import { GameBridge } from '../game/bridge.ts';
-import { icons, optionIcon, type IconId } from '../game/art/icons.ts';
-import { Pix } from '../game/art/pix.ts';
-import { healthLimit, formatClock, isSunday, qualifiesToday, unpaidBill } from '../game/simulation.ts';
-import { gameOver, loanOffers, netSalary, TERM } from '../game/finance.ts';
-import { JOB, MONTH, RENT, SCOOTER, WORLD_HEIGHT, WORLD_WIDTH } from '../game/config.ts';
-import type { Anchors, Menu, Mood, SimSnapshot, StreetMap } from '../game/types.ts';
+import { optionIcon } from '../game/art/icons.ts';
+import { figureOf } from '../game/life/body.ts';
+import { inCar, silent, tankOf } from '../game/life/garage.ts';
+import { rangeLeft } from '../game/life/garage/roadside.ts';
+import { moodOf } from '../game/life/needs.ts';
+import { STAGES, stageAt } from '../game/places.ts';
+import { iconUrl, resumeIfClear, rupees } from './dom.ts';
+import { Feed } from './feed.ts';
+import { Desk } from './office/pc.ts';
+import { callHim, named } from './name.ts';
+import { Phone } from './phone.ts';
+import { guardWindows } from './press.ts';
+import { BargainTable } from './bargain.ts';
+import { PriceSheet } from './pricesheet.ts';
+import { RouteMap } from './routeMap.ts';
+import { healthLimit, formatClock, isSunday, moodPay, qualifiesToday, unpaidBill } from '../game/simulation.ts';
+import { gameOver, netSalary } from '../game/finance.ts';
+import { JOB, WORLD_HEIGHT, WORLD_WIDTH } from '../game/config.ts';
+import type { Anchors, Menu, Mood, SimSnapshot, SimState, StreetMap } from '../game/types.ts';
+
+/** Litres, or what is left of the battery and how far that goes. */
+function fuelText(state: SimState): string {
+  return silent(state) ? `${Math.round(state.petrolL / tankOf(state) * 100)}%, ${rangeLeft(state)} km` : `${state.petrolL.toFixed(2)} L`;
+}
 
 function statColor(value: number): string {
   if (value >= 65) return '#6db878';
@@ -20,23 +40,6 @@ function statColor(value: number): string {
 
 const MOODS: Record<Mood, string> = { happy: '😊 Happy', okay: '🙂 Okay', annoyed: '😤 Annoyed' };
 
-const iconUrls = new Map<IconId, string>();
-
-/** Draws an option's icon as a picture the page can show. */
-function iconUrl(id: IconId): string {
-  const cached = iconUrls.get(id);
-  if (cached) return cached;
-  const pix = new Pix(16, 16);
-  icons[id](pix);
-  pix.outline();
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 16;
-  canvas.getContext('2d')!.putImageData(new ImageData(pix.data, 16, 16), 0, 0);
-  const url = canvas.toDataURL();
-  iconUrls.set(id, url);
-  return url;
-}
-
 const BAR = 'h-1.5 min-w-8 flex-1 border border-black bg-black/60';
 const BUTTON = 'cursor-pointer rounded-lg border-2 border-ink px-3 py-1.5 hover:bg-amber focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 const KEY = 'rounded border border-ink/40 bg-white px-1.5 py-0.5';
@@ -44,18 +47,20 @@ const MINI_ZOOM = 4;
 
 const HUD_HTML = `
   <div class="absolute inset-0 bg-[#171820]" data-hud="jail" hidden>
-    <canvas class="absolute left-1/2 top-[38%] max-h-[43vh] w-[min(80vw,76vh)] -translate-1/2 [image-rendering:pixelated]" data-hud="cell" aria-label="Aman in police lockup"></canvas>
+    <canvas class="absolute left-1/2 top-[38%] max-h-[43vh] w-[min(80vw,76vh)] -translate-1/2 [image-rendering:pixelated]" data-hud="cell" aria-label="The police lockup, with you in it"></canvas>
   </div>
   <button class="mini-map" type="button" data-cmd="map" data-hud="mini" aria-label="Open street map" hidden>
     <span class="mini-viewport">
       <span data-hud="mini-road" class="map-road" style="width:${MINI_ZOOM * 100}%">${plan}</span>
       <span data-hud="destination" class="destination-dot" hidden></span>
+      <span data-hud="goal-dots"></span>
       <span data-hud="player-pin" class="player-dot left-1/2 top-1/2"></span>
     </span>
     <span class="mini-label"><kbd class="text-amber">M</kbd> <span data-hud="pin-label">Uttam Nagar</span></span>
   </button>
+  <button class="phone-button" type="button" data-cmd="phone" data-hud="phone" aria-label="Open phone"><kbd class="text-amber">P</kbd> <span data-hud="phone-label">Phone</span><b data-hud="phone-badge" hidden></b></button>
   <section class="hud-panel left-2" data-hud="air" aria-label="Air quality">
-    <div class="hud-header">AQI <span data-hud="aqi"></span><span class="ml-auto text-[11px]" data-hud="aqi-label"></span></div>
+    <div class="hud-header">Air <span data-hud="aqi"></span><span class="ml-auto text-[11px]" data-hud="aqi-label"></span></div>
     <div class="hud-info">
       <div data-hud="place"></div>
       <div class="text-[#ff9b6a]" data-hud="exposure">Smog is hurting you</div>
@@ -78,6 +83,10 @@ const HUD_HTML = `
       <div class="flex items-center gap-1.5">
         <span data-hud="hp"></span> <div class="${BAR}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="100" data-hud="health"><div class="h-full"></div></div>
       </div>
+      <div class="flex items-center gap-1.5 text-[10px]">
+        <span>Energy</span> <div class="${BAR}" role="meter" aria-label="Energy" data-hud="energy"><div class="h-full"></div></div>
+        <span>Fun</span> <div class="${BAR}" role="meter" aria-label="Fun" data-hud="fun"><div class="h-full"></div></div>
+      </div>
       <div class="flex items-center gap-1.5 text-[10px]" data-hud="petrol" hidden>
         <span data-hud="petrol-text"></span> <div class="${BAR}"><div class="h-full" data-hud="petrol-fill"></div></div>
       </div>
@@ -90,7 +99,7 @@ const HUD_HTML = `
 
   <section class="absolute top-0 left-0" data-hud="popup" aria-live="polite">
     <div class="relative max-w-[min(19rem,94vw)] rounded-xl border-[3px] border-ink bg-paper px-2.5 py-2 text-[13px] leading-tight text-ink shadow-[0_3px_0_#0005]" data-hud="bubble">
-      <span class="absolute -top-3 left-3 rounded-full border-2 border-ink bg-amber px-2 text-[10px]" data-hud="speaker"></span>
+      <span class="absolute -top-3 left-3 rounded-full border-2 border-ink bg-amber px-2 text-[10px] whitespace-nowrap" data-hud="speaker"></span>
       <div data-hud="alarm" class="mb-2 flex items-center gap-3 rounded-lg bg-[#262434] px-3 py-2 text-amber" hidden>
         <div class="dial"><i data-hud="hour"></i><i data-hud="minute"></i></div>
         <time class="font-mono text-xl tabular-nums" data-hud="digits"></time>
@@ -119,7 +128,7 @@ const HUD_HTML = `
         <div class="map-road" aria-hidden="true"></div>
         <div class="mt-1 flex flex-wrap items-center gap-x-3 text-[11px]">
           <span class="text-teal-800">● You</span><span class="text-red-800">■ Scooter</span>
-          <span>Tap a place to pin it · Straight-line distances</span>
+          <span data-map-hint>Tap a place to pin it · Straight-line distances</span>
         </div>
       </div>
       <ol class="map-directory"></ol>
@@ -140,10 +149,8 @@ const HUD_HTML = `
         </div>
       </section>
       <details class="rounded-xl border border-ink/30 p-3">
-        <summary class="cursor-pointer">Salary slips &amp; personal loans</summary>
+        <summary class="cursor-pointer">Salary slips</summary>
         <p class="mt-2 text-xs" data-hud="salary"></p>
-        <p class="my-2 text-xs" data-hud="loans"></p>
-        <div class="grid gap-2 text-xs" data-hud="offers"></div>
       </details>
       <div class="grid grid-cols-2 gap-2">
         <button type="button" class="${BUTTON}" data-cmd="mute" data-hud="mute"></button>
@@ -152,10 +159,11 @@ const HUD_HTML = `
       <dl class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[11px]">
         <dt><kbd class="${KEY}">WASD</kbd></dt><dd>Move or ride · Arrow keys also work</dd>
         <dt><kbd class="${KEY}">F</kbd></dt><dd>Get on, push or park</dd>
-        <dt><kbd class="${KEY}">E</kbd></dt><dd>Interact · E, Enter or Space to select an option</dd>
+        <dt><kbd class="${KEY}">E</kbd></dt><dd>Interact · E, Enter or Space to select an option, 1 to 9 to pick one at once</dd>
         <dt><kbd class="${KEY}">Space</kbd></dt><dd>Brake while riding</dd>
         <dt><kbd class="${KEY}">H</kbd></dt><dd>Horn</dd>
-        <dt><kbd class="${KEY}">J</kbd></dt><dd>Career, lessons and inbox · On foot</dd>
+        <dt><kbd class="${KEY}">J</kbd></dt><dd>Work: the file, leave and jobs</dd>
+        <dt><kbd class="${KEY}">P</kbd></dt><dd>Phone · Goals, deliveries, friends, shopping</dd>
         <dt><kbd class="${KEY}">M</kbd></dt><dd>Street map</dd>
         <dt><kbd class="${KEY}">Esc</kbd></dt><dd>Settings or back</dd>
       </dl>
@@ -178,6 +186,12 @@ class Hud {
   private readonly settings: HTMLDialogElement;
   private readonly container: HTMLElement;
   private readonly bridge: GameBridge;
+  private readonly feed: Feed;
+  private readonly phone: Phone;
+  private readonly desk: Desk;
+  private readonly priceSheet: PriceSheet;
+  private readonly bargainTable: BargainTable;
+  private readonly routeMap: RouteMap;
 
   constructor(container: HTMLElement, bridge: GameBridge) {
     this.container = container;
@@ -191,6 +205,12 @@ class Hud {
     this.destination = this.el('destination');
     this.map = this.el('map') as HTMLDialogElement;
     this.settings = this.el('settings') as HTMLDialogElement;
+    this.phone = new Phone(container, bridge);
+    this.desk = new Desk(container, bridge);
+    this.priceSheet = new PriceSheet(container, bridge);
+    this.bargainTable = new BargainTable(container, bridge);
+    this.routeMap = new RouteMap(container, bridge);
+    this.feed = new Feed(container, bridge, (app) => this.phone.toggle(app));
   }
 
   private el(name: string): HTMLElement {
@@ -222,30 +242,14 @@ class Hud {
     this.el('new-game').textContent = this.sureAboutNewGame ? 'Delete my progress and start over' : 'New game';
   };
 
-  private renderBank(selected?: string): void {
-    const { loan, salarySlips, day, monthPay, lastCredit, balanceInr } = this.state;
-    const month = Math.ceil(day / MONTH);
+  private renderSalary(): void {
+    const { salarySlips, day, monthPay, lastCredit } = this.state;
+    const payday = day + 7 - day % 7;
+    const weeks = Math.floor(day / 7);
     const slips = [1, 2, 3].map((offset, i) =>
-      month <= offset ? '—' : `M${month - offset} · ${salarySlips[i] ? '₹' + salarySlips[i] : 'No slip'}`);
+      weeks < offset ? '—' : salarySlips[i] ? '₹' + salarySlips[i] : 'No slip');
     const credit = lastCredit ? `Last credit ₹${lastCredit.amount} on day ${lastCredit.day} at ${formatClock(lastCredit.minute)}.` : '';
-    this.el('salary').textContent = `Payday at midnight after day ${month * MONTH}. ${credit} Month ${month} · ₹${monthPay} gross · ₹${netSalary(this.state)} expected. Previous 30-day months · ${slips.join(' / ')}`;
-    const offers = this.el('offers');
-    offers.replaceChildren();
-    if (loan) {
-      this.el('loans').textContent = `${loan.bank} · ₹${loan.principal} at ${loan.rate}% p.a. · ${loan.remaining} × ₹${loan.emi} left. Next debit on day ${loan.dueDay}.`;
-      return;
-    }
-    this.el('loans').textContent = balanceInr > RENT.amountInr ? `Loans open at ₹${RENT.amountInr} cash or less.`
-      : 'Banks check three slips. Missing months count as ₹0. Minimum average ₹1,000. Instalments auto-debit every 30 days. A negative balance ends your run.';
-    for (const { bank, principal, rate, emi } of loanOffers(this.state)) {
-      const button = document.createElement('button');
-      button.className = BUTTON;
-      button.dataset.cmd = bank === selected ? 'borrow' : 'quote';
-      button.dataset.bank = bank;
-      button.textContent = bank === selected ? `Confirm ₹${principal} from ${bank} · Repay ₹${emi * TERM} total`
-        : `${bank} · ₹${principal} at ${rate}% p.a. · ${TERM} × ₹${emi}`;
-      offers.append(button);
-    }
+    this.el('salary').textContent = `Payday every Saturday midnight, next before day ${payday}. ${credit} This week · ₹${monthPay} gross · ₹${netSalary(this.state)} expected. Last three weeks · ${slips.join(' / ')}. Loans are in the Bank app on the phone.`;
   }
 
   private renderStats(): void {
@@ -253,14 +257,14 @@ class Hud {
     const company = companyFor(state);
     this.el('date').textContent = `Day ${state.day} · ${this.el('weekday').textContent} · ${formatClock(state.minuteOfDay)}`;
     const rows = [
-      ['Health', `${this.el('hp').textContent} · ${MOODS[state.mood]}`],
+      ['Health', `${this.el('hp').textContent} · ${MOODS[moodOf(state)]}`],
       ['Career', careerSummary(state)],
       ['Workplace', `${company.name} · ${company.duty}`],
       ['Culture', company.culture],
       ['Hygiene', hygieneSummary(state)],
-      ['E-challans', state.cameraFines + ' paid' + (state.challanDay === state.day ? ' · Covered today' : '')],
+      ['Traffic fines', state.cameraFines + ' paid' + (state.challanDay === state.day ? ' · Covered today' : '')],
       ['Cash', this.el('money').textContent],
-      ['Month-end salary', `₹${netSalary(state)} after deductions`],
+      ['Saturday’s salary', `₹${netSalary(state)} after deductions`],
       ['Home', this.el('rent').textContent],
       ['Electricity', `₹${unpaidBill(state)} unpaid`],
       ['Injuries & repairs', damageList(state).join(' · ') || 'None'],
@@ -274,20 +278,28 @@ class Hud {
       return [term, detail];
     }));
     this.renderAttendance(state);
-    this.renderBank();
+    this.renderSalary();
   }
 
   private renderAttendance = (state: SimSnapshot['state']): void => {
     const { arrivedAt, workedToday, outsideMinutes, day, goodDays, lastBonus } = state;
+    if (!employed(state)) return this.renderJobless();
     const { startMinute, endMinute, lateMinute, targetMinutes } = companyFor(state);
     this.el('shift').textContent = isSunday(day) ? 'Sunday · Office closed'
       : `Attendance · In ${arrivedAt === null ? '—' : formatClock(arrivedAt)} · ${workedToday} min worked`;
     const bonus = state.meetingDay === day ? state.meetingBonus : 0;
-    const gross = workedToday * JOB.wageInrPerMin * careerPayMultiplier(state) + bonus + state.ticketBonus;
-    this.el('pay').textContent = `${outsideMinutes} min missed · Today’s gross ₹${gross} · Pending salary deduction ₹${state.pendingDeductionInr}`;
-    this.el('review').textContent = `Review day ${(day - 1) % JOB.reviewDays + 1}/${JOB.reviewDays} · ${goodDays + Number(qualifiesToday(state))} qualifying · ${JOB.requiredDays} earn ₹${JOB.bonusInr}${lastBonus === null ? '' : ` · Last ₹${lastBonus}`}`;
-    this.el('rules').textContent = `Mon–Sat ${formatClock(startMinute)}–${formatClock(endMinute)} · Clock in by ${formatClock(lateMinute)} · Work ${targetMinutes / 60}h · No exits`;
+    const gross = workedToday * JOB.wageInrPerMin * careerPayMultiplier(state) * moodPay(state) + bonus + state.ticketBonus;
+    this.el('pay').textContent = `${outsideMinutes} min missed · Today’s gross ₹${Math.round(gross)} · Pending salary deduction ₹${Math.round(state.pendingDeductionInr)}`;
+    this.el('review').textContent = `This week · ${goodDays + Number(qualifiesToday(state))} qualifying · ${JOB.requiredDays} earn ₹${JOB.bonusInr}${lastBonus === null ? '' : ` · Last ₹${lastBonus}`}`;
+    this.el('rules').textContent = `Mon–Sat ${formatClock(startMinute)}–${formatClock(endMinute)} · Clock in by ${formatClock(lateMinute)} · Work ${targetMinutes / 60}h · No leaving early`;
   };
+
+  private renderJobless(): void {
+    this.el('shift').textContent = 'Between jobs';
+    this.el('pay').textContent = 'Nothing coming in from an office';
+    this.el('review').textContent = 'The Work app on the phone has this week’s openings';
+    this.el('rules').textContent = '';
+  }
 
   private renderHealth(state: SimSnapshot['state']): void {
     const hp = Math.round(state.health);
@@ -300,6 +312,24 @@ class Hud {
     fill.style.background = statColor(hp);
   }
 
+  private renderNeeds(state: SimSnapshot['state']): void {
+    for (const need of ['energy', 'fun'] as const) {
+      const value = state.life.needs[need];
+      const fill = this.el(need).firstElementChild as HTMLElement;
+      this.el(need).setAttribute('aria-valuenow', String(Math.round(value)));
+      fill.style.width = `${value}%`;
+      fill.style.background = statColor(value);
+    }
+    const badge = this.el('phone-badge');
+    const count = this.phone.badges({ state } as SimSnapshot);
+    const news = !count && this.phone.news({ state } as SimSnapshot);
+    badge.hidden = !count && !news;
+    badge.classList.toggle('news-dot', news);
+    badge.textContent = count ? String(count) : '';
+    this.el('phone').hidden = this.el('mini').hidden;
+    this.renderPhone();
+  }
+
   private renderConsequences(state: SimSnapshot['state']): void {
     const jail = state.incident?.stage === 'jail';
     this.el('jail').hidden = !jail;
@@ -307,11 +337,11 @@ class Hud {
     if (!jail) return;
     this.el('place').textContent = 'Uttam Nagar police lockup';
     this.el('exposure').hidden = true;
-    drawLockup(this.el('cell') as HTMLCanvasElement, state.outfit, state.incident!.days);
+    drawLockup(this.el('cell') as HTMLCanvasElement, figureOf(state), state.incident!, state.minuteOfDay);
   }
 
   private renderPopup(state: SimSnapshot['state']): void {
-    this.el('prompt').textContent = state.prompt?.replace(/^\[E\] /, 'E · ').replace(/^\[E\]$/, 'E') ?? '';
+    this.el('prompt').textContent = state.prompt?.replace(/^\[(E.*?)\] /, '$1 · ').replace(/^\[E\]$/, 'E') ?? '';
     this.el('prompt').hidden = !state.prompt || !['exploring', 'working'].includes(state.phase) || state.menu !== null;
 
     const alarm = state.phase === 'alarm';
@@ -323,10 +353,11 @@ class Hud {
     }
     const content = state.menu ?? state.speech;
     this.el('popup').hidden = !content;
+    // A menu learns who asks it a moment after it opens.
+    this.el('speaker').textContent = state.speaker;
+    this.el('speaker').hidden = !state.speaker;
     if (content && content !== this.shown) {
-      this.el('speech').textContent = state.menu?.title ?? state.speech;
-      this.el('speaker').textContent = state.speaker;
-      this.el('speaker').hidden = !state.speaker;
+      this.el('speech').textContent = named(state.menu?.title ?? state.speech ?? '');
       this.renderOptions(state.menu);
       this.el('bubble').animate([{ transform: 'scale(0.5)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], 180);
     }
@@ -344,12 +375,12 @@ class Hud {
     if (options.scrollHeight > options.clientHeight) selected.scrollIntoView({ block: 'nearest' });
   }
 
-  private renderEnvironment({ clockText, zoneLabel, aqiMeta, aqi, temperatureC }: SimSnapshot): void {
+  private renderEnvironment({ state, clockText, zoneLabel, aqiMeta, aqi, temperatureC }: SimSnapshot): void {
     this.el('aqi').textContent = String(aqi);
     this.el('aqi').style.color = this.el('aqi-label').style.color = aqiMeta.color;
     this.el('aqi-label').textContent = aqiMeta.label;
     this.el('place').textContent = `${temperatureC}°C · ${zoneLabel.split(',')[0]}`;
-    this.el('exposure').hidden = aqi <= 200;
+    this.el('exposure').hidden = aqi <= 200 || (state.riding && inCar(state));
 
     this.el('clock').textContent = clockText;
   }
@@ -357,26 +388,31 @@ class Hud {
   private render = (snapshot: SimSnapshot): void => {
     const { state, rentNote } = snapshot;
     this.container.hidden = false;
+    callHim(state.life.body.name);
     this.state = state;
     if (gameOver(state)) {
-      for (const name of ['air', 'status', 'popup', 'prompt', 'jail', 'mini']) this.el(name).hidden = true;
+      for (const name of ['air', 'status', 'popup', 'prompt', 'jail', 'mini', 'phone']) this.el(name).hidden = true;
+      this.feed.setHidden(true);
       this.el('over').hidden = false;
       this.el('loss').textContent = `Day ${state.day} · Your balance fell below zero (−₹${Math.abs(state.balanceInr).toFixed(2)}).`;
       return;
     }
     this.el('mini').hidden = this.el('air').hidden || state.incident !== null;
     this.renderEnvironment(snapshot);
-    this.el('money').textContent = `${state.balanceInr < 0 ? '-' : ''}₹${Math.floor(Math.abs(state.balanceInr)).toLocaleString('en-IN')}`;
+    this.el('money').textContent = rupees(Math.trunc(state.balanceInr));
     this.el('money').style.color = state.balanceInr < 0 ? '#ff7a6e' : '#96e08b';
     this.el('rent').textContent = rentNote;
-    this.el('mood').textContent = MOODS[state.mood];
+    this.el('mood').textContent = MOODS[moodOf(state)];
     this.renderHealth(state);
+    this.renderNeeds(state);
+    this.phone.update(snapshot);
+    this.desk.update(snapshot);
     this.el('pantry').textContent = `Pantry · ${state.groceries} meal${state.groceries === 1 ? '' : 's'} · Gas ${state.gasPercent}%`;
     this.el('weekday').textContent = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][state.day % 7];
     this.el('petrol').hidden = !state.riding;
-    this.el('petrol-text').textContent = `${state.xpShare ? 'XP95 ' + Math.round(state.xpShare * 100) + '% · ' : ''}${state.wear >= 75 ? 'Service due' : `Wear ${Math.round(state.wear)}%`} · ${state.petrolL.toFixed(2)} L`;
-    this.el('petrol-fill').style.width = `${(state.petrolL / SCOOTER.tankL) * 100}%`;
-    this.el('petrol-fill').style.background = statColor((state.petrolL / SCOOTER.tankL) * 200);
+    this.el('petrol-text').textContent = `${state.xpShare ? 'Premium ' + Math.round(state.xpShare * 100) + '% · ' : ''}${state.wear >= 75 ? 'Service due' : `Wear ${Math.round(state.wear)}%`} · ${fuelText(state)}`;
+    this.el('petrol-fill').style.width = `${(state.petrolL / tankOf(state)) * 100}%`;
+    this.el('petrol-fill').style.background = statColor((state.petrolL / tankOf(state)) * 200);
     this.renderSettings(state.muted);
 
     this.renderConsequences(state);
@@ -424,7 +460,7 @@ class Hud {
   private popupCeiling(left: number, width: number): number {
     const air = this.el('air');
     const status = this.el('status');
-    return 8 + Math.max(left < air.offsetWidth + 8 ? air.offsetHeight : 0, left + width > status.offsetLeft ? status.offsetHeight : 0);
+    return 8 + Math.max(left < air.offsetWidth + 8 ? air.offsetHeight : 0, left + width > status.offsetLeft ? Math.max(status.offsetHeight, this.feed.bottom) : 0);
   }
 
   private placeVertical({ x, headY, feetY, beside, left, ceiling, w, h }: Pick<Anchors, 'x' | 'headY' | 'feetY' | 'beside'> & {
@@ -447,34 +483,67 @@ class Hud {
     this.el('bubble').style.transformOrigin = `${tailX}px ${below ? 'top' : 'bottom'}`;
   }
 
-  private placeMiniMap(x: number, y: number): void {
-    if (this.el('mini').hidden || (this.miniX === x && this.miniY === y)) return;
+  private placeMiniMap(worldX: number, worldY: number): void {
+    const away = inCountry({ x: worldX, y: worldY });
+    const { x, y } = away ? onCountrySheet({ x: worldX, y: worldY }) : onCityMap({ x: worldX, y: worldY });
+    if (this.el('mini').hidden || (this.miniX === x && this.miniY === y && !this.feed.targets.size)) return;
     this.miniX = x;
     this.miniY = y;
     this.miniRoad.style.transform = `translate(${-100 * x / WORLD_WIDTH}%, ${-100 * y / WORLD_HEIGHT}%)`;
-    if (!this.pinned) return;
-    // Keep distant destinations visible on the rim while preserving their direction.
-    const dx = MINI_ZOOM * (this.pinned.x - x) / WORLD_WIDTH;
-    const dy = MINI_ZOOM * (this.pinned.y - y) / WORLD_HEIGHT;
+    const stage = stageAt(worldX, worldY);
+    this.el('pin-label').textContent = this.pinned?.name ?? (away ? countryName({ x: worldX, y: worldY }) : stage ? STAGES[stage].name : 'Uttam Nagar');
+    this.placeGoals(x, y);
+    if (this.pinned) this.placeDot(this.destination, this.pinned, x, y);
+  }
+
+  /** Keeps distant destinations visible on the rim while preserving their direction. */
+  private placeDot(dot: HTMLElement, target: { x: number; y: number }, x: number, y: number): void {
+    const dx = MINI_ZOOM * (target.x - x) / WORLD_WIDTH;
+    const dy = MINI_ZOOM * (target.y - y) / WORLD_HEIGHT;
     const scale = 100 / Math.max(1, Math.hypot(dx, dy) / 0.4);
-    this.destination.style.left = 50 + dx * scale + '%';
-    this.destination.style.top = 50 + dy * scale + '%';
+    dot.style.left = 50 + dx * scale + '%';
+    dot.style.top = 50 + dy * scale + '%';
+  }
+
+  private placeGoals(x: number, y: number): void {
+    const dots = this.el('goal-dots');
+    const targets = [...this.feed.targets.values()];
+    while (dots.children.length > targets.length) dots.lastElementChild!.remove();
+    while (dots.children.length < targets.length) {
+      const dot = document.createElement('span');
+      dot.className = 'goal-dot';
+      dots.append(dot);
+    }
+    targets.forEach((target, i) => this.placeDot(dots.children[i] as HTMLElement, inCountry(target) ? onCountrySheet(target) : target, x, y));
+  }
+
+  /** The telephone in the corner says who is ringing, and P picks up. */
+  private renderPhone(): void {
+    const { ringing } = this.feed;
+    this.el('phone').classList.toggle('ringing', !!ringing);
+    this.el('phone-label').textContent = ringing ?? 'Phone';
   }
 
   private openMap(): void {
     const commands = this.bridge.getCommands();
-    if (!commands || this.state.incident) return;
-    drawStreetMap(this.map, commands.streetMap(), this.pinned);
+    // Somebody is waiting for an answer, and some of them count the seconds.
+    if (!commands || this.state.incident || this.state.menu) return;
+    drawStreetMap(this.map, { ...commands.streetMap(), goals: [...this.feed.targets.values()] }, this.pinned);
     this.el('ambulance').hidden = !canCallAmbulance(this.state);
     commands.setPaused(true);
     this.map.showModal();
+  }
+
+  private togglePhone(app?: string): void {
+    if (!this.phone.open && this.feed.ringing && this.bridge.getCommands()?.answer()) return;
+    if (!this.phone.open && (this.state.incident || this.state.menu || this.state.phase !== 'exploring')) return;
+    this.phone.toggle(app);
   }
 
   private pinPlace(place: StreetMap['places'][number]): void {
     this.pinned = this.pinned?.name === place.name ? undefined : place;
     this.miniX = NaN; // A new pin needs placement even if the player hasn't moved.
     this.destination.hidden = !this.pinned;
-    this.el('pin-label').textContent = this.pinned?.name ?? 'Uttam Nagar';
     this.map.close();
   }
 
@@ -486,18 +555,16 @@ class Hud {
     const cmd = target.dataset.cmd;
     if (target.dataset.option) commands.chooseOption(target.dataset.option);
     else if (cmd === 'map') return this.openMap();
+    else if (cmd === 'phone') return this.togglePhone();
     else if (cmd === 'pin') return this.pinPlace(commands.streetMap().places[Number(target.dataset.index)]);
     else if (cmd === 'restart') return commands.newGame();
     else if (cmd === 'visibility') {
       const hide = !this.el('air').hidden;
       for (const name of ['air', 'time', 'details']) this.el(name).hidden = hide;
-      this.el('mini').hidden = hide || this.state.incident !== null;
+      this.el('mini').hidden = this.el('phone').hidden = hide || this.state.incident !== null;
+      this.feed.setHidden(hide);
       target.textContent = hide ? 'Show HUD' : 'Hide HUD';
       target.setAttribute('aria-pressed', String(!hide));
-    } else if (cmd === 'quote') this.renderBank(target.dataset.bank);
-    else if (cmd === 'borrow' && event.detail < 2) {
-      commands.borrow(target.dataset.bank!);
-      this.renderStats();
     } else if (cmd === 'close-map') this.map.close();
     else if (cmd === 'ambulance') {
       this.map.close();
@@ -517,10 +584,12 @@ class Hud {
     this.sureAboutNewGame = false;
     this.el('new-game').textContent = 'New game';
     (document.activeElement as HTMLElement | null)?.blur(); // or Space would open the settings again
-    this.bridge.getCommands()?.setPaused(false);
+    resumeIfClear(this.bridge);
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    // Dialogs with their own keys, and minigames, get every key first.
+    if (this.phone.open || this.desk.open || this.priceSheet.open || this.bargainTable.open || this.routeMap.open || this.feed.cardOpen || this.container.classList.contains('playing')) return;
     const select = event.code === 'KeyE' || event.key === 'Enter' || event.code === 'Space';
     const focused = event.target;
     if (select && focused instanceof HTMLButtonElement && this.container.contains(focused)
@@ -542,6 +611,9 @@ class Hud {
     if (event.code === 'KeyM') {
       if (event.repeat || this.state.incident) return;
       this.openMap();
+    } else if (event.code === 'KeyP') {
+      if (event.repeat) return;
+      this.togglePhone();
     } else if (event.key === 'Escape' && !this.state.menu?.options.some(({ id }) => id === 'cancel')) {
       if (event.repeat) return;
       this.renderStats();
@@ -555,18 +627,22 @@ class Hud {
   mount(): () => void {
     const { container, settings, bridge, onClick, onKeyDown, onSettingsClose, place, render } = this;
     container.addEventListener('click', onClick);
+    const unguard = guardWindows(container);
     window.addEventListener('keydown', onKeyDown, true);
     this.map.addEventListener('close', onSettingsClose);
     settings.addEventListener('close', onSettingsClose);
     bridge.onAnchors = place;
+    bridge.listen((event) => event.type === 'pricesheet' ? this.priceSheet.show(event.view) : event.type === 'bargain' ? this.bargainTable.show(event.view) : event.type === 'metro' ? this.routeMap.show(event.view) : event.type === 'desk' ? this.desk.start(event.mode) : this.feed.handle(event));
     const unsubscribe = bridge.subscribe(render);
 
     return () => {
+      unguard();
       container.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKeyDown, true);
       this.map.removeEventListener('close', onSettingsClose);
       settings.removeEventListener('close', onSettingsClose);
       bridge.onAnchors = null;
+      bridge.listen(null);
       unsubscribe();
     };
   }

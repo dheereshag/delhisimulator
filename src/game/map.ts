@@ -5,7 +5,7 @@ export type Rect = readonly [x: number, y: number, w: number, h: number];
 /** The floor and back wall of each place, used for lighting. The street is everything else. */
 export const ZONE_RECTS: Record<ZoneId, Rect[]> = {
   room: [[32, 64, 144, 96], [95, 160, 18, 48], [192, 96, 80, 112]],
-  corridor: [[32, 176, 63, 80], [113, 176, 143, 80], [95, 208, 18, 48], [127, 256, 18, 48]],
+  corridor: [[32, 176, 63, 80], [113, 176, 79, 80], [192, 208, 64, 48], [95, 208, 18, 48], [127, 256, 18, 48]],
   office: [[1792, 80, 352, 176], [1882, 256, 28, 48]],
   street: [
     [0, 0, 272, 48], [192, 48, 80, 48], [272, 0, 1504, 304], [1776, 0, 384, 64], [2160, 0, 48, 304],
@@ -21,11 +21,12 @@ export const DOORWAYS = {
 } as const satisfies Record<string, Rect>;
 
 // Positions are where the feet are.
-export const BED_POS = { x: 44, y: 129 };
 export const WAKE_POS = { x: 66, y: 122 };
 export const DESK_POS = { x: 2000, y: 220 };
-export const SCOOTER_START = { x: 190, y: 330 };
 export const BURNER_POS = { x: 129, y: 94 };
+
+/** What the camera may show while he is at home: his two rooms, and the building asleep around them. */
+export const HOME_VIEW: Rect = [-224, -84, 720, 480];
 
 export function resolveZone(x: number, y: number): ZoneId {
   if (x >= 192 && x < 272 && y < 208) return 'room';

@@ -1,7 +1,10 @@
 import * as z from 'zod';
+import { seasonOf } from './calendar.ts';
 import { SHOP_HOURS } from './config.ts';
 import { gameOver } from './finance.ts';
-import { advanceMinutes } from './simulation.ts';
+import { applyEffects } from './life/effects.ts';
+import { owns } from './life/flat.ts';
+import { advanceMinutes, hasPower } from './simulation.ts';
 import type { Menu, SimState } from './types.ts';
 
 const count = z.int().min(0);
@@ -108,6 +111,12 @@ function purchase(state: SimState, stock: Hygiene, item: typeof products[number]
   return advanceMinutes({ ...state, hygiene, balanceInr: state.balanceInr - price }, 2);
 }
 
+/** The same bucket, and a different morning. */
+function hotWater(state: SimState): SimState {
+  const hygiene = { ...state.hygiene, cleanUntil: state.hygiene.cleanUntil + 2 * 60 };
+  return applyEffects({ ...state, hygiene }, { fun: seasonOf(state.day).id === 'winter' ? 8 : 4, energy: 4 });
+}
+
 function wash(state: SimState, stock: Hygiene, task: ReturnType<typeof routines>[number]): SimState {
   const items = { ...stock.supplies };
   for (const item of task.needs) items[item]--;
@@ -119,6 +128,7 @@ function wash(state: SimState, stock: Hygiene, task: ReturnType<typeof routines>
   else {
     hygiene.cleanUntil = finish + (task.id === 'shampoo' ? 20 : 14) * 60;
     hygiene.scentUntil = 0;
+    if (owns(state, 'geyser') && hasPower(state)) return hotWater(later);
   }
   return later;
 }

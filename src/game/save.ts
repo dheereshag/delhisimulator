@@ -1,16 +1,27 @@
 import { del, get, set } from 'idb-keyval';
 import * as z from 'zod';
 import { careerSchema, initialCareer } from './careerState.ts';
+import { initialLife, lifeSchema } from './life/index.ts';
+import { LARGEST_TANK } from './life/garage/catalogue.ts';
+import { addLoan } from './life/loans.ts';
+import { SCOOTER_START, TOTAL_HEIGHT } from './places.ts';
 import { hygieneSchema, initialHygiene } from './hygiene.ts';
-import { MONTH, SCOOTER, WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
-import { SCOOTER_START, WAKE_POS } from './map.ts';
+import { ids } from './life/look.ts';
+import { MONTH, OUTFITS, SCOOTER, WORLD_WIDTH } from './config.ts';
+import { WAKE_POS } from './map.ts';
 import { createInitialState, dailyStock } from './simulation.ts';
 import type { SimState } from './types.ts';
 
-const SAVE_KEY = 'delhisimulator-save';
+/** Three lives in Delhi. The first keeps the name saves had when there was only one. */
+export const SLOTS = ['delhisimulator-save', 'delhisimulator-save-2', 'delhisimulator-save-3'] as const;
+let slot: string = SLOTS[0];
+
+export function chooseSlot(index: number): void {
+  slot = SLOTS[index];
+}
 
 const x = z.number().min(0).max(WORLD_WIDTH);
-const y = z.number().min(0).max(WORLD_HEIGHT);
+const y = z.number().min(0).max(TOTAL_HEIGHT);
 
 const count = z.int().min(0);
 const stock = z.object({
@@ -30,6 +41,7 @@ const saveSchema = z.object({
   version: z.literal(4),
   career: careerSchema.default(initialCareer),
   hygiene: hygieneSchema.default(initialHygiene),
+  life: lifeSchema.default(initialLife),
   cameraDue: z.array(count).default([]),
   cameraFines: count.default(0),
   x,
@@ -43,8 +55,9 @@ const saveSchema = z.object({
   previouslyPaid: count.default(0),
   salarySlips: z.array(count).max(3).default([]),
   lastCredit: z.object({ amount: count, day: count, minute: count }).nullable().default(null),
+  /** Before there was a Bank app he could have one loan, paid by the month. restoreState() moves it. */
   loan: z.object({
-    bank: z.string(), principal: count.positive(), rate: z.number().positive(),
+    principal: count.positive(), rate: z.number().positive(),
     emi: count.positive(), remaining: count.positive().max(12), dueDay: count.positive(),
   }).nullable().default(null),
   xpShare: z.number().min(0).max(1).default(0),
@@ -66,7 +79,7 @@ const saveSchema = z.object({
   groceries: count,
   stock: stock.optional(),
   outsideMinutes: count.default(0),
-  pendingDeductionInr: count.default(0),
+  pendingDeductionInr: z.number().min(0).default(0),
   goodDays: count.default(0),
   lastBonus: count.nullable().default(null),
   incident: z.object({
@@ -76,6 +89,11 @@ const saveSchema = z.object({
     hospitalBill: count,
     fell: z.boolean(),
     damage: count,
+    entered: count.default(0),
+    typed: count.default(0),
+    typing: z.boolean().default(false),
+    out: z.enum(['tea', 'magistrate', 'friend', 'typed']).nullable().default(null),
+    by: z.string().nullable().default(null),
   }).nullable().default(null),
   brokenPhone: z.boolean().default(false),
   needsMedicine: z.boolean().default(false),
@@ -88,12 +106,12 @@ const saveSchema = z.object({
   meetingDay: count.default(0),
   gigDay: count.default(0),
   wear: z.number().min(0).max(100).default(55),
-  outfit: z.enum(['casual', 'formal', 'kurta', 'hoodie']),
+  outfit: z.enum(ids(OUTFITS)),
   fuelStock: z.object({
     Regular: z.number().min(0).max(SCOOTER.dailySupply.Regular),
     XP95: z.number().min(0).max(SCOOTER.dailySupply.XP95),
   }).default(() => ({ ...SCOOTER.dailySupply })),
-  petrolL: z.number().min(0).max(SCOOTER.tankL),
+  petrolL: z.number().min(0).max(LARGEST_TANK),
   riding: z.boolean(),
   helmet: z.boolean().default(true),
   challanDay: z.int().default(0),
@@ -129,14 +147,22 @@ export function parseSave(data: unknown): SaveGame | null {
   return null;
 }
 
-export function restoreState(save: SaveGame): SimState {
-  const { version, x, y, scooter, ...saved } = save;
-  return { ...createInitialState(), ...saved, stock: saved.stock ?? dailyStock(saved.day), phase: 'exploring', alarmRinging: false };
+/** The same debt in weekly parts. */
+function moveOldLoan(state: SimState, { principal, rate, emi, remaining }: NonNullable<SaveGame['loan']>): SimState {
+  return addLoan(state, {
+    kind: 'personal', label: 'Personal loan', asset: null, value: 0, principal, rate, emi: Math.ceil(emi / 4), remaining: remaining * 4,
+  });
 }
 
-export async function loadGame(): Promise<SaveGame | null> {
+export function restoreState(save: SaveGame): SimState {
+  const { version, x, y, scooter, loan, ...saved } = save;
+  const state: SimState = { ...createInitialState(), ...saved, stock: saved.stock ?? dailyStock(saved.day), phase: 'exploring', alarmRinging: false };
+  return loan ? moveOldLoan(state, loan) : state;
+}
+
+export async function loadGame(index?: number): Promise<SaveGame | null> {
   try {
-    const data: unknown = await get(SAVE_KEY);
+    const data: unknown = await get(index === undefined ? slot : SLOTS[index]);
     return data === undefined ? null : parseSave(data);
   } catch (error) {
     // Storage can be blocked, e.g. in private windows. The game still works, it just won't save.
@@ -148,15 +174,15 @@ export async function loadGame(): Promise<SaveGame | null> {
 // idb-keyval can also throw synchronously when storage is blocked, so these await inside try.
 export async function saveGame(state: SimState, position: Point, scooter: Point): Promise<void> {
   try {
-    await set(SAVE_KEY, toSave(state, position, scooter));
+    await set(slot, toSave(state, position, scooter));
   } catch (error) {
     console.warn('Could not save:', error);
   }
 }
 
-export async function deleteSave(): Promise<void> {
+export async function deleteSave(index?: number): Promise<void> {
   try {
-    await del(SAVE_KEY);
+    await del(index === undefined ? slot : SLOTS[index]);
   } catch (error) {
     console.warn('Could not delete the save:', error);
   }

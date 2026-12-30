@@ -1,0 +1,113 @@
+/*
+ * What he keeps in the trunk: a squared exercise book, blue letter paper from home, the white back of a photograph,
+ * and the back of a wall calendar. The notice board in the market is felt, pins and whatever paper people had.
+ */
+.trunkleaf { --paper: #f4f6f1; --pen: #26324f; margin: auto; padding: 0; width: min(94vw, 500px); max-height: 94vh; overflow: auto; color: var(--pen); background: var(--paper); box-shadow: 0 6px 0 rgb(20 14 26 / 0.4); outline: none; }
+.trunkleaf::backdrop { background: rgb(18 12 24 / 0.72); }
+.is-diary .trunkleaf-text { background: linear-gradient(90deg, transparent 33px, #d98f8f 33px 34px, transparent 34px), repeating-linear-gradient(transparent 0 12px, #d3e0e6 12px 13px), repeating-linear-gradient(90deg, transparent 0 12px, #d3e0e6 12px 13px); }
+.trunkleaf.is-letter { --paper: #cfe0ee; --pen: #1f3a78; border-block: 7px solid; border-image: repeating-linear-gradient(115deg, #b3473f 0 12px, #cfe0ee 12px 22px, #2f5f9a 22px 34px, #cfe0ee 34px 44px) 7; }
+.trunkleaf.is-photo { --paper: #f3f1ea; --pen: #45403c; }
+.trunkleaf.is-numbers { --paper: #f3ead2; --pen: #4a2f27; border-top: 16px solid #b3271e; }
+.trunkleaf-picture { display: block; padding: 14px 14px 0; }
+.trunkleaf-picture img { width: 100%; height: auto; border: 6px solid #fffef8; box-shadow: 0 2px 0 rgb(20 14 26 / 0.25); }
+.trunkleaf-text { display: grid; gap: 10px; padding: 18px 26px 20px 46px; }
+.is-letter .trunkleaf-text, .is-photo .trunkleaf-text, .is-numbers .trunkleaf-text { padding-left: 28px; }
+.trunkleaf-text { align-content: start; }
+@media (min-width: 860px) {
+  .trunkleaf[open].has-picture { display: grid; grid-template-columns: 440px 1fr; align-items: stretch; width: 960px; }
+  .has-picture .trunkleaf-picture { padding: 18px 0 18px 18px; align-self: center; }
+}
+.trunkleaf-over { font-size: 13px; font-weight: 600; opacity: 0.85; }
+.trunkleaf h2 { font-family: var(--font-hud); font-size: 32px; line-height: 1; font-weight: 400; text-wrap: balance; }
+.trunkleaf p { font-size: 15px; line-height: 1.55; font-weight: 500; text-wrap: pretty; }
+.trunkleaf-from { font-size: 13px; font-weight: 700; }
+.trunkleaf-envelope { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--color-kraft); color: var(--color-ink); font-size: 13px; font-weight: 700; justify-self: start; }
+.trunkleaf dl { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; font-size: 14px; }
+.trunkleaf dl > * { padding: 3px 0; border-bottom: 1px dotted rgb(74 47 39 / 0.45); }
+.trunkleaf dd { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.trunkleaf-next { justify-self: end; padding: 6px 14px; background: var(--pen); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+.trunkleaf-next:hover { filter: brightness(1.25); }
+.trunkleaf-next:focus-visible, .felt-close:focus-visible { outline: 3px solid var(--color-amber); outline-offset: 2px; }
+
+.felt { margin: auto; padding: 0; width: min(95vw, 660px); max-height: 94vh; overflow: auto; border: 12px solid #7a4a2e; border-top-color: #8f9da2; background: radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1.5px) 0 0/5px 5px, #2f5a40; color: #f3f1ea; outline: none; }
+.felt::backdrop { background: rgb(18 12 24 / 0.66); }
+.felt-inner { display: grid; gap: 18px; padding: 16px 20px 18px; }
+.felt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.felt h2 { font-family: var(--font-hud); font-size: 26px; line-height: 1; }
+.felt-papers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
+.felt-paper { position: relative; display: grid; justify-items: start; gap: 8px; min-height: 168px; padding: 20px 14px 12px; background: var(--sheet); color: #33302c; box-shadow: 2px 3px 0 rgb(0 0 0 / 0.3); font-size: 14px; line-height: 1.35; }
+.felt-paper::before { content: ''; position: absolute; top: 5px; left: 50%; width: 9px; height: 9px; border-radius: 50%; background: var(--pin); box-shadow: 1px 2px 0 rgb(0 0 0 / 0.35); }
+.felt-paper b { font-size: 15px; }
+.felt-paper.is-big { grid-template-columns: auto 1fr auto; align-items: center; column-gap: 14px; min-height: 0; }
+.felt-paper button { margin-top: auto; padding: 5px 10px; background: #33302c; color: #fff; font-weight: 700; cursor: pointer; }
+.felt-paper button:focus-visible { outline: 3px solid var(--color-amber); outline-offset: 2px; }
+.felt-paper.is-paid { opacity: 0.72; }
+.felt-stamp { margin-top: auto; padding: 1px 8px; border: 2px solid #97291f; color: #97291f; font-weight: 800; rotate: -4deg; }
+.felt-count { margin-top: auto; font-variant-numeric: tabular-nums; }
+.felt-close { font-size: 13px; font-weight: 700; padding: 3px 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) { .felt-papers { grid-template-columns: 1fr; } .felt-paper { min-height: 0; } }
+
+/* Low and wide, between the small map and the telephone, where nobody stands and nothing is said. */
+.daycard { position: absolute; bottom: 8px; left: 144px; width: min(600px, 100vw - 480px); columns: 2; column-gap: 20px; padding: 8px 13px 9px; background: var(--color-paper); color: var(--color-ink); border: 2px solid var(--color-ink); border-left: 9px solid var(--color-air); font-size: 12px; line-height: 1.3; pointer-events: none; }
+.daycard > * { break-inside: avoid; }
+.daycard > * + * { margin-top: 5px; }
+@media (max-width: 760px) { .daycard { columns: 1; width: calc(100vw - 236px); } }
+.daycard header { display: flex; align-items: center; gap: 8px; }
+.daycard header b { font-family: var(--font-hud); font-size: 22px; line-height: 1; font-weight: 400; }
+.daycard-line { display: flex; align-items: center; gap: 7px; }
+.daycard-money { display: flex; gap: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.daycard ul { display: grid; gap: 1px; padding-left: 15px; list-style: square; }
+.telling > .daycard, .playing > .daycard { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .trunkleaf[open], .felt[open] { animation: leaf-in 240ms ease-out; }
+  .trunkleaf-picture img { animation: develop 1.9s ease-out; }
+  .daycard { animation: daycard-in 320ms ease-out; }
+}
+@keyframes leaf-in { from { transform: translateY(26px); opacity: 0; } }
+@keyframes develop { from { filter: brightness(2.4) saturate(0) contrast(0.4); } 45% { filter: brightness(1.5) saturate(0.2) contrast(0.7); } }
+@keyframes daycard-in { from { transform: translateY(30px); opacity: 0; } }
+
+/* The Goals and Skills apps, inside the phone. */
+.goal-tabs { display: grid; grid-template-columns: repeat(5, 1fr); position: sticky; top: 0; z-index: 2; background: #5f7f8e; border-bottom: 3px solid #3a5462; }
+.goal-tabs button { display: grid; justify-items: center; gap: 1px; padding: 6px 0 5px; color: #fff; font-size: 11px; font-weight: 700; cursor: pointer; text-shadow: 0 1px 0 #2c4350; }
+.goal-tabs button:hover { background: rgb(255 255 255 / 0.12); }
+.goal-tabs button[aria-pressed='true'] { background: var(--color-paper); color: var(--color-ink); text-shadow: none; }
+.goal-tabs button:focus-visible, .goal-item:focus-visible, .goal-past button:focus-visible, .goal-medal:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -3px; }
+.goal-page { display: grid; gap: 8px; padding: 12px; }
+.goal-page h3 { font-size: 13px; font-weight: 800; margin-top: 6px; }
+.goal-title { font-family: var(--font-hud); font-size: 27px; line-height: 1.02; font-weight: 400; }
+.goal-note { font-size: 12px; line-height: 1.4; }
+.goal-item { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: start; width: 100%; padding: 6px 4px; text-align: left; border-bottom: 1px solid rgb(74 47 39 / 0.2); font-size: 12px; line-height: 1.3; }
+button.goal-item { cursor: pointer; }
+button.goal-item:hover { background: rgb(240 161 60 / 0.16); }
+.goal-item.is-followed { background: rgb(240 161 60 / 0.28); }
+.goal-tick { display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--color-ink); font-size: 14px; line-height: 1; font-weight: 800; }
+.is-done > .goal-tick { background: var(--color-ink); color: var(--color-paper); }
+.is-done b { text-decoration: line-through; text-decoration-thickness: 1px; }
+.goal-item b { display: block; font-weight: 700; }
+.goal-count { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.goal-past { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.goal-past button { display: grid; gap: 3px; cursor: pointer; font-size: 11px; font-weight: 700; text-align: left; }
+.goal-past img { width: 100%; height: auto; border: 3px solid #fffef8; box-shadow: 0 1px 0 rgb(0 0 0 / 0.3); }
+.goal-past button:hover img { border-color: var(--color-amber); }
+.goal-medals { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.goal-medal { display: grid; place-items: center; aspect-ratio: 1; cursor: pointer; background: #e2cfa6; border: 2px solid transparent; }
+.goal-medal img { filter: grayscale(1) brightness(0.55); opacity: 0.38; }
+.goal-medal.is-earned { background: #f0c04a; }
+.goal-medal.is-earned img { filter: none; opacity: 1; }
+.goal-medal.is-fresh { box-shadow: 0 0 0 2px var(--color-air); }
+.goal-medal[aria-pressed='true'] { border-color: var(--color-ink); }
+.goal-medal-about { min-height: 66px; padding: 8px 10px; background: #4a2f27; color: #fff8e7; font-size: 12px; line-height: 1.35; position: sticky; bottom: 0; }
+.goal-records { display: grid; grid-template-columns: 1fr auto; font-size: 12px; }
+.goal-records > * { padding: 4px 0; border-bottom: 1px solid rgb(74 47 39 / 0.18); }
+.goal-records dd { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.goal-season { display: grid; grid-template-columns: 6px 1fr; gap: 9px; }
+.goal-season > i { background: var(--season); }
+.goal-season.is-now { background: color-mix(in srgb, var(--season) 40%, transparent); }
+.goal-season > div { display: grid; gap: 5px; padding: 6px 6px 6px 0; }
+.goal-feast { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; font-size: 12px; line-height: 1.3; }
+.goal-skill { display: grid; grid-template-columns: 40px 1fr; gap: 4px 10px; align-items: center; padding: 9px 0 10px; border-bottom: 1px solid rgb(74 47 39 / 0.2); font-size: 12px; line-height: 1.35; }
+.goal-skill-level { font-family: var(--font-hud); font-size: 34px; line-height: 1; text-align: center; font-weight: 400; }
+.goal-skill-steps { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; margin: 4px 0; }
+.goal-skill-steps i { height: 7px; background: linear-gradient(90deg, var(--skill) var(--part), rgb(74 47 39 / 0.2) var(--part)); }

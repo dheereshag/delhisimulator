@@ -131,13 +131,21 @@ Compared with `96e02ee`, total minified JavaScript dropped from 1,902,153 to 1,4
 
 ### Browser regression checks
 
-Build and serve the [isolated test page](../tests/phaser/check.js) from the repository root.
+Build the [isolated test page](../tests/phaser/check.js) from the repository root and let `scripts/play.ts` play it, once with WebGL and once with Canvas.
 
 ```sh
 pnpm exec vite build --config tests/phaser/vite.config.ts
-pnpm exec vite preview --config tests/phaser/vite.config.ts
+BUILT=node_modules/.cache/phaser-check node scripts/play.ts tests/phaser/run.js output-folder
 ```
 
-Open `/tests/phaser/?canvas` and `/tests/phaser/?webgl` on the printed preview origin. Both passed three starts with stable object, listener and texture counts, simulated left and right Command releases, static overlap checks at both parking locations, alarm checkpoint reads, night tint selection and bridge cleanup on destruction. Each run should end with `PASS destroy cleanup`.
+The run covers three starts with stable object, listener and texture counts, simulated left and right Command releases, static overlap checks at both parking locations, alarm checkpoint reads, night tint selection and bridge cleanup on destruction. It throws unless both pages end with `PASS destroy cleanup`.
+
+Production uses the trimmed `build/phaser.js`, where a part that was left out is simply undefined. After using anything new from Phaser, compare the two, and play a scenario on a real build:
+
+```sh
+node scripts/check-phaser.ts
+pnpm exec vite build --mode playtest --outDir build-folder
+BUILT=build-folder node scripts/play.ts scenario.js output-folder
+```
 
 The test build substitutes in-memory storage to protect existing saves. Physical keyboard behavior, persistent IndexedDB reloads, audible playback, pixel parity and target-device performance remain manual checks.

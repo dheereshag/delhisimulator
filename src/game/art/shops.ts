@@ -134,7 +134,7 @@ function stairway(p: Pix, x: number, y: number): void {
   for (let i = 0; i < 6; i++) p.rect(x + 2 + i, y + 46 - i * 4, 11 - i, 3, i % 2 ? '#6f655d' : '#7d736a');
   p.rect(x + 10, y + 21, 3, 4, '#9aa1a5');
   p.box(x + 1, y + 4, 13, 9, '#3f6f94', '#7fb0c8', '#294b66');
-  p.text(x + 4, y + 6, 'PG', '#ffffff');
+  p.text(x + 4, y + 6, 'UP', '#ffffff');
 }
 
 function shutter(p: Pix, x: number, y: number, w: number, color: string, dark: string): void {
@@ -198,7 +198,7 @@ function crate(p: Pix, x: number, y: number, color: string): void {
 /** Gupta's: two shutters, sachets overhead, jars on the counter, sacks and crates on the pavement. */
 const generalStore: Building['ground'] = (p, w, y, shut) => {
   const s = w - 19;
-  sign(p, 2, y, s, '#b03a30', 'GUPTA GENERAL STORE', 'ATTA RICE MILK EGG');
+  sign(p, 2, y, s, '#b03a30', 'GUPTA GENERAL STORE', 'FLOUR RICE MILK EGG');
   stairway(p, w - 16, y);
   if (shut) {
     shutter(p, 2, y + 17, 36, '#5f8a96', '#48707b');
@@ -250,7 +250,7 @@ const salon: Building['ground'] = (p, w, y, shut) => {
 /** Phone repair: a wall of covers, a lit counter of handsets, a man bent over a circuit board. */
 const mobileShop: Building['ground'] = (p, w, y, shut) => {
   const s = w - 19;
-  sign(p, 2, y, s, '#f0b92e', 'RAJU MOBILE REPAIR', 'RECHARGE SIM COVER', '#7a1f1b', '#1f4f9a');
+  sign(p, 2, y, s, '#f0b92e', 'RAJU MOBILE REPAIR', 'TOP UP SIM COVER', '#7a1f1b', '#1f4f9a');
   stairway(p, w - 16, y);
   if (shut) return shutter(p, 2, y + 17, s, '#c9a24a', '#a5812f');
   opening(p, 2, y + 17, s, '#26303a');
@@ -280,7 +280,7 @@ const mobileShop: Building['ground'] = (p, w, y, shut) => {
 /** A sweet shop: draped maroon cloth, lit glass cases, and a big pan of jalebi frying in front. */
 const sweetShop: Building['ground'] = (p, w, y, shut) => {
   const s = w - 19;
-  sign(p, 2, y, s, '#c2266a', 'SHREE SWEETS', 'SAMOSA JALEBI LADDU', '#fff3b0', '#ffe27a');
+  sign(p, 2, y, s, '#c2266a', 'SHREE SWEETS', 'SAMOSAS AND CAKES', '#fff3b0', '#ffe27a');
   stairway(p, w - 16, y);
   if (shut) return shutter(p, 2, y + 17, s, '#b0757f', '#8c5660');
   opening(p, 2, y + 17, s, '#7a4a2a');

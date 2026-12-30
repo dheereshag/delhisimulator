@@ -1,0 +1,114 @@
+/*
+ * One brown file, the way it lies on a desk: cardboard tabs, a sheet pinned inside, red tape at the side.
+ * The website in it, the black board and the booklet are things of their own and look like nothing else.
+ */
+.papers { min-height: 100%; padding: 8px 8px 14px; background: var(--color-kraft); color: var(--color-ink); font-size: 13px; line-height: 1.4; }
+.papers :focus-visible { outline: 3px solid var(--color-navy); outline-offset: 2px; }
+.papers button { cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.papers button:disabled { cursor: default; }
+.papers canvas { display: block; image-rendering: pixelated; }
+
+.papers-tabs { display: flex; gap: 2px; padding-left: 6px; }
+.papers-tab { position: relative; flex: 0 1 auto; padding: 6px 8px 7px; border: 0; border-radius: 7px 7px 0 0; background: #b8945a; font-size: 12px; font-weight: 700; }
+.papers-tab[aria-selected='true'] { background: #fffaf0; }
+.papers-tab b { position: absolute; top: -4px; right: -3px; min-width: 15px; padding: 0 4px; border-radius: 8px; background: var(--color-tape); color: #fff; font-size: 10px; line-height: 15px; text-align: center; }
+.papers-sheet { padding: 12px 12px 16px 24px; border-left: 7px solid var(--color-tape); background: #fffaf0; box-shadow: 0 2px 0 #a47f48; }
+.papers-sheet h3 { margin: 14px 0 5px; font-size: 14px; font-weight: 700; }
+.papers-page > h3:first-child, .papers-page > section:first-child > h3:first-child { margin-top: 0; }
+.papers-note { color: #6b4c40; font-size: 12px; }
+.papers-page > .papers-note + .papers-note { margin-top: 6px; }
+.route + .papers-note { margin-top: 10px; }
+.papers-act { display: block; width: 100%; margin-top: 8px; padding: 8px 11px; border: 2px solid var(--color-ink); background: #fff; font-weight: 700; }
+.papers-act small { display: block; font-size: 12px; font-weight: 400; }
+.papers-act:hover:not(:disabled) { background: #ffe9b8; }
+.papers-act.is-main { background: var(--color-tape); border-color: #5e1712; color: #fff; }
+.papers-act.is-main:hover:not(:disabled) { background: #ad352a; }
+.papers-act:disabled { border-color: #b9a08c; background: #f3e9d8; color: #75594b; }
+
+/* Where the file is: one desk after another, joined by the tape. */
+.route { position: relative; margin-left: 7px; padding-left: 20px; border-left: 3px solid var(--color-tape); }
+.route li { position: relative; padding: 3px 0; color: #75594b; }
+.route li::before { content: ''; position: absolute; left: -27px; top: 8px; width: 11px; height: 11px; border: 2px solid var(--color-tape); border-radius: 50%; background: #fffaf0; }
+.route li.is-past::before { background: var(--color-tape); }
+.route li.is-here { padding: 7px 0 9px; color: var(--color-ink); }
+.route li.is-here::before { display: none; }
+.route li.is-here > img { position: absolute; left: -36px; top: 7px; width: 28px; height: 28px; image-rendering: pixelated; }
+.route li.is-here strong { font-size: 15px; }
+
+/* The website. Built once, in a hurry, by somebody who has left. */
+.portal { margin: -12px -12px -16px -24px; border: 2px solid #74808c; background: #e4e8ec; color: #1b2430; font: 400 12px/1.4 Verdana, Geneva, sans-serif; }
+.portal header { padding: 7px 10px; background: var(--color-portal); color: #fff; }
+.portal header strong { display: block; font-size: 14px; }
+.portal-clock { display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: #fff3b0; font-size: 12px; }
+.portal-clock i { flex: 1; height: 8px; border: 1px solid #1b2430; background: #fff; }
+.portal-clock i::before { content: ''; display: block; width: var(--left); height: 100%; background: var(--color-portal); }
+.portal-clock.is-late { background: var(--color-tape); color: #fff; }
+.portal-clock.is-late i::before { background: var(--color-tape); }
+.portal-page { padding: 12px 10px 14px; }
+.portal-ask { min-height: 34px; font-size: 14px; font-weight: 700; }
+.portal-beside { margin: 8px 0 10px; padding: 7px 9px; border-left: 4px solid #c9a24a; background: #fffaf0; color: var(--color-ink); font-family: var(--font-sans); }
+.portal-beside small { display: block; }
+.portal-options { display: grid; gap: 5px; }
+.portal-options button, .portal-stay, .portal-pay { padding: 7px 10px; border: 2px outset #cfd5db; background: #d4dade; }
+.portal-options button:hover, .portal-stay:hover { background: #fff; }
+.portal-options button:active { border-style: inset; }
+.portal-error { min-height: 48px; margin-top: 10px; color: #a01414; }
+.portal-stay { width: calc(100% - 20px); margin: 0 10px 12px; text-align: center !important; font-weight: 700; }
+.portal-pay { width: 100%; background: var(--color-portal); color: #fff !important; font-weight: 700; }
+.portal-pay:disabled { background: #c3cad1; color: #3a4450 !important; }
+
+/* The appointments: a black board on which something green lives for a second. */
+.slots { margin: 10px 0 0 -12px; padding: 8px; border-radius: 3px; background: #1c1211; color: #e8d8cf; }
+.slots-days { display: grid; grid-template-columns: 44px repeat(var(--days), 1fr); gap: 2px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.slots-days span { padding: 1px 2px; }
+.slots-days button { height: 19px; border: 0; background: #33211e; }
+.slots-days button.is-open { background: #59d078; }
+.slots-days button.is-gone { background: #7a2f24; }
+.slots-take { width: 100%; margin-top: 8px; padding: 9px; border: 0; background: #59d078; color: #0f2415 !important; font-weight: 700; text-align: center !important; }
+.slots-take[aria-disabled='true'] { background: #33211e; color: #e8d8cf !important; }
+.slots-say { min-height: 36px; margin-top: 6px; font-size: 12px; color: var(--color-led); }
+.slots-far { display: grid; gap: 5px; margin-top: 6px; }
+.slots-far li { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; }
+.slots-far small { grid-column: 1 / -1; font-size: 12px; color: #6b4c40; }
+
+/* The folder: one sleeve at a time, as large as it can be read. */
+.sleeve { display: grid; justify-items: center; gap: 6px; margin: 4px 0 6px -12px; padding: 10px 0 8px; background: #7d5b3a; color: #fff; }
+.sleeve canvas { box-shadow: 0 3px 0 rgb(0 0 0 / 0.35); }
+.sleeve p { padding: 0 14px; font-size: 12px; text-align: center; }
+.sleeve nav { display: flex; align-items: center; gap: 6px; }
+.sleeve nav button { padding: 5px 10px; border: 2px solid #e8cf9c; background: #5b3f27; font-weight: 700; }
+.sleeve nav button:hover:not(:disabled) { background: #8f6a42; }
+.sleeve nav button:disabled { opacity: 0.45; }
+.needs li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; padding: 5px 0; border-bottom: 1px solid #e3d2b2; }
+.needs li > b { font-size: 14px; line-height: 1.2; }
+.needs .is-met > b { color: #2f7a46; }
+.needs .is-open > b { color: var(--color-tape); }
+
+/* Visas: five desks, and a night train of beds. */
+.desk { display: grid; grid-template-columns: 48px 1fr; gap: 3px 10px; width: 100%; padding: 7px 0; border: 0; border-bottom: 1px solid #e3d2b2; background: none; }
+.desk canvas { grid-row: span 2; }
+.desk:hover strong { text-decoration: underline; }
+.nights { display: grid; gap: 4px; }
+.nights li { display: grid; grid-template-columns: 50px 1fr; align-items: center; gap: 4px; font-size: 12px; }
+.nights div { display: flex; flex-wrap: wrap; gap: 3px; }
+.nights button { padding: 4px 7px; border: 1px solid #b9a08c; background: #fff; }
+.nights button[aria-pressed='true'] { border-color: var(--color-navy); background: var(--color-navy); color: #fff; }
+.nights button:disabled { background: #f3e9d8; color: #75594b; }
+
+/* A complaint, on the carbon form that exists for it. */
+.facts fieldset { margin-top: 9px; border: 0; padding: 0; }
+.facts legend { font-weight: 700; }
+.facts label { display: flex; align-items: center; gap: 7px; padding: 4px 0; cursor: pointer; }
+.facts input { accent-color: var(--color-carbon); width: 15px; height: 15px; }
+
+/* The booklet. */
+.booklet { margin: -12px -12px -16px -24px; padding: 14px 0 16px; background: #2f2520; color: #f3e6cf; }
+.booklet canvas { margin: 0 auto; }
+.booklet nav { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; font-variant-numeric: tabular-nums; }
+.booklet nav button { padding: 6px 12px; border: 2px solid #c9a24a; background: var(--color-navy); color: #fff; font-weight: 700; }
+.booklet nav button:disabled { border-color: #6b5a4a; color: #b9a898; }
+.booklet p { padding: 10px 22px 0; font-size: 12px; text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .booklet canvas.is-turned { animation: page-turn 0.22s ease-out; }
+}
+@keyframes page-turn { from { transform: scaleX(0.35); opacity: 0.5; } }

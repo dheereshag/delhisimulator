@@ -1,0 +1,103 @@
+/*
+ * An airline that charges for the window. White hull, green tail, one yellow stripe, and narrow figures like
+ * those on a departures board. The boarding pass is the only thing here that looks as if it had cost something.
+ */
+.fly { min-height: 100%; padding-bottom: 16px; background: var(--color-hull); color: var(--color-runway); font-size: 13px; line-height: 1.4; }
+.fly > :not(.fly-brand) { margin-inline: 12px; }
+.fly :focus-visible { outline: 3px solid var(--color-wingtip); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-runway); }
+.fly button { cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.fly button:disabled { cursor: default; }
+.fly canvas { display: block; image-rendering: pixelated; }
+.fly h3 { margin: 16px 0 6px; font-size: 14px; font-weight: 700; }
+.fly small { display: block; font-size: 12px; }
+.fly-small { margin-top: 5px; font-size: 12px; color: #4b5c56; }
+
+/* The tail, seen from the next plane. */
+.fly-brand { position: relative; overflow: hidden; margin-bottom: 12px; padding: 12px 12px 13px; background: var(--color-tail); color: #fff; }
+.fly-brand::after { content: ''; position: absolute; right: -14px; top: -12px; width: 74px; height: 90px; background: var(--color-wingtip); transform: skewX(-28deg); }
+.fly-brand strong { display: block; font: 700 25px/1 var(--font-flap); }
+.fly-brand span { font-size: 12px; }
+
+.fly-sale { padding: 7px 10px; border-left: 5px solid var(--color-tail); background: #e2ebe5; }
+.fly-sale.is-on { border-color: var(--color-runway); background: var(--color-wingtip); font-weight: 700; }
+.fly-offer { margin-bottom: 12px; padding: 10px 12px 12px; border: 2px solid var(--color-tail); background: #fff; }
+.fly-offer h3 { margin-top: 0; }
+
+.fly-to { display: grid; grid-template-columns: 48px 1fr auto; column-gap: 10px; align-items: center; width: 100%; padding: 7px 0; border: 0; border-bottom: 1px solid #c3d0c9; background: none; }
+.fly-to canvas { grid-row: span 2; }
+.fly-to b { grid-row: 1 / span 2; grid-column: 3; font: 700 19px/1 var(--font-flap); font-variant-numeric: tabular-nums; }
+.fly-to small { grid-column: 2; color: #4b5c56; }
+.fly-town { align-self: end; font-size: 15px; font-weight: 700; }
+.fly-to:hover .fly-town { text-decoration: underline; }
+
+.fly-back { padding: 2px 0; border: 0; background: none; font-weight: 700; }
+.fly-back:hover { text-decoration: underline; }
+.fly-head { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.fly-head strong { display: block; font-size: 18px; line-height: 1.15; }
+.fly-code { font: 700 15px/1 var(--font-flap); color: var(--color-tail); }
+
+/* Four weeks of prices. The bars stand on the runway. */
+.fly-days { display: flex; gap: 2px; overflow-x: auto; margin-inline: -12px; padding: 4px 12px 8px; }
+.fly-day { flex: 0 0 34px; display: grid; justify-items: center; align-content: end; height: 104px; padding: 0 0 3px; border: 0; border-bottom: 3px solid var(--color-runway); background: none; font-size: 11px !important; }
+.fly-day i { width: 22px; height: var(--tall); margin-bottom: 3px; background: #a9bbb2; }
+.fly-day.is-free i { background: var(--color-tail); }
+.fly-day b { font: 700 16px/1 var(--font-flap); }
+.fly-day:hover { background: #e2ebe5; }
+.fly-day[aria-pressed='true'] { background: var(--color-wingtip); }
+
+.fly-pair { display: flex; gap: 6px; margin-top: 8px; }
+.fly-pair > * { flex: 1; margin-top: 0 !important; }
+.fly-moves { display: flex; flex-wrap: wrap; gap: 5px; }
+.fly .fly-chip { padding: 5px 8px; border: 2px solid #9db0a6; background: #fff; text-align: center; font-weight: 700; }
+.fly .fly-chip.is-free { border-color: var(--color-tail); background: #d9e9e1; }
+.fly .fly-chip:hover { background: #e2ebe5; }
+.fly .fly-chip[aria-pressed='true'] { border-color: var(--color-runway); background: var(--color-wingtip); }
+
+.fly-checks { margin-top: 10px; }
+.fly-checks li { display: grid; grid-template-columns: 18px 1fr auto; padding: 3px 0; }
+.fly-checks span { font-size: 12px; text-align: right; }
+.fly-checks .is-good b { color: var(--color-tail); }
+.fly-checks .is-bad :is(b, span) { color: #a32a1c; }
+
+.fly-box { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: start; padding: 7px 0; border-bottom: 1px solid #c3d0c9; cursor: pointer; }
+.fly-box input { width: 17px; height: 17px; margin-top: 1px; accent-color: var(--color-tail); }
+.fly-box > b { font: 700 16px/1.2 var(--font-flap); }
+.fly-box.is-ticked-itself { margin-inline: -12px; padding-inline: 12px; background: #fdebc4; animation: fly-tick 420ms ease-out; }
+@keyframes fly-tick { from { background: var(--color-wingtip); } }
+
+.fly-total { margin-top: 14px; }
+.fly-total dl { display: grid; grid-template-columns: 1fr auto; row-gap: 2px; }
+.fly-total dd { font-variant-numeric: tabular-nums; }
+.fly-sum { margin-top: 4px; border-top: 3px solid var(--color-runway); padding-top: 6px; font: 700 40px/1 var(--font-flap); text-align: right; font-variant-numeric: tabular-nums; }
+.fly-eye { display: flex; gap: 6px; align-items: center; margin-top: 6px; font-size: 12px; font-weight: 700; }
+
+.fly-act { display: block; width: 100%; margin-top: 8px; padding: 8px 11px; border: 2px solid var(--color-tail); background: #fff; font-weight: 700 !important; }
+.fly-act small { font-weight: 400; }
+.fly-act:hover:not(:disabled) { background: #d9e9e1; }
+.fly-act.is-main { background: var(--color-tail); color: #fff; }
+.fly-act.is-main:hover:not(:disabled) { background: #175243; }
+.fly-act:disabled { border-color: #a9bbb2; background: #e6ece8; color: #4b5c56; }
+.fly-act[aria-pressed='true'] { border-color: var(--color-runway); background: var(--color-wingtip); }
+
+/* The pass: torn off along the holes before the last third. */
+.fly-card { border-radius: 9px; background: #fff; box-shadow: 0 2px 0 #b7c5bd, 0 0 0 1px #c3d0c9; }
+.fly-card header { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 12px; border-radius: 9px 9px 0 0; background: var(--color-tail); color: #fff; font-size: 12px; }
+.fly-card header strong { font: 700 17px/1 var(--font-flap); }
+.fly-route { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 12px 12px 6px; }
+.fly-route b { display: block; font: 700 42px/0.95 var(--font-flap); }
+.fly-route div:last-child { text-align: right; }
+.fly-route i { height: 0; border-top: 3px dotted var(--color-wingtip); }
+.fly-fields { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; padding: 4px 12px 10px; }
+.fly-fields small { color: #4b5c56; font-size: 11px; }
+.fly-fields b { font: 700 22px/1 var(--font-flap); }
+.fly-card footer { padding: 11px 12px 10px; border-top: 2px dashed #9db0a6; }
+.fly-card footer small { margin-top: 6px; }
+
+.fly-book { margin-top: 18px; padding-top: 10px; border-top: 1px solid #c3d0c9; }
+.fly-book summary { cursor: pointer; font-weight: 700; }
+.fly-book li { padding: 5px 0; }
+.fly-book li :is(strong, span) { display: block; }
+.fly-book .is-unseen { color: #4b5c56; }
+.fly-book .is-unseen strong { font-weight: 400; }
+
+@media (prefers-reduced-motion: reduce) { .fly-box.is-ticked-itself { animation: none; } }

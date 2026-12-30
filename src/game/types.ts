@@ -1,6 +1,6 @@
 import type { Career } from './careerState.ts';
 import type { Hygiene } from './hygiene.ts';
-import type { Loan } from './finance.ts';
+import type { Life } from './life/index.ts';
 import type { Incident } from './incidents.ts';
 import type { IconId } from './art/icons.ts';
 import type { MEALS, OUTFITS, SHOPS, SHOP_ITEMS } from './config.ts';
@@ -44,18 +44,20 @@ export interface SimState {
   phase: GamePhase;
   career: Career;
   hygiene: Hygiene;
+  /** Friends, skills, side jobs, belongings and goals. */
+  life: Life;
   cameraDue: number[];
   cameraFines: number;
   zone: ZoneId;
   day: number;
   minuteOfDay: number;
   balanceInr: number;
+  /** Wages since the last payday. The name is from when that was a month. */
   monthPay: number;
   /** Income already credited by an older save, included only on the next slip. */
   previouslyPaid: number;
   salarySlips: number[];
   lastCredit: { amount: number; day: number; minute: number } | null;
-  loan: Loan | null;
   health: number;
   mood: Mood;
   roomAqi: number;
@@ -126,16 +128,21 @@ export interface StreetMap {
   player: { x: number; y: number };
   scooter: { x: number; y: number };
   places: { x: number; y: number; name: string }[];
+  /** Current objectives. */
+  goals?: { x: number; y: number }[];
 }
 
 export interface GameCommands {
   streetMap: () => StreetMap;
   ambulance: () => void;
-  borrow: (bank: string) => void;
   toggleMute: () => void;
   newGame: () => void;
   chooseOption: (id: string) => void;
+  /** Answers the telephone. False when nobody rings, or both his hands are busy. */
+  answer: () => boolean;
   setPaused: (paused: boolean) => void;
+  /** Hands a tap in a phone app to whichever system owns it. */
+  run: (action: string, arg?: string) => void;
 }
 
 /** Screen positions the popups hang on, in CSS pixels. */

@@ -19,6 +19,8 @@ export const galiSchema = z.object({
   kept: z.array(z.string()).default([]),
   /** The day he lent Shabnam the money for a shutter, and whether it came home. */
   loan: z.object({ day: z.int(), back: z.boolean() }).nullable().default(null),
+  /** Days on which he has walked the whole lane, and the last of them. */
+  walks: z.object({ day: z.int(), days: z.int() }).default({ day: 0, days: 0 }),
 });
 export type Gali = z.infer<typeof galiSchema>;
 

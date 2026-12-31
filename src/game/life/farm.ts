@@ -1,8 +1,10 @@
 import * as z from 'zod';
 import type { SimState } from '../types.ts';
+import { ACRE_IDS, PLACES, type AcreId } from '../art/country/acres.ts';
+import { gearSchema, landSchema, powerSchema } from './farm/state.ts';
 import { holding } from './loans.ts';
 
-export const CROP_IDS = ['mustard', 'wheat', 'carrots', 'okra', 'marigold'] as const;
+export const CROP_IDS = ['mustard', 'wheat', 'potatoes', 'carrots', 'tomatoes', 'sugarcane', 'okra', 'cotton', 'rice', 'marigold'] as const;
 export type CropId = typeof CROP_IDS[number];
 
 const day = z.int().min(0).default(0);
@@ -21,8 +23,11 @@ const stripSchema = z.object({
   /** 1 for every throw that landed, 0 for every gap. */
   seeds: z.array(share).default([]),
   sownOn: day,
-  drinks: count,
-  drankOn: day,
+  /** Litres in the ground this morning, and whatever he has poured on since. */
+  wet: z.number().min(0).default(90),
+  /** How many days' worth of growing it has lost to thirst, and to wet feet. */
+  dry: z.number().min(0).default(0),
+  soaked: z.number().min(0).default(0),
   /** Share of the crop that birds, floods and late harvests have had. */
   lost: share.default(0),
   pickings: count,
@@ -103,6 +108,16 @@ const beastsSchema = z.object({
 });
 export type Beasts = z.infer<typeof beastsSchema>;
 
+const waterSchema = z.object({
+  /** In the two buckets on his shoulder. */
+  litres: z.number().min(0).max(30).default(0),
+  /** Buckets he has pulled up so far, and how many of them came up without spilling. */
+  drawn: count,
+  clean: count,
+  /** Pots filled for other people, by who they were. */
+  pots: z.record(z.string(), z.int().min(0)).default({}),
+});
+
 export const farmSchema = z.object({
   /** The first day he came out here. */
   cameOn: day,
@@ -112,11 +127,20 @@ export const farmSchema = z.object({
   road: roadSchema.default(() => roadSchema.parse({})),
   plot: plotSchema.default(() => plotSchema.parse({})),
   house: houseSchema.default(() => houseSchema.parse({})),
-  strips: z.array(stripSchema).length(2).default(() => [emptyStrip(), emptyStrip()]),
+  /** In the order of PLACES in art/country/acres.ts. The first two are the rented ones; the rest are added when he buys land. */
+  strips: z.array(stripSchema).min(2).max(PLACES.length).default(() => [emptyStrip(), emptyStrip()]),
   /** Sacks in the shed. */
   store: z.partialRecord(z.enum(CROP_IDS), z.number().min(0)).default({}),
   beasts: beastsSchema.default(() => beastsSchema.parse({})),
   scarecrow: z.boolean().default(false),
+  /** Rules in farm/water.ts. */
+  water: waterSchema.default(() => waterSchema.parse({})),
+  /** Fields besides the plot. Rules in farm/acres.ts. */
+  land: landSchema.default({}),
+  /** Pumps, pipes and the box with the dial, field by field. Rules in farm/gear.ts. */
+  gear: gearSchema.default({}),
+  /** The farm's own meter, and what is hanging on the line next to it. Rules in farm/power.ts and farm/hook.ts. */
+  power: powerSchema.default(() => powerSchema.parse({})),
 });
 export type Farm = z.infer<typeof farmSchema>;
 
@@ -143,6 +167,19 @@ export const FARM_ASSET = 'farm';
 /** The land is his, and no bank has hung a lock on the gate. */
 export const mine = (state: SimState): boolean => farmOf(state).plot.owned && holding(state, FARM_ASSET) === 'his';
 export const leased = (state: SimState): boolean => mine(state) || farmOf(state).plot.leasedUntil >= state.day;
+
+/** What the bank calls one of the other fields. */
+export const acreAsset = (id: AcreId): string => id === 'plot' ? FARM_ASSET : `${FARM_ASSET}:${id}`;
+/** The field is his, and no bank has hung a lock on it. */
+export const holds = (state: SimState, id: AcreId): boolean =>
+  id === 'plot' ? mine(state) : !!farmOf(state).land[id]?.owned && holding(state, acreAsset(id)) === 'his';
+/** He may work it, as owner or as tenant. */
+export const works = (state: SimState, id: AcreId): boolean => id === 'plot' ? leased(state) : holds(state, id);
+export const fieldsOf = (state: SimState): AcreId[] => ACRE_IDS.filter(id => works(state, id));
+/** One strip. Those he does not have yet are bare. */
+export const stripOf = (state: SimState, i: number): Strip => farmOf(state).strips[i] ?? emptyStrip();
+/** Numbers of the strips he may work today. */
+export const workable = (state: SimState): number[] => PLACES.flatMap(({ acre }, i) => works(state, acre) ? [i] : []);
 
 // --- People ---
 

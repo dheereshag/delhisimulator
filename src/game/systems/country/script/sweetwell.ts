@@ -2,6 +2,7 @@ import { seasonOf } from '../../../calendar.ts';
 import { did, farmOf } from '../../../life/farm.ts';
 import { has } from '../../../life/farm/house.ts';
 import { mended } from '../../../life/farm/road.ts';
+import { potsFor, tide } from '../../../life/farm/water.ts';
 import type { SimState } from '../../../types.ts';
 import type { Script } from './types.ts';
 
@@ -62,8 +63,10 @@ export const sweetwell: Script = {
   phoolwati: {
     hello: 'Come here, I cannot see you from there. No. I cannot see you from here either. Sit, then.',
     lines: [
+      { when: state => potsFor(state, 'phoolwati') >= 3, says: 'My knees have asked me who the boy with the water is. I said, that is no boy, that is my knees.' },
       { when: mended, says: 'They took me for a drive on it. I did not spill my tea. I held it out in front of me the whole way, so that everyone could see.' },
-      { when: seasonIs('monsoon'), says: 'The well is up to the third ring. In 1978 it came up to here and brought us a fish.' },
+      { when: ({ day }) => tide(day) === 'low', says: 'She is down to the last ring. She does it every summer. She goes down to see where the rain is, and then she comes back with it.' },
+      { when: ({ day }) => seasonOf(day).id === 'monsoon' && tide(day) !== 'low', says: 'The well is up to the third ring. In 1978 it came up to here and brought us a fish.' },
     ],
     idle: ['Shout something into the well. It keeps what it likes.', 'They want to put a lid on it. I said, put a lid on yourself.', 'I came here as a bride of twenty on a bullock cart. The road was better.'],
     story: [

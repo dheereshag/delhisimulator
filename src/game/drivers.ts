@@ -1,9 +1,10 @@
 import { DEPTH } from './art/voxel.ts';
-import { KMH, SPEED } from './config.ts';
+import { SPEED, WHEELS_KMH } from './config.ts';
 import { LANE, roads, type Lane, type Spot } from './roadNetwork.ts';
 import { BREAKERS, ROAD } from './surface.ts';
 import type { Point } from './systems/world.ts';
 import { stopDistance, type Signal } from './traffic.ts';
+import { inPicture } from './view.ts';
 
 interface Kind {
   length: number;
@@ -19,13 +20,13 @@ interface Kind {
 }
 
 export const KINDS = {
-  car: { length: 50, width: 21, speed: SPEED.car, pull: 170, share: [8, 8], paints: 5, patience: 1.1 },
-  auto: { length: 35, width: 17, speed: SPEED.auto, pull: 160, share: [7, 4], paints: 2, patience: 0.6 },
-  motorbike: { length: 28, width: 9, speed: [26, 38], pull: 240, share: [5, 3], paints: 2, patience: 0.3 },
-  bus: { length: 98, width: 29, speed: [18, 25], pull: 80, share: [1.4, 0.3], paints: 2, patience: 2.5 },
-  truck: { length: 84, width: 29, speed: [16, 22], pull: 70, share: [0.9, 4], paints: 2, patience: 3 },
-  rickshaw: { length: 35, width: 15, speed: [13, 17], pull: 110, share: [3, 0], paints: 2, patience: 1.5 },
-  bicycle: { length: 26, width: 9, speed: [10, 14], pull: 80, share: [1.6, 0.4], paints: 1, patience: Infinity },
+  car: { length: 50, width: 21, speed: SPEED.car, pull: 105, share: [8, 8], paints: 5, patience: 1.1 },
+  auto: { length: 35, width: 17, speed: SPEED.auto, pull: 100, share: [7, 4], paints: 2, patience: 0.6 },
+  motorbike: { length: 28, width: 9, speed: [26, 38], pull: 145, share: [5, 3], paints: 2, patience: 0.3 },
+  bus: { length: 98, width: 29, speed: [18, 25], pull: 52, share: [1.4, 0.3], paints: 2, patience: 2.5 },
+  truck: { length: 84, width: 29, speed: [16, 22], pull: 46, share: [0.9, 4], paints: 2, patience: 3 },
+  rickshaw: { length: 35, width: 15, speed: [13, 17], pull: 72, share: [3, 0], paints: 2, patience: 1.5 },
+  bicycle: { length: 26, width: 9, speed: [10, 14], pull: 60, share: [1.6, 0.4], paints: 1, patience: Infinity },
   cart: { length: 42, width: 15, speed: [4, 5], pull: 40, share: [0.8, 0], paints: 1, patience: Infinity },
 } as const satisfies Record<string, Kind>;
 
@@ -77,13 +78,13 @@ export interface Sight {
   obstacles: readonly Obstacle[];
 }
 
-const PLANNED_BRAKING = 330;
+const PLANNED_BRAKING = 220;
 const HARD_BRAKING = 900;
 const GAP = 7;
 /** Added on roads towards the top of the screen, where whoever is in front hides the nose of the one behind. */
 const ROOF = 9;
-const TURN_SPEED = 125;
-const BUMP_SPEED = 85;
+const TURN_SPEED = 88;
+const BUMP_SPEED = 58;
 /** Ways across a junction have parted after this distance. */
 const PARTING = 48;
 /** Overtaking further out than this would put him in the opposite gutter. */
@@ -174,7 +175,7 @@ export class Fleet {
     for (const v of [...this.vehicles]) {
       const far = Math.hypot(v.x - sight.focus.x, v.y - sight.focus.y);
       if (far > BUBBLE + 120) this.remove(v);
-      else if (far < FAR) this.drive(v, dt, sight);
+      else if (far < FAR || inPicture(sight.view, v, 60)) this.drive(v, dt, sight);
       else if ((this.frame + v.id) % 4 === 0) this.drive(v, dt * 4, { ...sight, obstacles: [] });
     }
     if (this.vehicles.length < count) this.arrive(sight);
@@ -245,7 +246,7 @@ export class Fleet {
   create(kind: KindId, lane: Lane, s: number): Vehicle {
     const { speed: [slow, fast], paints, length, width } = KINDS[kind];
     const home = length > 60 || kind === 'car' ? 0 : -(1 - this.roll() ** 2) * (LANE - 4 - width / 2) * 0.7;
-    const cruise = (slow + (fast - slow) * this.roll()) * KMH;
+    const cruise = (slow + (fast - slow) * this.roll()) * WHEELS_KMH;
     return {
       ...lane.at(s), id: this.next++, kind, paint: Math.floor(this.roll() * paints), lane, s, side: home, home, passing: null,
       way: this.chooseWay(kind, lane), claimed: null, cruise, speed: cruise * 0.5, braking: false, stuck: 0, idle: 0, behind: null,
@@ -253,8 +254,8 @@ export class Fleet {
     };
   }
 
-  private leave({ focus }: Sight): void {
-    const idle = this.vehicles.find(v => Math.hypot(v.x - focus.x, v.y - focus.y) > FAR + 80);
+  private leave({ focus, view }: Sight): void {
+    const idle = this.vehicles.find(v => Math.hypot(v.x - focus.x, v.y - focus.y) > FAR + 80 && !inPicture(view, v, 90));
     if (idle) this.remove(idle);
   }
 

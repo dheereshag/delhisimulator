@@ -22,7 +22,7 @@ const FACES = {
   sunil: { shirt: '#7c93a6', pants: '#6b5a48', cap: '#a8452f', skin: '#643d29' },
   tall: { shirt: '#e8e6df', pants: '#33343d', tie: '#33588f', skin: '#a87048' },
   wide: { shirt: '#dcd6c6', pants: '#3f3a38', tie: '#7d2f3a', moustache: true, skin: '#96623e' },
-  mother: { shirt: '#b0487c', pants: '#b0487c', longHair: true, hair: '#4a4240', skin: '#b97f56' },
+  mother: { shirt: '#b0487c', pants: '#b0487c', longHair: true, hair: '#211b1a', skin: '#b97f56' },
 } satisfies Record<string, Look>;
 
 /** People he knows already look here the way they look everywhere else. */

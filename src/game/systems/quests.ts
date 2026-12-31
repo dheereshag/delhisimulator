@@ -58,7 +58,7 @@ export function createQuests(world: World): System {
   }
   const beginning = (): boolean => {
     const { chapter, learnt } = questsOf(world.state);
-    return chapter === 0 && !learnt.includes(DIARY) && !quiet(world.state) && momentOf(world).where !== 'home';
+    return chapter === 0 && !learnt.includes(DIARY) && !quiet(world.state) && ['lane', 'city'].includes(momentOf(world).where);
   };
 
   function endChapter(): void {

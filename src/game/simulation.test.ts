@@ -211,10 +211,10 @@ test('daylight is dark at night and bright at noon', () => {
   assert.ok(daylight(1065) > 0 && daylight(1065) < 1);
 });
 
-test('the scooter starts on the first kick if he is lucky, and by the fifth at worst', () => {
+test('the scooter starts on the first kick if he is lucky, and by the third at worst', () => {
   assert.equal(kicksNeeded(0), 1);
-  assert.equal(kicksNeeded(0.31), 2);
-  assert.equal(kicksNeeded(0.9999), 5);
+  assert.equal(kicksNeeded(0.46), 2);
+  assert.equal(kicksNeeded(0.9999), 3);
 });
 
 test('traffic moves at real speeds next to someone walking', () => {
@@ -344,7 +344,7 @@ test('service consumes time and money and restores mileage and starting reliabil
   assert.equal(serviceScooter(fresh), fresh);
   assert.ok(kicksNeeded(0.25, worn.wear) > kicksNeeded(0.25, fresh.wear));
   assert.ok(burnPetrol(worn, 1000).petrolL < burnPetrol(fresh, 1000).petrolL);
-  assert.equal(burnPetrol(worn, 5000).wear, 100);
+  assert.equal(burnPetrol(worn, 10000).wear, 100);
 });
 
 test('only time away after arrival during the shift reduces pay, including time shopping', () => {

@@ -89,9 +89,33 @@ Officials with a price are part of the comedy and of the difficulty. Whenever mo
 - Order times are easier for the first ten deliveries or rides (`learning` in `life/gig/orders.ts`).
 - The lockup always has a way out without money: an evening of typing. Tea and the magistrate cost something, and a friend has to exist (`WayOut` in `lockup.ts`).
 
+### Ordinary days
+
+What he does every day gets shorter the longer he lives here. Before adding a daily step, count its seconds and its keys, seven times over.
+
+- A question with the same answer every day is asked until he has answered it, and after that it is an option somewhere he looks anyway. The helmet is one: `HELMET_HABIT` in `DelhiScene`, then a line in the menu for the first kick.
+- A counter stays open after a sale. `openMenu(..., { sated: true })` puts the mark on the way out, so that whoever hammers E buys one thing and not the shelf.
+- Every wait that he can see coming has a way past it: `waitForWork` before nine, "Look busy" after it, "The usual" in the washroom, and one key for all of that.
+- A prompt always says what E does, however often he has done it. One counter has one prompt; a second offer belongs in its menu.
+- Weather, notices and remarks speak up when something changes, not every morning that it is still so. An invitation is made once, and that is saved.
+- The list on the right shows whole sentences that fit beside the title (`briefly` in `life/quests/lines.ts`). Put what he has to do first, and the joke after it.
+- On foot the first touch of a bull is a warning.
+
+### Land and crops
+
+The rules are in `life/farm/`, the work in `systems/country/`.
+
+- Two strips can be rented from Dharampal (`LEASE`). The plot and three fields (`FOR_SALE` in `acres.ts`) can be bought, for cash or on a loan. Every field has a soil, and one paper that disagrees with the others.
+- `CROPS` says for each crop when it is sown, how long it takes, how many litres it drinks a day and how wet it likes to stand. `soil.ts` keeps the water in the ground, rain included, and judges every day after midnight. Too dry and too wet both cost harvest; nothing ever dies.
+- Water comes from the well by rope and bucket (`water.ts`), from the canal on the days in `TURNS`, or from a pump. `gear.ts` has the pumps, and the box that waters by itself.
+- The farm has a meter of its own (`power.ts`): power at night, a bill every fourteen days, and a cut line for whoever does not pay.
+- A hook on the wire is free until the officer comes (`hook.ts`). The chance grows with every night, and so does the fine. He can be paid under the table, paid properly or found not at home, and a hook can burn out the transformer for the whole village.
+
 ### Keys already taken
 
-Arrows and WASD, E and Enter (use), F (scooter), H (horn), J (jobs), Space (rear brake), Esc, M (map), P (phone, or answer a ringing call), O and X (delivery offers), R (radio), 1 to 9 (menu options). Minigames may use anything except Esc.
+Arrows and WASD, E and Enter (use), F (scooter), H (horn), J (jobs), Space (rear brake), Esc, M (map), P (phone, or answer a ringing call), O and X (delivery offers), R (radio), V (camera distance), 1 to 9 (menu options). Minigames may use anything except Esc.
+
+How much of the world is on the screen depends on the window and on the chosen distance (`src/game/view.ts`). Ask `inPicture(camera.worldView, at, margin)` before something appears or leaves, and never guess a number of pixels.
 
 ### Events on `world.scene.events`
 

@@ -63,10 +63,10 @@ const outside = ({ where }: Moment): boolean => where !== 'home';
 const played = (s: SimState): number => stat(s, 'cricketMatches') + stat(s, 'kiteWins') + stat(s, 'golgappas') + stat(s, 'rushes');
 
 export const STEPS: readonly Step[] = [
-  { id: 'hello', title: 'Say hello to Sushma aunty', detail: 'She is in the passage. E opens your door, and E talks', icon: 'contacts', target: PASSAGE, hours: DAY, until: 1, done: m => outside(m) || friendOf(m.state, 'aunty').met },
+  { id: 'hello', title: 'Say hello to Sushma aunty', detail: 'In the passage. E opens doors and talks', icon: 'contacts', target: PASSAGE, hours: DAY, until: 1, done: m => outside(m) || friendOf(m.state, 'aunty').met },
   { id: 'out', title: 'Go out into the lane', detail: 'Through the passage, down to the gate', icon: 'walk', target: GATEWAY, hours: DAY, until: 1, done: outside },
-  { id: 'ride', title: 'Get on the scooter', detail: 'F beside it. It needs a kick or five', icon: 'helmet', target: ({ scooter }) => scooter, hours: DAY, until: 1, done: ({ state, where }) => state.riding || where === 'city' || stat(state, 'metresRidden') > 0 },
-  { id: 'road', title: 'Ride out to the main road', detail: 'Space brakes. H is the horn, and also hello', icon: 'helmet', target: MAIN_ROAD, hours: DAY, until: 1, done: ({ where }) => where === 'city' || where === 'away' },
+  { id: 'road', title: 'Walk down to the main road', detail: 'Past the tree, then down the turning', icon: 'walk', target: MAIN_ROAD, hours: DAY, until: 1, done: ({ where }) => where === 'city' || where === 'away' },
+  { id: 'ride', title: 'Get on the scooter', detail: 'At the stand. F gets on, Space brakes', icon: 'helmet', target: ({ scooter }) => scooter, hours: DAY, until: 1, done: ({ state }) => state.riding || stat(state, 'metresRidden') + stat(state, 'deliveries') + stat(state, 'rides') > 0 },
   { id: 'order', silent: true, title: '', detail: '', icon: 'gig-app', hours: [0, 720], until: 1, done: ({ state }) => stat(state, 'deliveries') + stat(state, 'rides') > 0 },
   // The latest first, so that nothing he has left lying about in the morning keeps the evening from coming.
   { id: 'bed', title: 'Home, and to bed', detail: s => tomorrow(s), icon: 'snooze', target: homeward, hours: [BEDTIME, 1440], until: 1, done: ({ state }) => stat(state, 'nights') > 0 || state.day > 1 },

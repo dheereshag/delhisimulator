@@ -4,13 +4,16 @@ import { trees } from '../landmarks/trees.ts';
 import { cottages } from './cottages.ts';
 import { fair } from './fair.ts';
 import { homestead } from './farmhouse.ts';
+import { METER, TRANSFORMER } from './acres.ts';
 import { GATEWAY, HIGHWAY, LAND, PLOT, RAILWAY, SHED, SPOTS, TOLL, TURNING, UNDERPASS, WIDE } from './plan.ts';
 import { village } from './village.ts';
 import { wayside } from './wayside.ts';
+import { waterworks } from './waterworks.ts';
+import { wells } from './wells.ts';
 
 const { neem, peepal, gulmohar, eucalyptus, banyan, shrub } = trees;
 /** Everything that stands, by name. */
-export const pieces: PieceSet = { ...wayside, ...cottages, ...village, ...fair, ...homestead, neem, peepal, gulmohar, eucalyptus, banyan, shrub };
+export const pieces: PieceSet = { ...wayside, ...cottages, ...village, ...wells, ...waterworks, ...fair, ...homestead, neem, peepal, gulmohar, eucalyptus, banyan, shrub };
 
 /** Things that are only there sometimes. The systems decide when. */
 export type Occasion = 'market' | 'fair' | 'fence' | 'pump' | 'garden' | 'wild' | 'coop' | 'found' | 'covered' | 'scarecrow';
@@ -38,8 +41,8 @@ const HIGHWAY_SIDE: readonly Put[] = [
 ];
 
 const OLD_ROAD_SIDE: readonly Put[] = [
-  put('field-tree', 1290, 432), put('field-tree', 1366, 436), put('eucalyptus', 1712, 432), put('eucalyptus', 2032, 430), put('field-tree', 1722, 560), put('neem', 1790, 566), put('field-tree', 2128, 578),
-  put('milestone', 1380, 532), put('field-tree', 276, 456), put('field-tree', 612, 456), put('neem', 886, 456), put('banyan', 1206, 590), put('field-tree', 440, 578), put('pylon', 700, 560), put('pylon', 1480, 604), put('pylon', 2180, 570),
+  put('transformer', TRANSFORMER.x, TRANSFORMER.y), put('meter-pole', METER.x, METER.y), put('field-tree', 1290, 432), put('field-tree', 1366, 436), put('eucalyptus', 1712, 432), put('eucalyptus', 2032, 430), put('field-tree', 1722, 560), put('neem', 1790, 566), put('field-tree', 2128, 578),
+  put('milestone', 1380, 532), put('field-tree', 640, 592), put('neem', 870, 578), put('banyan', 1206, 590), put('field-tree', 440, 578), put('pylon', 700, 560), put('pylon', 1480, 604), put('pylon', 2180, 570),
   put('field-tree', 940, 566), put('shrub', 1398, 610), put('eucalyptus', 540, 590), put('eucalyptus', 520, 586),
 ];
 
@@ -47,17 +50,18 @@ const YELLOWFIELD: readonly Put[] = [
   put('accountant', SPOTS.accountant.x, SPOTS.accountant.y), put('grocery', SPOTS.grocery.x, SPOTS.grocery.y), put('tower', 772, 648), put('shrines', SPOTS.shrines.x, SPOTS.shrines.y),
   put('council', SPOTS.council.x, SPOTS.council.y), put('school', SPOTS.school.x, SPOTS.school.y), put('shelter', 1266, 650),
   put('peepal', SPOTS.square.x, SPOTS.square.y - 24), put('cot', 850, 792), put('cot', 930, 794), put('hand-pump', SPOTS.handPump.x, SPOTS.handPump.y),
+  put('square-well', SPOTS.squareWell.x, SPOTS.squareWell.y), put('water-pots', 906, 757), put('field-well', SPOTS.fieldWell.x, SPOTS.fieldWell.y),
   put('house-big', SPOTS.dharampal.x, SPOTS.dharampal.y), put('house-mud', SPOTS.kamla.x, SPOTS.kamla.y), put('house-old', 850, 896), put('house-brick', 962, 896), put('house-leaf', 730, 900), put('house-tall', 602, 904),
   put('fuel', 1032, 868), put('haystack', 1222, 874), put('trough', 1160, 868), put('lamp-post', 818, 658), put('lamp-post', 1076, 658), put('lamp-post', 660, 658), put('lamp-post', 1366, 656),
-  put('neem', 768, 734), put('shrub', 574, 730), put('shrub', 752, 846), put('neem', 1064, 756), put('haystack', 1048, 900), put('coop', 910, 898), put('trough', 676, 858),
+  put('neem', 768, 734), put('shrub', 650, 728), put('shrub', 752, 846), put('neem', 1064, 756), put('haystack', 1048, 900), put('coop', 910, 898), put('trough', 676, 858),
   put('project-board', 1270, 612, { when: 'found' }), put('fuel', 1270, 618, { when: 'covered' }),
 ];
 
 const SWEETWELL: readonly Put[] = [
-  put('house-lime', 1432, 654), put('dairy', SPOTS.dairy.x, SPOTS.dairy.y), put('milk-can', 1512, 666), put('milk-can', 1524, 668), put('milk-can', 1518, 673), put('well', SPOTS.well.x, SPOTS.well.y),
+  put('house-lime', 1432, 654), put('dairy', SPOTS.dairy.x, SPOTS.dairy.y), put('milk-can', 1512, 666), put('milk-can', 1524, 668), put('milk-can', 1518, 673), put('well', SPOTS.well.x, SPOTS.well.y), put('water-pots', 1679, 651),
   put('house-tall', 1838, 654, { flip: true }), put('house-rose', 1954, 654), put('house-leaf', 2058, 654, { flip: true }), put('house-mud', 1700, 902, { flip: true }), put('house-lime', 1806, 904, { flip: true }),
   put('press', SPOTS.press.x, SPOTS.press.y), put('neem', 1520, 806), put('haystack', 1674, 770), put('fuel', 1666, 738), put('gulmohar', 1660, 652), put('neem', 1770, 654), put('lamp-post', 1494, 658), put('lamp-post', 1890, 658), put('lamp-post', 1642, 722),
-  put('neem', 1836, 800), put('banyan', 2162, 700), put('field-tree', 2166, 880), put('shrub', 1690, 730), put('shrub', 1806, 728), put('trough', 1532, 836), put('eucalyptus', 1408, 940), put('field-tree', 1346, 992),
+  put('neem', 1836, 800), put('banyan', 2162, 700), put('field-tree', 2166, 880), put('shrub', 1690, 730), put('shrub', 1806, 728), put('trough', 1532, 836), put('eucalyptus', 1352, 940), put('field-tree', 1346, 992),
 ];
 
 /** The market ground. The stalls come on Wednesdays, and the fair when the season ends. */

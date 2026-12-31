@@ -12,7 +12,7 @@ const EDGE = { x: 2168, y: PLACES.enclave.door.y } as const;
 const FADE = 170;
 const NEAR = 420;
 /** Slow enough that the pole at the gate is a bump and not a hospital. */
-const CALM = 110;
+const CALM = 80;
 
 /** Trees on both sides, the same distance apart, which is the first sign. */
 const TREES = [1920, 1984, 2048, 2112, 2176] as const;

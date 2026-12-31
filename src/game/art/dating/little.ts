@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { WomanId } from '../../life/dating/state.ts';
-import { HAIR_COLORS } from '../../life/look.ts';
+import { BLACK } from '../../life/look.ts';
 import { registerSprite } from '../../textures.ts';
 import { castKey, castSprite, type CastId } from '../gig/cast.ts';
 import { person } from '../people.ts';
@@ -9,7 +9,7 @@ import { APPEARANCE, type Clothes } from './wardrobe.ts';
 
 /** The same clothes at the size of the street. `dir` is 0 down, 1 up, 2 left, 3 right; `y` is 1 when standing still. */
 function details(p: Pix, dir: number, y: number, { wrap, wrapColor, hat, top, trim }: Clothes, id: WomanId): void {
-  const hair = HAIR_COLORS[APPEARANCE[id].hairColor].color;
+  const hair = BLACK;
   if (APPEARANCE[id].hair === 'tied') p.rect(dir === 2 ? 9 : dir === 3 ? 5 : 7, y - 1 + (dir === 0 ? 0 : 1), 2, 2, hair);
   if (APPEARANCE[id].braid) p.rect(dir === 1 ? 7 : dir === 2 ? 9 : 10, 6 + y, 1, 6, hair);
   if (hat === 'helmet') { p.rect(4, y, 8, 3, '#f2c230'); p.rect(5, y - 1, 6, 1, '#ffe27a'); }
@@ -26,8 +26,8 @@ function details(p: Pix, dir: number, y: number, { wrap, wrapColor, hat, top, tr
 }
 
 export function little(id: WomanId, clothes: Clothes): Sprite {
-  const { skin, hairColor, hair, glasses } = APPEARANCE[id];
-  const figure = person({ shirt: clothes.top, pants: clothes.bottom, jacket: clothes.wrap === 'jacket' ? clothes.wrapColor : undefined, hair: HAIR_COLORS[hairColor].color, skin, longHair: hair !== 'tied', glasses: glasses !== 'none' });
+  const { skin, hair, glasses } = APPEARANCE[id];
+  const figure = person({ shirt: clothes.top, pants: clothes.bottom, jacket: clothes.wrap === 'jacket' ? clothes.wrapColor : undefined, hair: BLACK, skin, longHair: hair !== 'tied', glasses: glasses !== 'none' });
   return { ...figure, draw: (p, frame) => {
     figure.draw(p, frame);
     if (frame < 12) details(p, Math.floor(frame / 3), frame % 3 ? 0 : 1, clothes, id);

@@ -8,7 +8,7 @@ import { patchLife } from './index.ts';
 /** What the neighbours call him when he is not there. */
 export const TIERS = [
   { at: 0, name: 'The new tenant', gives: 'Somewhere to sleep and an opinion about it' },
-  { at: 20, name: 'Number 11', gives: 'A chalked space for the scooter with your name on it' },
+  { at: 20, name: 'Number 11', gives: 'A chalked space at the stand with your name on it' },
   { at: 45, name: 'One of ours', gives: 'Warnings before the trouble, a ladder, and half the trouble moved' },
   { at: 75, name: 'Family, unfortunately', gives: 'Everybody comes when you call' },
 ] as const;
@@ -71,7 +71,7 @@ export function floodAt(day: number, minute: number): number {
   return seasonOf(day).id === 'monsoon' ? Math.max(0, (wet - 0.2) / 0.8) : wet * 0.25;
 }
 
-/** The council digs up the second cut for a fortnight. It says one week on the board. */
+/** The council digs up the lane by the turning for a fortnight. It says one week on the board. */
 export const digging = (day: number): boolean => day >= 24 && day <= 38;
 
 // --- Mornings ---

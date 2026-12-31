@@ -2,7 +2,7 @@
  * An airline that charges for the window. White hull, green tail, one yellow stripe, and narrow figures like
  * those on a departures board. The boarding pass is the only thing here that looks as if it had cost something.
  */
-.fly { min-height: 100%; padding-bottom: 16px; background: var(--color-hull); color: var(--color-runway); font-size: 13px; line-height: 1.4; }
+.fly { min-height: 100%; padding-bottom: 16px; background: var(--color-hull); color: var(--color-runway); font-size: 12px; line-height: 1.4; }
 .fly > :not(.fly-brand) { margin-inline: 12px; }
 .fly :focus-visible { outline: 3px solid var(--color-wingtip); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-runway); }
 .fly button { cursor: pointer; font: inherit; color: inherit; text-align: left; }

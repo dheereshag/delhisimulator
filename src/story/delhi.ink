@@ -130,15 +130,15 @@ New cylinder! I carried it like a bride.
 -> END
 
 === bought_tea ===
-{&Too hot to drink. Drinking it anyway.|Ten rupees of courage in a tiny glass.}
+{&Too hot to drink. Drinking it anyway.|Ten rupees of courage in a tiny glass.|Gone in three sips. Two of them were air.|The glass is older than me. It has held up better.}
 -> END
 
 === bought_groceries ===
-He gave me a toffee instead of change. We don't speak of it.
+{&He gave me a toffee instead of change. We don't speak of it.|One bag. By the time I am home it will be two onions and a bag.|He weighed it with his thumb on the scale. We both looked at the thumb.}
 -> END
 
 === bought_samosa ===
-{&Burnt my tongue. No regrets.|It's a vegetable. It has potato. I'm basically on a diet.}
+{&Burnt my tongue. No regrets.|It's a vegetable. It has potato. I'm basically on a diet.|The corner is the best part. It has three of them.}
 -> END
 
 === tea_made ===
@@ -158,7 +158,7 @@ The clinic opens at 8. Please schedule your illness.
 -> END
 
 === scooter_on ===
-{&Come on, darling. Don't embarrass me in front of the dog.|Dear God, it's me again. About the scooter.|Choke out, key on, prayers sent.}
+{&Come on, darling. Don't embarrass me in front of the dog.|Dear God, it's me again. About the scooter.|Choke out, key on, prayers sent.|Easy, old friend. Nobody has to get hurt.|Today we both start on the first try. Agreed?|She is only cold. I say that every time.}
 -> END
 
 === scooter_off ===
@@ -174,11 +174,11 @@ I'll leave you here. Think about what you've done.
 -> END
 
 === kick_failed ===
-{&Phut. Phut. That was a sigh, not an engine.|It coughed. We're all coughing, darling.|The dog is laughing. I saw it.}
+{&Phut. Phut. That was a sigh, not an engine.|It coughed. We're all coughing, darling.|The dog is laughing. I saw it.|It said something. It was not yes.|Nearly. In the way that Mumbai is nearly here.}
 -> END
 
 === kick_failed_again ===
-{&Leg day. Again. Thanks, scooter.|An uncle is coming over to give advice. Start. START.|I've kicked this thing more than any football.}
+{&Leg day. Again. Thanks, scooter.|An uncle is coming over to give advice. Start. START.|I've kicked this thing more than any football.|If I start pushing now, I can say it was the plan.}
 -> END
 
 === kick_first ===
@@ -186,11 +186,11 @@ I'll leave you here. Think about what you've done.
 -> END
 
 === kick_started ===
-It lives! Nobody touch anything.
+{&It lives! Nobody touch anything.|There she goes. Coughing, but there she goes.|Second try. For us that is a love story.}
 -> END
 
 === kick_finally ===
-FINALLY. I've already sweated through this shirt.
+{&FINALLY. I've already sweated through this shirt.|Three kicks. My leg would like to speak to a manager.|Running! Quick, before it thinks about it.}
 -> END
 
 === pothole ===

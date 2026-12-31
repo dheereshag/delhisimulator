@@ -111,6 +111,8 @@ export const cues: Record<string, () => Sound> = {
   clank: () => mix(0.7, [[0, modes(0.6, metal), 1], [0.09, modes(0.5, metal.map(([hz, loud, fall]) => [hz * 1.09, loud, fall * 0.7])), 0.45]]),
   bark: () => mix(0.5, [0, 0.24].map((at): [number, Sound] => [at, shape(mix(0.17, [[0, voice(buzz(0.17, (t) => 420 - 1000 * t * t * 6), [[720, 1], [1350, 0.8], [2600, 0.3]])], [0, burst(0.1, 500, 3000, 0.03), 0.25]]), (t) => Math.min(1, t * 90) * Math.exp(-t * 14))])),
   moo: () => shape(voice(buzz(1.7, (t) => 118 + 26 * Math.sin(Math.PI * Math.min(1, t / 1.5)) - 10 * t), [[270, 1], [620, 0.55], [1700, 0.08]]), (t) => Math.min(1, t * 5) * Math.min(1, (1.7 - t) * 2.6)),
+  meow: () => shape(voice(buzz(0.62, (t) => 480 + 330 * Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 1.4 - 160 * t), [[620, 0.5], [1150, 1], [2500, 0.45], [3900, 0.12]]), (t) => Math.min(1, t * 14) * Math.min(1, (0.62 - t) * 5)),
+  purr: () => shape(filter(noise(1.9), 'low', 420), (t) => (0.25 + 0.75 * Math.max(0, Math.sin(t * 2 * Math.PI * 25)) ** 2) * (t % 0.95 < 0.5 ? 1 : 0.6) * Math.min(1, t * 5) * Math.min(1, (1.9 - t) * 4)),
   grunt: () => shape(voice(buzz(0.28, (t) => 128 - 110 * t), [[520, 1], [980, 0.6], [2300, 0.15]]), (t) => Math.min(1, t * 40) * Math.exp(-t * 11)),
 
   // Food
@@ -118,6 +120,13 @@ export const cues: Record<string, () => Sound> = {
   slurp: () => shape(filter(noise(0.5), 'band', (t) => 600 + 2600 * t + 260 * Math.sin(t * 95), 4), (t) => Math.min(1, t * 20) * (0.7 + 0.3 * Math.sin(t * 95)) * Math.min(1, (0.5 - t) * 14)),
   sizzle: () => shape(mix(1.4, [[0, filter(noise(1.4), 'high', 3800), 0.4], [0, crackle(1.4, 90, 2000, 8000), 0.7]]), (t) => Math.min(1, t * 20) * Math.exp(-t * 1.6)),
   pour: () => shape(mix(0.95, [[0, bubbles(0.95, 34, 380, 1150), 1], [0, filter(noise(0.95), 'band', (t) => 1200 + 900 * t, 1.4), 0.22]]), (t) => Math.min(1, t * 16) * Math.min(1, (0.95 - t) * 8)),
+  // A dry wooden wheel with a rope over it
+  creak: () => shape(mix(0.42, [[0, voice(buzz(0.42, (t) => 310 + 190 * Math.sin(Math.PI * t / 0.42) + 14 * Math.sin(t * 170)), [[880, 1], [1720, 0.7], [3100, 0.25]]), 1], [0, filter(noise(0.42), 'band', 1400, 2), 0.18]]), (t) => Math.min(1, t * 18) * (0.65 + 0.35 * Math.sin(t * 120)) * Math.min(1, (0.42 - t) * 8)),
+  // The washroom
+  scrub: () => shape(filter(noise(0.17), 'band', (t) => 2600 + 9000 * t, 1.6), (t) => Math.sin(Math.PI * t / 0.17) ** 1.5),
+  shower: () => shape(mix(1.5, [[0, filter(noise(1.5), 'high', 2400), 0.45], [0, filter(noise(1.5), 'band', 900, 0.8), 0.35], [0, bubbles(1.5, 40, 900, 2600), 0.3]]), (t) => Math.min(1, t * 4) * Math.min(1, (1.5 - t) * 3)),
+  spray: () => shape(filter(noise(0.3), 'high', 4200), (t) => Math.min(1, t * 60) * Math.exp(-t * 11)),
+  hum: () => mix(2.6, [0, 2, 4, 7, 4, 5, 2].map((step, i): [number, Sound, number] => [i * 0.34, shape(voice(buzz(0.42, (t) => note(step, 147) * (1 + 0.012 * Math.sin(t * 34))), [[260, 1], [620, 0.12]]), (t) => Math.min(1, t * 14) * Math.min(1, (0.42 - t) * 9)), 0.9])),
   splash: () => mix(0.7, [[0, strike(filter(noise(0.5), 'band', (t) => 2300 * Math.exp(-t * 4) + 350, 0.9), 0.1)], [0.08, bubbles(0.5, 13, 700, 1800), 0.35]]),
 
   birds: () => mix(1.2, times(7, (i): [number, Sound, number] => [i * 0.15 + between(0, 0.05), strike(tone(0.09, (t) => 3100 + 900 * Math.sin(t * 70 + i)), 0.03, 0.01), between(0.4, 1)])),

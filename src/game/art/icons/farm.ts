@@ -30,6 +30,10 @@ export const farmIcons = {
     p.rect(1, 4, 8, 2, '#c4502e');
     p.rect(4, 7, 2, 3, '#2f6f9a');
   },
+  buckets: p => {
+    p.rect(1, 3, 14, 1, '#d9ae78'); p.rect(1, 4, 14, 1, '#8a5a34');
+    for (const x of [1, 10]) { p.rect(x + 2, 5, 1, 4, '#e6cf9c'); p.rect(x, 9, 5, 5, '#8f9ca4'); p.rect(x, 9, 1, 5, '#dfe9ee'); p.rect(x, 9, 5, 1, '#7fc4d8'); }
+  },
   mustard: seedling('#f0c03a', '#fff0a0'),
   wheat: p => [4, 8, 12].forEach((x, i) => ear(p, x, i === 1 ? 2 : 4, '#d9a441')),
   carrots: p => {
@@ -41,6 +45,36 @@ export const farmIcons = {
     p.rect(11, 2, 3, 3, '#8a9a3e'); p.line(6, 11, 11, 6, '#b8dc8a');
   },
   marigold: seedling('#f08a2a', '#ffd08a'),
+  rice: p => {
+    p.rect(1, 12, 14, 3, '#7fb0b8'); p.rect(3, 13, 4, 1, '#d8eef0');
+    for (const [x, lean] of [[5, -3], [8, 0], [11, 3]] as const) { p.line(x, 12, x + lean, 3, '#6d9a48'); for (let i = 0; i < 3; i++) p.oval(x + lean + (i % 2 ? 1 : -1), 3 + i * 2, 1, 1, '#f0d27c'); }
+  },
+  potatoes: p => {
+    p.oval(6, 10, 5, 4, '#b98a4e'); p.oval(5, 9, 3, 2, '#dcb176'); p.oval(11, 12, 3, 2, '#a5763e'); p.dot(8, 11, '#7a5530'); p.dot(4, 11, '#7a5530'); p.dot(7, 8, '#7a5530');
+    p.oval(11, 5, 3, 3, '#c99a5c'); p.rect(10, 3, 2, 1, '#ecc48a');
+  },
+  tomatoes: p => {
+    p.oval(6, 10, 5, 4, '#d8382c'); p.rect(3, 7, 3, 2, '#ff9a86'); p.oval(12, 6, 3, 3, '#c42c24'); p.rect(11, 4, 1, 1, '#ff9a86');
+    p.rect(4, 5, 5, 1, '#4f8a4e'); p.rect(6, 3, 1, 3, '#4f8a4e'); p.rect(11, 2, 3, 1, '#4f8a4e');
+  },
+  sugarcane: p => {
+    for (const [x, c] of [[4, '#8fae4a'], [8, '#b9c96a'], [11, '#8fae4a']] as const) { p.rect(x, 4, 2, 11, c); for (let y = 6; y < 15; y += 3) p.rect(x, y, 2, 1, '#6d7a34'); p.line(x + 1, 4, x - 3, 1, '#5d9142'); p.line(x + 1, 4, x + 4, 0, '#6fae5e'); }
+  },
+  cotton: p => {
+    p.line(8, 15, 8, 8, '#7d5a34'); p.rect(4, 11, 4, 1, '#5d9142'); p.rect(9, 12, 4, 1, '#5d9142');
+    for (const [x, y, r] of [[5, 6, 3], [11, 6, 3], [8, 4, 3]] as const) p.oval(x, y, r, r, '#e4e2da'); p.rect(6, 2, 3, 2, '#ffffff'); p.rect(4, 5, 2, 1, '#ffffff'); p.rect(6, 9, 5, 1, '#8a5a34');
+  },
+  'farm-canal': p => { p.rect(0, 3, 16, 12, '#8d6846'); p.rect(5, 3, 6, 12, '#5fa0b4'); p.rect(6, 5, 2, 3, '#d8eef0'); p.rect(8, 10, 2, 3, '#d8eef0'); p.line(12, 1, 12, 9, '#d9ae78'); p.rect(11, 9, 3, 4, '#c4ccd2'); },
+  'farm-diesel': p => { p.rect(2, 6, 9, 7, '#3f7f58'); p.rect(2, 6, 9, 1, '#74b288'); p.oval(12, 10, 3, 3, '#3a3d48'); p.oval(12, 10, 1, 1, '#c4ccd2'); p.rect(3, 2, 2, 4, '#5b5653'); p.oval(5, 1, 1, 1, '#a9a49a'); p.rect(6, 4, 4, 2, '#d9a441'); p.rect(1, 13, 14, 2, '#b9ae95'); },
+  'farm-electric': p => { p.rect(1, 6, 9, 7, '#2f6fa8'); p.rect(1, 6, 9, 1, '#7fb4e0'); for (const x of [3, 5, 7]) p.rect(x, 8, 1, 4, '#1f4a74'); p.rect(11, 2, 3, 11, '#7fa8b8'); p.rect(11, 2, 1, 11, '#c4e0ea'); p.rect(1, 13, 14, 2, '#b9ae95'); p.line(5, 0, 3, 3, '#ffd24a'); p.line(3, 3, 6, 3, '#ffd24a'); p.line(6, 3, 4, 5, '#ffd24a'); },
+  'farm-sprinkler': p => { p.rect(7, 7, 2, 8, '#8d959c'); p.rect(5, 5, 6, 2, '#d9a441'); for (const [x, y] of [[3, 4], [1, 6], [0, 9], [12, 4], [14, 6], [15, 9], [5, 2], [10, 2]] as const) p.rect(x, y, 1, 2, '#7fc4d8'); },
+  'farm-drip': p => { p.rect(0, 4, 16, 2, '#2c2a33'); p.rect(0, 4, 16, 1, '#5b5866'); for (const x of [3, 8, 13]) { p.rect(x, 6, 1, 2, '#5b5866'); p.oval(x, 10, 1, 1, '#5fa0c4'); p.dot(x, 8, '#7fc4d8'); } p.rect(0, 13, 16, 2, '#6b4d33'); },
+  'farm-timer': p => { p.rect(2, 1, 12, 13, '#e8e4d6'); p.rect(2, 1, 12, 1, '#ffffff'); p.oval(8, 7, 4, 4, '#33404a'); p.line(8, 7, 10, 4, '#fff3b0'); p.rect(3, 12, 2, 1, '#6de07a'); },
+  'farm-stabiliser': p => { p.rect(1, 4, 14, 10, '#6d7a80'); p.rect(1, 4, 14, 1, '#a9b8be'); p.rect(3, 6, 6, 4, '#f4f6ee'); p.line(6, 9, 7, 7, '#c43c33'); p.rect(11, 7, 2, 2, '#6de07a'); p.rect(3, 14, 2, 1, '#2c2a33'); p.rect(11, 14, 2, 1, '#2c2a33'); },
+  'farm-meter': p => { p.rect(3, 1, 10, 13, '#8fa0a8'); p.rect(3, 1, 10, 1, '#c4d2d8'); p.rect(4, 4, 8, 4, '#f4f6ee'); for (const x of [5, 7, 9]) p.rect(x, 5, 1, 2, '#1d1719'); p.rect(5, 10, 2, 2, '#c43c33'); },
+  'farm-hook': p => { p.rect(0, 2, 16, 1, '#54474a'); p.line(7, 2, 7, 6, '#2c2a33'); p.line(7, 2, 10, 1, '#2c2a33'); p.line(7, 6, 11, 14, '#2c2a33'); for (const [x, y] of [[5, 0], [4, 4], [9, 4], [7, 0]] as const) p.dot(x, y, '#ffd24a'); },
+  'farm-spade': p => { p.line(12, 1, 7, 9, '#8a5a34'); p.line(13, 1, 8, 9, '#d9ae78'); p.oval(5, 12, 3, 3, '#a9b3ba'); p.rect(4, 10, 3, 2, '#dfe9ee'); },
+  'farm-jeep': p => { p.rect(1, 6, 14, 6, '#e4e2d6'); p.rect(3, 3, 7, 3, '#33404a'); p.rect(2, 2, 9, 1, '#f8f6ec'); p.rect(1, 8, 14, 1, '#2f6f4a'); p.oval(4, 12, 2, 2, '#26242a'); p.oval(12, 12, 2, 2, '#26242a'); },
   sickle: p => {
     for (const [x, y] of [[4, 4], [5, 3], [6, 2], [7, 2], [8, 2], [9, 3], [10, 4], [11, 5], [11, 6], [11, 7], [10, 8]] as const) p.rect(x, y, 2, 2, '#cfd8dc');
     p.line(9, 9, 5, 14, '#8a5a34'); p.line(10, 9, 6, 14, '#6d4526');

@@ -8,6 +8,7 @@ import { has } from '../../life/stall/gear.ts';
 import { stallOf, wanted } from '../../life/stall/trade.ts';
 import { directionOf, personFrame } from '../../walkers.ts';
 import { Figure, Wardrobe } from '../crowd/figure.ts';
+import { inPicture } from '../../view.ts';
 import { between, pick } from '../crowd/street.ts';
 import { DEPTH_GLOW } from '../depth.ts';
 import type { Point, World } from '../world.ts';
@@ -81,8 +82,8 @@ class Guest {
     const step = Math.min(far, PACE * dt);
     if (far > 0) [this.x, this.y] = [this.x + dx / far * step, this.y + dy / far * step];
     if (far <= 1) this.way.shift();
-    const alpha = Math.min(1, (COMES_FROM - Math.abs(this.x - this.place.x)) / 40 + 0.4);
-    this.figure.show({ frame: `${this.who}:${stride(this.clock, personFrame(directionOf(dx, dy), 0), 4.8)}`, x: Math.round(this.x), y: Math.round(this.y), alpha: Math.max(0.2, alpha) });
+    const alpha = Math.min(1, (COMES_FROM - Math.abs(this.x - this.place.x)) / 60);
+    this.figure.show({ frame: `${this.who}:${stride(this.clock, personFrame(directionOf(dx, dy), 0), 4.8)}`, x: Math.round(this.x), y: Math.round(this.y), alpha: Math.max(0, alpha) });
     this.cup.setVisible(false);
   }
 
@@ -125,16 +126,21 @@ export class Guests {
   }
 
   update(dt: number, served: boolean): void {
-    const { state, player } = this.world;
+    const { state } = this.world;
     const stall = stallOf(state);
     const site = siteOf(stall);
-    if (!stall.owned || Math.abs(player.x - site.at.x) > FAR || Math.abs(player.y - site.at.y) > FAR) return this.sendAway();
+    if (!stall.owned || this.isFar(site.at)) return this.sendAway();
     this.layOut(site, stall.spot + has(stall, 'bench'));
     this.nextIn -= dt;
     if (this.nextIn <= 0) this.invite(site, served);
     for (const { guest } of this.here) guest.update(dt, site);
     this.tidy();
     this.chat(dt);
+  }
+
+  private isFar(at: Point): boolean {
+    const { scene, player } = this.world;
+    return Math.max(Math.abs(player.x - at.x), Math.abs(player.y - at.y)) > FAR && !inPicture(scene.cameras.main.worldView, at, 120);
   }
 
   private layOut(site: Site, key: string): void {

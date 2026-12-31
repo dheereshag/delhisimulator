@@ -6,7 +6,7 @@ const WHITE = '#dedad2';
 
 /** Everybody with a name at the Permit House, and the people who come home to him because of it. */
 export const LOOKS = {
-  rana: { top: '#6a7a9a', low: '#2c3656', cap: '#34456e', skin: '#a87048', bun: true, hair: '#4a3a36', band: '#c43c33' },
+  rana: { top: '#6a7a9a', low: '#2c3656', cap: '#34456e', skin: '#a87048', bun: true, hair: '#211b1a', band: '#c43c33' },
   bobby: { top: '#e07a4a', low: '#34507a', skin: '#c28a60', glasses: true },
   tuteja: { top: '#e6e0cc', low: '#6a5a4a', skin: '#c28a60', hair: GREY, glasses: true, beard: '#6d6a68' },
   sahay: { top: '#7a4a6a', low: '#7a4a6a', wear: 'saree', drape: '#e0c88a', skin: '#a87048', hair: '#b9b5ae', bun: true, glasses: true },
@@ -41,7 +41,7 @@ const CROWD: readonly Folk[] = [
   { top: '#3f8f8a', low: '#d8d2c0', skin: '#c28a60', hair: GREY, glasses: true, vest: '#6a5a4a' },
   { top: '#e8608a', low: '#3f6fb0', wear: 'salwar', longHair: true, skin: '#c28a60', bag: '#f0c04a' },
   { top: '#c9d2a0', low: '#c9d2a0', wear: 'saree', drape: '#4a7a5a', bun: true, hair: GREY, skin: '#875433' },
-  { top: '#a8322b', low: '#2c3656', skin: '#d3a47c', hair: '#4a2f22', band: '#efe7d4' },
+  { top: '#a8322b', low: '#2c3656', skin: '#d3a47c', hair: '#211b1a', band: '#efe7d4' },
   { top: '#efe6d0', low: '#6a5a4a', turban: '#4a7ba8', beard: GREY, skin: '#a87048', glasses: true },
   { top: '#f0c04a', low: '#3a3f4c', skin: '#875433', cap: '#2f6fb0' },
   { top: '#6a4a7a', low: '#30333f', skin: '#c28a60', beard: '#2a211d', bag: '#4a5a6a' },

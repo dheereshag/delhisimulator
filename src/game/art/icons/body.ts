@@ -1,4 +1,4 @@
-import { HAIR_COLORS, SHIRTS } from '../../life/look.ts';
+import { SHIRTS } from '../../life/look.ts';
 import type { Pix } from '../pix.ts';
 
 type Draw = (p: Pix) => void;
@@ -40,15 +40,6 @@ const shirt = (color: string): Draw => (p) => {
   p.rect(6, 2, 4, 2, '#1d1719', 0.45);
 };
 
-/** A tube of dye with a lock of what it does. */
-const dye = (color: string): Draw => (p) => {
-  p.box(2, 3, 5, 10, '#dfe7ee', '#ffffff', '#8f9dab');
-  p.rect(3, 6, 3, 4, color);
-  p.rect(3, 1, 3, 2, '#4a5563');
-  for (const [x, y, h] of [[9, 3, 9], [10, 2, 12], [11, 2, 13], [12, 3, 11], [13, 4, 8]]) p.rect(x, y, 1, h, color);
-  p.rect(10, 4, 1, 4, '#ffffff', 0.3);
-};
-
 const needle: Draw = (p) => {
   p.box(2, 3, 6, 10, '#d9583f', '#f0866a', '#8d2f27');
   p.rect(1, 2, 8, 2, '#c99a62');
@@ -77,11 +68,9 @@ const message: Draw = (p) => {
   p.rect(3, 8, 5, 1, '#f4fff2');
 };
 
-type Numbered<T extends string> = Record<`${T}-${0 | 1 | 2 | 3 | 4 | 5}`, Draw>;
-const numbered = <T extends string>(id: T, list: readonly { color: string }[], draw: (color: string) => Draw) =>
-  Object.fromEntries(list.map(({ color }, i) => [`${id}-${i}`, draw(color)])) as Numbered<T>;
+const shirts = Object.fromEntries(SHIRTS.map(({ color }, i) => [`shirt-${i}`, shirt(color)])) as Record<`shirt-${0 | 1 | 2 | 3 | 4 | 5}`, Draw>;
 
 export const bodyIcons = {
   razor, scissors, glasses, needle, health, message, shirt: shirt(SHIRTS[2].color),
-  ...numbered('shirt', SHIRTS, shirt), ...numbered('dye', HAIR_COLORS, dye),
+  ...shirts,
 } satisfies Record<string, Draw>;

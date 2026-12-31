@@ -25,7 +25,7 @@ const LOOKS = {
   traveller: { top: '#e8a13f', low: '#4a6fb0', bag: '#3f7a4a', longHair: true, hair: '#8a4a2a', skin: '#e0b48f' },
   lostBoy: { top: '#f0c04a', low: '#2f6fb0', wear: 'shorts', kid: true, bag: '#e8482f', skin: '#a87048' },
   mother: { top: '#e8782a', low: '#efe6cf', wear: 'salwar', drape: '#3fa8a0', longHair: true, skin: '#a87048' },
-  busDriver: { top: '#7a8fa8', low: '#3a4a5a', drape: '#c43c4a', hair: '#5a5550', skin: '#7d4e33' },
+  busDriver: { top: '#7a8fa8', low: '#3a4a5a', drape: '#c43c4a', hair: '#211b1a', skin: '#7d4e33' },
   grandpa: { top: '#6a5a4a', low: '#e4dcc8', wear: 'dhoti', cap: '#5f8a7a', drape: '#a83a3a', hair: '#dcd8d0', skin: '#96623e' },
   photographer: { top: '#e8e2d0', low: '#6d6a62', vest: '#4a4440', hair: '#dcd8d0', glasses: true, skin: '#8f5b38' },
   sleeper: { top: '#c8dcec', low: '#26303f', drape: '#3a4a7a', bag: '#26242a', skin: '#b07a52' },

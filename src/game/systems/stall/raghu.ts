@@ -4,7 +4,6 @@ import { beginHelping, HELP, helpedToday, practised, settleHelp } from '../../li
 import { patchStall, stallOf } from '../../life/stall/trade.ts';
 import { friendOf } from '../../life/social.ts';
 import { stat } from '../../life/stats.ts';
-import { openNow } from '../../life/stories/story.ts';
 import type { SimState } from '../../types.ts';
 import type { Point, World } from '../world.ts';
 import { outcomeOf, raghuRush } from './shift.ts';
@@ -26,20 +25,14 @@ const VERDICTS = [
 const IDLE = 'You stood there beautifully. The whole queue looked at you and went to work thirsty. Tomorrow, with the kettle.';
 const LEFT = 'Go, go. The chai and I have been alone before.';
 const TOLD = 'pitch';
+const CALLED = 'called';
 
 /** Raghu, who has one stove, two hands and forty customers. */
 export class Raghu {
   private readonly world: World;
-  private called = false;
 
   constructor(world: World) {
     this.world = world;
-    world.addSpot({
-      id: 'stall-help', speaker: 'Raghu', radius: 19, at: APRON,
-      // He has shouted for a pair of hands, so they do not get an ordinary hello. A story of his own comes before the kettle.
-      get first() { return stat(world.state, 'rushes') === 0 && friendOf(world.state, 'chai_tapri').met && !openNow(world.state, 'chai_tapri'); },
-      prompt: () => this.here ? helpedToday(world.state) ? 'Help Raghu again' : 'Help Raghu with the rush' : null, use: () => this.ask(),
-    });
     this.point();
   }
 
@@ -48,18 +41,19 @@ export class Raghu {
     return minuteOfDay >= HOURS[0] * 60 && minuteOfDay < HOURS[1] * 60;
   }
 
-  /** He shouts for help once, to anybody he knows who has never poured. */
+  /** He shouts for help once and never again, to anybody he knows who has never poured. */
   update(): void {
     const { state, player, free } = this.world;
-    if (this.called || !free || !this.here || state.riding || state.zone !== 'street' || !friendOf(state, 'chai_tapri').met) return;
-    if (stat(state, 'rushes') > 0) return void (this.called = true);
-    if (Math.hypot(player.x - HEAD.x, player.y - HEAD.y) > CALLS) return;
-    this.called = true;
+    if (heard(state, CALLED) || !free || !this.here || state.riding || state.zone !== 'street' || !friendOf(state, 'chai_tapri').met) return;
+    if (stat(state, 'rushes') > 0 || Math.hypot(player.x - HEAD.x, player.y - HEAD.y) > CALLS) return;
+    this.world.apply(note(CALLED));
     this.world.shout('You there, with the two hands! Stand here beside me and pour. I pay for it.', HEAD, 'Raghu', 4200);
   }
 
-  private ask(): void {
+  /** Asked for at the counter, between a tea and a samosa. */
+  ask(): void {
     const { state } = this.world;
+    if (!this.here) return this.world.speak('"The rush has gone home. It comes back at eight in the morning, whether I am ready or not."', 3200);
     const again = helpedToday(state);
     const tired = state.life.needs.energy < TIRED;
     const rush = again ? 'Once more, for the love of it · 45 min' : `Help with the rush · ${rupees(HELP.least)} to ${rupees(HELP.most)} · 45 min`;
@@ -120,5 +114,8 @@ export class Raghu {
     } : null);
   }
 }
+
+const heard = (state: SimState, id: string): boolean => stallOf(state).told.includes(id);
+const note = (id: string) => (state: SimState): SimState => heard(state, id) ? state : patchStall(state, { told: [...stallOf(state).told, id] });
 
 const wantsPitch = (state: SimState): boolean => !stallOf(state).owned && stallOf(state).told.includes(TOLD);

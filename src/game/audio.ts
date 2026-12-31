@@ -14,7 +14,7 @@ type EffectName = 'switch' | 'wake' | 'snooze' | 'cash' | 'doorOpen' | 'doorClos
 export type Cue = 'coin' | 'level-up' | 'quest' | 'toast' | 'phone' | 'message' | 'tap' | 'error' | 'whoosh' | 'pop' | 'tick' |
   'bat-hit' | 'bat-miss' | 'wicket' | 'cheer' | 'groan' | 'bounce' | 'applause' | 'kite-cut' | 'thunder' | 'rocket' | 'burst' |
   'sparkler' | 'dhol' | 'bell' | 'metro-chime' | 'metro' | 'crunch' | 'slurp' | 'sizzle' | 'pour' | 'splash' | 'shutter' | 'skid' |
-  'crash' | 'cone' | 'wings' | 'bark' | 'moo' | 'grunt' | 'clank' | 'stamp' | 'plane';
+  'crash' | 'cone' | 'wings' | 'bark' | 'moo' | 'grunt' | 'meow' | 'purr' | 'clank' | 'stamp' | 'plane' | 'scrub' | 'shower' | 'spray' | 'hum' | 'creak';
 
 /** Background beds that fade in and out. */
 export type Bed = 'rain' | 'wind' | 'crowd' | 'night' | 'traffic' | 'bonfire' | 'bazaar' | 'birds' | 'generator' | 'cabin';

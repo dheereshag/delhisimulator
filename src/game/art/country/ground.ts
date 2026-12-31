@@ -3,7 +3,9 @@ import type { Rect } from '../../map.ts';
 import { chance, stain } from '../gali/masonry.ts';
 import type { Pix } from '../pix.ts';
 import { FIELDS, ROW_GAP, standing, type Field } from './crops.ts';
-import { DIGGINGS, EARTH, GARDEN, GATEWAY, HIGHWAY, LAND, LANE_DOWN, NARROW, OLD_ROAD, ONIONS, PLOT, POND, RAILWAY, RIVER, STRIP, STRIPS, TOLL, TURNING, UNDERPASS, VILLAGE_ROAD, WIDE } from './plan.ts';
+import { apron } from './wells.ts';
+import { ACRES, ditchesOf, type AcreId } from './acres.ts';
+import { DIGGINGS, EARTH, GARDEN, GATEWAY, HIGHWAY, LAND, LANE_DOWN, NARROW, OLD_ROAD, ONIONS, PLOT, POND, RAILWAY, RIVER, SPOTS, STRIP, TOLL, TURNING, UNDERPASS, VILLAGE_ROAD, WIDE } from './plan.ts';
 
 type Tones = readonly [base: string, light: string, dark: string, tuft: string];
 /** The verge, as each season leaves it. */
@@ -175,18 +177,29 @@ function ditch(p: Pix, x: number, y: number, w: number, h: number): void {
   p.rect(x, y, w, h, '#6b5038');
 }
 
-/** Where the water walks, once somebody has told it to. */
-export const DITCHES: readonly Rect[] = [
-  [STRIP.x - 15, 768, 5, 80], [STRIP.x - 14, STRIPS[0] - 7, STRIP.w + 14, 4], [STRIP.x - 14, STRIPS[1] - 7, STRIP.w + 14, 4],
-];
+/** Loam, river clay, sand and black earth, as they look turned over. */
+const EARTHS: Record<AcreId, Tones> = {
+  plot: SOIL, ribbon: ['#8b7a62', '#a2917a', '#6f614d', '#5a4e3e'], long: ['#bd9a63', '#d3b27c', '#a07f4d', '#8a6c40'], corner: ['#6b5140', '#806452', '#523d30', '#42302a'],
+};
+
+/** Strips and the ditches between them. */
+function acre(p: Pix, id: AcreId): void {
+  for (const { x, y } of ACRES[id].strips) {
+    ground(p, [x, y, STRIP.w, STRIP.h], EARTHS[id], x + y);
+    p.rect(x, y + STRIP.h, STRIP.w, 2, EARTHS[id][2]);
+  }
+  for (const rect of ditchesOf(id)) ditch(p, ...rect);
+}
+
+/** A field that is only a field: a trodden edge, and grass up to it. */
+function openField(p: Pix, id: AcreId): void {
+  for (const { x, y } of ACRES[id].strips) rough(p, [x - 21, y - 12, STRIP.w + 29, STRIP.h + 17], ['#a58a5e', '#b99e70', '#8c724a', '#7a6340'], x + y, 8);
+  acre(p, id);
+}
 
 function farm(p: Pix): void {
   rough(p, PLOT, ['#a58a5e', '#b99e70', '#8c724a', '#7a6340'], 14);
-  for (const top of STRIPS) {
-    ground(p, [STRIP.x, top, STRIP.w, STRIP.h], SOIL, top);
-    p.rect(STRIP.x, top + STRIP.h, STRIP.w, 2, SOIL[2]);
-  }
-  for (const rect of DITCHES) ditch(p, ...rect);
+  acre(p, 'plot');
   ground(p, ONIONS, SOIL, 21);
   for (let y = 5; y < ONIONS[3]; y += 8) for (let x = 3; x < ONIONS[2] - 2; x += 6) {
     p.line(ONIONS[0] + x, ONIONS[1] + y, ONIONS[0] + x - 1, ONIONS[1] + y - 4, '#6da552');
@@ -210,6 +223,7 @@ export const GROUND_JOBS: readonly Job[] = [
     tufts(p, band, GRASS[season], i + 1);
   }),
   ...Array.from({ length: 6 }, (_, i): Job => (p, season) => { for (const [n, each] of FIELDS.entries()) if (n % 6 === i) field(p, each, season); }),
+  p => (['ribbon', 'long', 'corner'] as const).forEach(id => openField(p, id)),
   p => EARTH.forEach((rect, i) => rough(p, rect, DUST, i + 30)),
   (p, season) => { farm(p); rough(p, GARDEN, GRASS[season], 3, 24); tufts(p, GARDEN, GRASS[season], 3); },
   highway,
@@ -219,6 +233,7 @@ export const GROUND_JOBS: readonly Job[] = [
   p => brokenRoad(p, [LANE_DOWN.x - NARROW, OLD_ROAD.y + WIDE - 4, NARROW * 2, VILLAGE_ROAD.y - OLD_ROAD.y - WIDE], 17),
   railway,
   p => { pond(p); river(p); },
+  p => [SPOTS.squareWell, SPOTS.well, SPOTS.fieldWell].forEach(({ x, y }, i) => apron(p, x, y, i + 3)),
 ];
 
 // --- The road, once it is one ---

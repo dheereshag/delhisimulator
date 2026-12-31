@@ -8,6 +8,7 @@ import { datingIcons } from './icons/dating.ts';
 import { enclaveIcons } from './icons/enclave.ts';
 import { farmIcons } from './icons/farm.ts';
 import { festivalsIcons } from './icons/festivals.ts';
+import { floraIcons } from './icons/flora.ts';
 import { flightsIcons } from './icons/flights.ts';
 import { flatIcons } from './icons/flat.ts';
 import { garageIcons } from './icons/garage.ts';
@@ -45,17 +46,15 @@ const drawn = {
       p.rect(x - 1, 12, 1, 2, '#479dcc');
     }
   },
+  /** A brushing kit: the tube and what it goes on. */
   brush: (p: Pix) => {
-    p.box(1, 8, 14, 3, '#338f8c', '#75dfc7', '#225861');
-    p.rect(2, 9, 5, 1, '#fff6e1');
-    for (const x of [9, 11, 13]) p.rect(x, 5, 1, 3, '#fff6e1');
-    p.rect(9, 4, 5, 1, '#87d6ff');
-  },
-  toothpaste: (p: Pix) => {
-    p.box(4, 1, 8, 11, '#fff6e1', '#adc8d9', '#c6c6b4');
-    p.rect(4, 4, 8, 5, '#dc4138');
-    p.line(5, 8, 10, 5, '#fff6e1');
-    p.rect(6, 12, 4, 3, '#4278af');
+    p.box(2, 2, 6, 9, '#fff6e1', '#ffffff', '#c6c6b4');
+    p.rect(2, 4, 6, 4, '#dc4138');
+    p.line(3, 7, 6, 4, '#fff6e1');
+    p.rect(3, 11, 4, 3, '#4278af');
+    p.box(10, 1, 3, 14, '#338f8c', '#75dfc7', '#225861');
+    p.rect(13, 2, 2, 5, '#fff6e1');
+    for (const y of [3, 5]) p.rect(13, y, 2, 1, '#bcd2da');
   },
   shampoo: bottle('#8865be', '#452e7c'),
   gel: bottle('#288aa0', '#134450'),
@@ -295,7 +294,7 @@ const outfit = (shirt: string, pants: string) => (p: Pix): void => {
 };
 
 const features = {
-  ...abroadIcons, ...bankIcons, ...bodyIcons, ...cityIcons, ...datingIcons, ...enclaveIcons, ...farmIcons, ...festivalsIcons, ...flatIcons, ...flightsIcons, ...garageIcons, ...gigIcons, ...gymIcons, ...missionsIcons, ...outingsIcons, ...papersIcons, ...propertyIcons, ...questsIcons, ...radioIcons, ...recordsIcons, ...socialIcons, ...stallIcons, ...weatherIcons,
+  ...abroadIcons, ...bankIcons, ...bodyIcons, ...cityIcons, ...datingIcons, ...enclaveIcons, ...farmIcons, ...festivalsIcons, ...flatIcons, ...floraIcons, ...flightsIcons, ...garageIcons, ...gigIcons, ...gymIcons, ...missionsIcons, ...outingsIcons, ...papersIcons, ...propertyIcons, ...questsIcons, ...radioIcons, ...recordsIcons, ...socialIcons, ...stallIcons, ...weatherIcons,
 };
 
 export type IconId = keyof typeof drawn | keyof typeof features | keyof typeof OUTFITS;

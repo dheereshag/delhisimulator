@@ -39,8 +39,8 @@ interface Past { label: string; effect: string; muscle?: number; stamina?: numbe
 /** What he did before Delhi, and the little it left him with. */
 export const PASTS = {
   wrestler: { label: 'Wrestled for his school', effect: 'A little stronger', muscle: 6 },
-  walker: { label: 'Walked six kilometres to class', effect: 'Tires more slowly', stamina: 8 },
-  cook: { label: 'Cooked for a hostel of forty', effect: 'Knows his way round a kitchen', skill: 'cooking' },
+  walker: { label: 'Walked six kilometres to class', effect: 'Tires slowly', stamina: 8 },
+  cook: { label: 'Cooked for a hostel of forty', effect: 'Can cook', skill: 'cooking' },
   scorer: { label: 'Kept score at every match', effect: 'Quick with numbers', skill: 'smarts' },
 } as const satisfies Record<string, Past>;
 export type PastId = keyof typeof PASTS;

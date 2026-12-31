@@ -2,7 +2,7 @@ import { SHIRTS, type FaceId, type GlassesId, type HairId } from '../../game/lif
 import type { Draft, PastId, StartId } from '../../game/life/body.ts';
 
 /** What is asked for on the form. */
-export type Field = 'name' | 'skin' | 'height' | 'hair' | 'hairColor' | 'face' | 'glasses' | 'build' | 'shirt' | 'past';
+export type Field = 'name' | 'skin' | 'height' | 'hair' | 'face' | 'glasses' | 'build' | 'shirt' | 'past';
 
 export interface Remark { who: 'Landlady' | 'You'; words: string }
 
@@ -32,7 +32,6 @@ const HAIR: Record<HairId, string> = {
   bald: 'Sensible. The water only comes for an hour.',
   turban: 'Six metres of cloth. It dries on the roof, not on my stairs.',
 };
-const COLORS = ['Black. The ink matches.', 'Dark brown. I will write black.', 'Brown. I will write brown.', 'Henna. My colour. Good.', 'Did it hurt?', 'Grey. So you pay on time.'];
 const FACES: Record<FaceId, string> = {
   clean: 'Good. I can see who is lying to me.',
   stubble: 'Were you in a hurry?',
@@ -66,7 +65,6 @@ const PASTS: Record<PastId, string> = {
 const REMARKS: Partial<Record<Field, (draft: Draft) => string>> = {
   height: ({ look }) => HEIGHTS[look.height],
   hair: ({ look }) => HAIR[look.hair],
-  hairColor: ({ look }) => look.hair === 'bald' ? 'Which hair?' : look.hair === 'turban' ? 'I will take your word for it.' : COLORS[look.hairColor],
   face: ({ look }) => FACES[look.face],
   glasses: ({ look }) => GLASSES[look.glasses],
   build: ({ build }) => BUILDS[build],

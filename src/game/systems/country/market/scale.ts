@@ -3,7 +3,7 @@ import { rupees } from '../../../format.ts';
 import { applyEffects } from '../../../life/effects.ts';
 import { CROP_IDS, did, didToday, farmOf, type CropId } from '../../../life/farm.ts';
 import { openLot } from '../../../life/farm/bidding.ts';
-import { counterPrice, CROPS, fairPrice, inStore, sell } from '../../../life/farm/crops.ts';
+import { canSow, counterPrice, CROPS, fairPrice, inStore, plenty, sell } from '../../../life/farm/crops.ts';
 import { counterOpen, ringOpen } from '../../../life/farm/market.ts';
 import type { MenuOption } from '../../../types.ts';
 import { Matter, spot, type Land } from '../land.ts';
@@ -30,7 +30,7 @@ export class Scale extends Matter {
     return counterOpen(state) ? 'The government scale' : 'Read the price board';
   }
 
-  private board(): string { return CROP_IDS.map(id => `${CROPS[id].name} ₹${counterPrice(this.world.state.day, id)}`).join(', '); }
+  private board(): string { return CROP_IDS.filter(id => farmOf(this.world.state).store[id] || canSow(this.world.state.day, id)).map(id => `${CROPS[id].name} ₹${counterPrice(this.world.state.day, id)}`).join(', '); }
 
   private weigh(): void {
     const { state } = this.world;
@@ -44,15 +44,17 @@ export class Scale extends Matter {
   private line(id: CropId): string {
     const { day, minuteOfDay } = this.world.state;
     const sacks = farmOf(this.world.state).store[id]!;
-    const price = ringOpen({ day, minuteOfDay }) ? `worth about ₹${fairPrice(day, id)} each` : `₹${counterPrice(day, id)} each, ${rupees(sacks * counterPrice(day, id))}`;
-    return `${sacks} ${sacks === 1 ? 'sack' : 'sacks'} of ${CROPS[id].name.toLowerCase()} · ${price}`;
+    const [fair, fixed] = [fairPrice(day, id), counterPrice(day, id)].map(each => Math.round(each * plenty(sacks)));
+    const price = ringOpen({ day, minuteOfDay }) ? `worth about ₹${fair} each` : `₹${fixed} each, ${rupees(sacks * fixed)}`;
+    const crowd = plenty(sacks) < 1 ? ' · so much of it is cheaper' : '';
+    return `${sacks} ${sacks === 1 ? 'sack' : 'sacks'} of ${CROPS[id].name.toLowerCase()} · ${price}${crowd}`;
   }
 
   private haggle(id: CropId): void {
     const { state } = this.world;
     const traders = TRADERS.map(who => this.folk.borrow(who));
     const home = (): void => TRADERS.forEach(who => this.folk.giveBack(who));
-    const fair = fairPrice(state.day, id);
+    const fair = Math.round(fairPrice(state.day, id) * plenty(farmOf(state).store[id]!));
     this.works.start(auction(this.world, traders, {
       sacks: farmOf(state).store[id]!, name: CROPS[id].name, fair, lot: openLot(fair, state.day * 5 + CROP_IDS.indexOf(id), didToday(state, 'walked-off') ? OFFENDED : 1),
       sold: price => {
@@ -70,8 +72,8 @@ export class Scale extends Matter {
 
   /** The scale is honest. It is the thumb. */
   private counter(id: CropId): void {
-    const price = counterPrice(this.world.state.day, id);
     const sacks = farmOf(this.world.state).store[id]!;
+    const price = Math.round(counterPrice(this.world.state.day, id) * plenty(sacks));
     if (didToday(this.world.state, 'thumb') || sacks < 3) return this.settle(id, price);
     this.world.apply(state => did(state, 'thumb'));
     this.world.menu({

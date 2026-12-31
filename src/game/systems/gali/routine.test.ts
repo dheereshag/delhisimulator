@@ -39,7 +39,7 @@ test('children are at school, except on Sundays, and the watchman keeps his hour
 
 test('school nights end with a lesson, and the watchman goes round once', () => {
   assert.ok(inClass(3, 1150) && !inClass(7, 1150) && !inClass(3, 1210));
-  for (const who of ['pinky', 'gudiya', 'sonu', 'baldev'] as const) assert.ok(Math.abs(postAt(who, 3, 1150)!.y - 394) < 12, who);
+  for (const who of ['pinky', 'gudiya', 'sonu', 'baldev'] as const) assert.ok(Math.abs(postAt(who, 3, 1150)!.y - 198) < 12, who);
   assert.notDeepEqual(postAt('omprakash', 4, 1340), postAt('omprakash', 4, 1300));
   assert.deepEqual(postAt('omprakash', 4, 1400)?.x, postAt('omprakash', 4, 1300)?.x);
 });

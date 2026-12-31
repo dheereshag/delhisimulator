@@ -1,21 +1,21 @@
 import type { Figure } from '../life/body.ts';
-import { portrait, STILL } from './figure/portrait.ts';
+import { portrait, STILL, type Stance } from './figure/portrait.ts';
 import { render, type Pix, type Sprite } from './pix.ts';
 
 /** Whose mirror it is. */
-export type MirrorId = 'home' | 'barber';
+export type MirrorId = 'home' | 'own' | 'barber';
 
 interface Frame { light: string; wood: string; dark: string; bulbs?: boolean; broken?: boolean }
 
 const FRAMES: Record<MirrorId, Frame> = {
   home: { light: '#8b6a4e', wood: '#5f4433', dark: '#33231b', broken: true },
+  own: { light: '#f4f1e8', wood: '#c9c4b4', dark: '#6d6a60' },
   barber: { light: '#e0705a', wood: '#a83c34', dark: '#5f2024', bulbs: true },
 };
 
-const W = 76;
-const H = 78;
+export const [W, H] = [76, 78] as const;
 /** Where the glass is, inside the frame. */
-const GLASS = { x: 6, y: 6, w: W - 12, h: H - 14 } as const;
+export const GLASS = { x: 6, y: 6, w: W - 12, h: H - 14 } as const;
 
 function frame(p: Pix, { light, wood, dark }: Frame): void {
   p.rect(1, 0, W - 2, H, dark);
@@ -37,7 +37,7 @@ function glass(p: Pix): void {
 }
 
 /** His shoulders end where the glass does. */
-function reflect(p: Pix, { data, w, h }: Pix): void {
+export function reflect(p: Pix, { data, w, h }: Pix): void {
   const [left, top] = [GLASS.x + (GLASS.w - w) / 2, GLASS.y + GLASS.h - h];
   for (let i = 0; i < w * h; i++) {
     if (data[i * 4 + 3]) p.data.set(data.subarray(i * 4, i * 4 + 4), ((top + Math.floor(i / w)) * p.w + left + i % w) * 4);
@@ -73,14 +73,15 @@ function bulbs(p: Pix): void {
   }
 }
 
-/** Head and shoulders of him, looking back. */
-export function mirrorView(figure: Figure, id: MirrorId): Sprite {
+/** Head and shoulders of him, looking back. `over` paints on the glass, such as a drop or a sparkle. */
+export function mirrorView(figure: Figure, id: MirrorId, stance: Stance = STILL, over?: (p: Pix) => void): Sprite {
   return {
     w: W, h: H,
     draw: p => {
       frame(p, FRAMES[id]);
       glass(p);
-      reflect(p, render(portrait(figure, STILL, true)));
+      reflect(p, render(portrait(figure, stance, true)));
+      over?.(p);
       shine(p);
       if (FRAMES[id].bulbs) bulbs(p);
       if (FRAMES[id].broken) missingCorner(p);

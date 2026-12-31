@@ -5,7 +5,7 @@ import { render, type Sprite } from '../game/art/pix.ts';
 import { beginLife, figureOf, firstDraft, type Draft } from '../game/life/body.ts';
 import { createInitialState } from '../game/simulation.ts';
 import { openCreator } from './creator.ts';
-import { button, el, rupees } from './dom.ts';
+import { button, el, inOneLine, rupees } from './dom.ts';
 
 const HINTS = [
   'Cows have right of way. They also have left of way.',
@@ -190,7 +190,6 @@ function chooseLife(slots: HTMLElement, meet: (save: SaveGame | null) => void): 
 }
 
 function slotRow(save: SaveGame | null, index: number, primary: boolean, start: () => void, redraw: () => void): HTMLElement {
-  const label = el('span', 'grid', el('b', 'text-sm', save ? `Continue as ${save.life.body.name}` : index ? 'Another life' : 'Start a new life'),
-    el('span', 'text-[11px] font-normal', save ? describe(save) : index ? `Kept in place ${index + 1}, beside the others` : 'One room, one scooter, ₹6,000'));
+  const label = inOneLine(save ? `Continue as ${save.life.body.name}` : index ? 'Another life' : 'Start a new life', save ? describe(save) : index ? `In place ${index + 1}` : 'One room, one scooter, ₹6,000');
   return el('div', 'flex items-stretch gap-1.5', button(label, start, { primary, className: 'flex-1 py-1.5' }), save && eraseButton(index, redraw));
 }

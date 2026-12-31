@@ -1,5 +1,5 @@
 import { BUILDS, type Figure } from '../life/body.ts';
-import { HAIR_COLORS, HEIGHTS, SHIRTS, SKINS, type FaceId, type HairId } from '../life/look.ts';
+import { colorOfHair, HEIGHTS, SHIRTS, SKINS, type FaceId, type HairId } from '../life/look.ts';
 import { MOUNT_WIDTH, type Mount } from './garage/bikes.ts';
 import { clothesOf } from './hero.ts';
 import { tone } from './people.ts';
@@ -68,7 +68,7 @@ export const girthOf = ({ look, build }: Figure): { wide: number; tall: number }
 function bodyOf(figure: Figure): Body {
   const { look, outfit } = figure;
   return {
-    ...clothesOf(figure), skin: SKINS[look.skin], hair: HAIR_COLORS[look.hairColor].color, wrap: SHIRTS[look.shirt].color,
+    ...clothesOf(figure), skin: SKINS[look.skin], hair: colorOfHair(look), wrap: SHIRTS[look.shirt].color,
     cut: look.hair, face: look.face, glasses: look.glasses !== 'none', shortSleeves: outfit === 'casual',
     ...girthOf(figure),
   };

@@ -3,6 +3,7 @@ import { farmOf, everDid, mine } from '../../../life/farm.ts';
 import { has } from '../../../life/farm/house.ts';
 import { mended, roadPast, roadStep } from '../../../life/farm/road.ts';
 import { raining } from '../../../weather.ts';
+import { potsFor, tide } from '../../../life/farm/water.ts';
 import type { SimState } from '../../../types.ts';
 import type { Script } from './types.ts';
 
@@ -92,7 +93,7 @@ export const yellowfield: Script = {
   },
   harpal: {
     hello: 'Young man. Which is it, “less holes” or “fewer holes”? Think. The whole village is waiting.',
-    lines: [{ when: mended, says: 'The children arrive on time now. I had grown used to those ten minutes. I read an entire Russian in them.' }],
+    lines: [{ when: ({ day }) => tide(day) === 'low', says: 'The well is low. When I was a boy you could touch the water with a school ruler. In August. I did not mention August to the inspector.' }, { when: mended, says: 'The children arrive on time now. I had grown used to those ten minutes. I read an entire Russian in them.' }],
     idle: ['I taught Bimla, Salma, Lalit and Tony. You cannot win them all.', 'I correct the notices on the council door. In red. They have begun to thank me, which has spoilt it.', 'The blackboard is older than the teacher, and the teacher is held together with chalk.'],
     story: [
       {
@@ -153,6 +154,8 @@ export const yellowfield: Script = {
   kamla: {
     hello: 'You are looking at my onions. Everybody does. They pay by the kilo.',
     lines: [
+      { when: ({ day }) => tide(day) === 'low', says: 'Nine pulls for one bucket. In the rains it was five. My arms can tell you the month.' },
+      { when: state => potsFor(state, 'kamla') >= 3, says: 'The onions ask after you. They say, where is the one with the bucket?' },
       { when: state => farmOf(state).plot.line === 'moved', says: 'Half a strip. I hope that it grows something you like.' },
       { when: state => has(state, 'garden'), says: 'Your lights keep my hens awake. They have started laying at midnight. Leave them on.' },
     ],

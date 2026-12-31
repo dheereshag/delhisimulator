@@ -24,8 +24,8 @@ function skill(state: SimState, id: SkillId): HTMLElement {
   const { share, missing } = towards(state, id);
   const line = el('section', 'goal-skill', el('span', 'goal-skill-level', String(now)),
     el('div', '', el('div', 'flex items-center gap-1.5', icon(SKILL_ICONS[id], 'size-5'), el('b', 'text-sm', SKILLS[id].label)), steps(now, share),
-      now > 1 && el('div', '', `Now: ${worthOf(id, now)}`), now < MAX_LEVEL ? el('div', '', el('b', '', `${missing} points to level ${now + 1}: `), worthOf(id, now + 1)) : el('div', '', 'There is nothing left to teach you. Teach somebody.'),
-      el('div', 'text-ink/75', LEARNT_BY[id])));
+      now > 1 && el('div', 'truncate', `Now: ${worthOf(id, now)}`), now < MAX_LEVEL ? el('div', 'truncate', el('b', '', `${missing} to level ${now + 1}: `), worthOf(id, now + 1)) : el('div', '', 'There is nothing left to teach you. Teach somebody.'),
+      el('div', 'truncate text-ink/75', LEARNT_BY[id])));
   line.style.setProperty('--skill', COLORS[id]);
   return line;
 }

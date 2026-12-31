@@ -61,7 +61,7 @@ class Passers {
   }
 }
 
-const BEDS: readonly Point[] = [{ x: 466, y: 372 }, { x: 306, y: 166 }, { x: 728, y: 520 }, { x: 860, y: 552 }];
+const BEDS: readonly Point[] = [{ x: 466, y: 184 }, { x: 306, y: 188 }, { x: 716, y: 184 }, { x: 860, y: 180 }];
 const EXCUSES = [
   'He has considered it.', 'He moved one ear. That was the reply.', 'He was here before the scooter, and he will be here after it.', 'He is guarding something. It may be the sun.', 'You blinked first.',
 ];
@@ -127,7 +127,7 @@ class Dog {
   }
 }
 
-const CRUMBS: readonly Point[] = [{ x: 548, y: 398 }, { x: 556, y: 392 }, { x: 583, y: 400 }, { x: 564, y: 401 }, { x: 545, y: 386 }, { x: 590, y: 390 }];
+const CRUMBS: readonly Point[] = [{ x: 548, y: 202 }, { x: 556, y: 196 }, { x: 583, y: 204 }, { x: 564, y: 205 }, { x: 545, y: 190 }, { x: 590, y: 194 }];
 
 /** On the square until somebody needs the square. */
 class Pigeons {
@@ -165,7 +165,7 @@ class Pigeons {
 }
 
 const YARD = { x: 58, y: 173 };
-const [BOWLER, BATTER] = [{ x: 572, y: 384 }, { x: 552, y: 380 }];
+const [BOWLER, BATTER] = [{ x: 572, y: 188 }, { x: 552, y: 184 }];
 
 /** Everything alive in the lane that has no name of its own, and Curly, who has. */
 export class Street {

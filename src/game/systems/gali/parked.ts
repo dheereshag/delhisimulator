@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { BIKE_HEADINGS, bikes, type BikeId } from '../../art/gali/bikes.ts';
+import { BIKE_HEADINGS, bikes } from '../../art/gali/bikes.ts';
 import { place, placeRect } from '../../art/gali/plan.ts';
 import type { Rect } from '../../map.ts';
 import { didToday, kindness, respectBy } from '../../life/lane.ts';
@@ -7,29 +7,8 @@ import type { Spot, World } from '../world.ts';
 import { LANE_ATLAS } from './actor.ts';
 import { earn } from './earn.ts';
 import type { Hands } from './hands.ts';
+import { PARKED, type Parking } from './standing.ts';
 import { wanted } from './wanted.ts';
-
-export interface Parking {
-  bike: BikeId;
-  x: number;
-  y: number;
-  /** 0 right, 1 down, 2 left, 3 up. */
-  heading: number;
-  owner: string;
-}
-
-/** Where everybody leaves theirs, which is where everybody else wants to walk. */
-const PARKED: readonly Parking[] = [
-  { bike: 'bike-silver', x: 222, y: 174, heading: 0, owner: 'Qadir' },
-  { bike: 'bike-pink', x: 284, y: 174, heading: 2, owner: 'Lovely' },
-  { bike: 'bike-maroon', x: 340, y: 174, heading: 0, owner: 'Ashok' },
-  { bike: 'bike-blue', x: 372, y: 174, heading: 0, owner: 'Alok' },
-  { bike: 'bike-covered', x: 492, y: 376, heading: 0, owner: 'Shabnam' },
-  { bike: 'bike-green', x: 692, y: 376, heading: 2, owner: 'Baldev' },
-  { bike: 'bike-black', x: 738, y: 438, heading: 3, owner: 'Rekha' },
-  ...(['bike-cream', 'bike-black', 'bike-maroon', 'bike-silver', 'bike-sheet', 'bike-blue'] as const)
-    .map((bike, i) => ({ bike, x: 770 + i * 13, y: 561, heading: 3, owner: ['Firoz', 'Ashok', 'Lovely', 'Qadir', 'Baldev', 'Alok'][i] })),
-];
 
 /** How far one can be nudged, how long that takes, and how near the next one stands. */
 const GIVE = 9;

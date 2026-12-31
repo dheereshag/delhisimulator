@@ -204,14 +204,14 @@ function drawFolk(p: Pix, frame: number, look: Folk): void {
 
 const LOOKS = {
   sareeRed: { top: '#7a1f3a', low: '#c43c4a', wear: 'saree', drape: '#e8a13f', bun: true, skin: '#a87048' },
-  sareeGreen: { top: '#d9a02c', low: '#2f7a5a', wear: 'saree', drape: '#4fae7a', bun: true, hair: '#4a4240', skin: '#9c6843' },
+  sareeGreen: { top: '#d9a02c', low: '#2f7a5a', wear: 'saree', drape: '#4fae7a', bun: true, hair: '#211b1a', skin: '#9c6843' },
   sareeCardigan: { top: '#8a5a78', low: '#4a6fb0', wear: 'saree', vest: '#7a4a68', bun: true, hair: '#8b8784', skin: '#b67d54', glasses: true },
   salwar: { top: '#3fa8a0', low: '#efe6cf', wear: 'salwar', drape: '#f0c04a', longHair: true, skin: '#643d29' },
   salwarPink: { top: '#e0608a', low: '#7a3560', wear: 'salwar', drape: '#ffd6e4', longHair: true, skin: '#b67d54' },
   hijab: { top: '#4a5a8a', low: '#33405f', wear: 'saree', veil: '#8fa8d8', skin: '#7d4e33' },
   student: { top: '#f0c04a', low: '#34507a', bag: '#8a3540', longHair: true, skin: '#8f5b38' },
   coder: { top: '#6a5aa8', low: '#2b2f3a', bag: '#26242a', skin: '#643d29', glasses: true },
-  clerk: { top: '#dfe6ea', low: '#4a4440', bag: '#6b4a34', skin: '#9c6843', hair: '#3a3335' },
+  clerk: { top: '#dfe6ea', low: '#4a4440', bag: '#6b4a34', skin: '#9c6843', hair: '#211b1a' },
   uncle: { top: '#f1ecdc', low: '#e4dcc8', wear: 'dhoti', hair: '#a39d95', skin: '#96623e', glasses: true },
   uncleSweater: { top: '#8a5a3a', low: '#6d6a62', cap: '#7a2f3a', skin: '#b07a52', hair: '#8b8784' },
   sardar: { top: '#dfe6ea', low: '#3a4a5a', turban: '#e8782a', beard: '#2a2220', skin: '#b67d54' },

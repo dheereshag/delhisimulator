@@ -1,15 +1,16 @@
 import type { IconId } from '../../art/icons.ts';
 import type { MirrorId } from '../../art/mirror.ts';
 import { SHOP_HOURS } from '../../config.ts';
+import { usualWash } from '../../hygiene.ts';
 import { alterClothes, faceOf, figureOf, letGrow, loose, restyle, TAILOR, tight, type Figure } from '../../life/body.ts';
-import { FACES, GLASSES, HAIR, HAIR_COLORS, ids, SHIRTS, type FaceId, type GlassesId, type HairId, type Look } from '../../life/look.ts';
+import { FACES, GLASSES, HAIR, ids, SHIRTS, type FaceId, type GlassesId, type HairId, type Look } from '../../life/look.ts';
 import { money } from '../../life/effects.ts';
 import { ownsShirt } from '../../life/treats/bazaar.ts';
 import { advanceMinutes } from '../../simulation.ts';
 import type { Menu, SimState } from '../../types.ts';
 import type { World } from '../world.ts';
 import { CUT, MIRROR, MIRROR_AT_NIGHT, SHAVED } from './lines.ts';
-import { Closeup, glassOf } from './mirror.ts';
+import { Closeup, glassOf, mirrorAt } from './mirror.ts';
 
 /** Something he can try on. The mirror shows it while it is highlighted. */
 interface Style { id: string; label: string; icon: IconId; try?: Partial<Look>; pick: () => void }
@@ -78,7 +79,7 @@ export function createStyling(world: World) {
   }
 
   function tryOn(title: string, options: Style[]): () => void {
-    return () => offer('home', title, options, 'Leave it as it is', lookInMirror);
+    return () => offer(mirrorAt(world), title, options, 'Leave it as it is', lookInMirror);
   }
 
   const wearing = (change: Partial<Look>): () => void => () => {
@@ -96,7 +97,7 @@ export function createStyling(world: World) {
     const { state } = world;
     const { look } = state.life.body;
     const thoughts = isDark(state) ? MIRROR_AT_NIGHT : MIRROR;
-    offer('home', thoughts[state.day % thoughts.length], [
+    offer(mirrorAt(world), thoughts[state.day % thoughts.length], [
       ...beardOptions(state),
       { id: 'glasses', label: 'Glasses', icon: 'glasses', pick: tryOn('Which ones see better?', glasses(look.glasses)) },
       { id: 'shirt', label: 'T-shirts', icon: 'shirt', pick: tryOn('So many colours, one cut.', shirts(look.shirt)) },
@@ -111,21 +112,11 @@ export function createStyling(world: World) {
     world.speak(CUT[hair], 3600);
   }
 
-  function colour(hairColor: number): void {
-    world.apply(state => restyle(advanceMinutes(state, 20), { hairColor }));
-    world.speak('"Twenty minutes. Don’t touch it, don’t sweat, don’t think."', 3600);
-  }
-
-  const dyes = (current: number): Style[] => HAIR_COLORS.map(({ label }, hairColor): Style =>
-    ({ id: 'dye-' + hairColor, label: `${label} · 20 min`, icon: `dye-${hairColor}` as IconId, try: { hairColor }, pick: () => colour(hairColor) })).filter((_, i) => i !== current);
-
   function sitDown(): void {
-    const { hair, hairColor } = world.state.life.body.look;
-    const hidden = (hair === 'bald' || hair === 'turban') && faceOf(world.state) === 'clean';
+    const { hair } = world.state.life.body.look;
     const cuts = ids(HAIR).filter(id => id !== hair).map((id): Style =>
       ({ id, label: HAIR[id], icon: 'scissors', try: { hair: id }, pick: () => cut(id) }));
-    const dye: Style = { id: 'dye', label: 'Leave the cut, change the colour', icon: 'hair', pick: () => offer('barber', '"What colour is it today?"', dyes(hairColor), 'My own colour is fine') };
-    offer('barber', '"Same as always, or shall we live a little?"', hidden ? cuts : [...cuts, dye], `Same as always · ${HAIR[hair]}`, () => world.speak('"Same face, new confidence. Next!"', 3000));
+    offer('barber', '"Same as always, or shall we live a little?"', cuts, `Same as always · ${HAIR[hair]}`, () => world.speak('"Same face, new confidence. Next!"', 3000));
   }
 
   // --- The tailor ---
@@ -142,10 +133,18 @@ export function createStyling(world: World) {
     world.speak(wide ? '"Two fingers of room. Cloth should follow a man, not hold him."' : '"There. Now the shirt knows where you end."', 3800);
   }
 
+  /** The basin is under the glass. Whoever has not washed yet has come for that. */
+  const unwashed = (): boolean => usualWash(world.state).length > 0;
+
+  function atBasin(): void {
+    if (unwashed()) world.scene.events.emit('washroom:wash');
+    else lookInMirror();
+  }
+
   return {
     create(): void {
       closeup = new Closeup(world.scene);
-      world.addSpot({ id: 'mirror', prompt: 'Look in the mirror', radius: 13, at: { x: glassOf(world).x + glassOf(world).w / 2, y: glassOf(world).y + 41 }, use: lookInMirror });
+      world.addSpot({ id: 'mirror', prompt: () => unwashed() ? 'Wash' : 'Look in the mirror', radius: 13, at: { x: glassOf(world).x + glassOf(world).w / 2, y: glassOf(world).y + 41 }, use: atBasin });
       world.addSpot({
         id: 'tailor-fit', radius: 18, at: COUNTER, speaker: 'Tailor', use: alter,
         prompt: () => misfit(world.state) && openNow(world.state) ? `Have your clothes altered · ₹${TAILOR.price} · ${TAILOR.minutes} min` : null,

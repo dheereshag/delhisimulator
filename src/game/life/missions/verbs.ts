@@ -20,7 +20,7 @@ export function changeOfPace(before: Going, now: Going): Point {
 /** How far the stack leans and how fast, on the map, so that every bend is as hard as its mirror image. */
 export interface Sway { lean: Point; speed: Point; left: number; fell: boolean }
 /** How hard a change of pace pushes, how fast it calms down, and how far it leans before the top one goes. */
-const STACK = { push: 0.01, spring: 9, calm: 2.1, tips: 1 } as const;
+const STACK = { push: 0.021, spring: 9, calm: 2.1, tips: 1 } as const;
 export const loaded = (left: number): Sway => ({ lean: { x: 0, y: 0 }, speed: { x: 0, y: 0 }, left, fell: false });
 export const leaning = ({ lean }: Sway): number => Math.hypot(lean.x, lean.y) / STACK.tips;
 

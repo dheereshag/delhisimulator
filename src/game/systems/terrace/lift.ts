@@ -1,4 +1,5 @@
 import { viewBounds } from '../../places.ts';
+import { centred } from '../../view.ts';
 import type { World } from '../world.ts';
 import type { Part } from './part.ts';
 import { EDGE } from './spots.ts';
@@ -35,7 +36,7 @@ export class Lift implements Part {
     const { scene, player } = this.world;
     const camera = scene.cameras.main;
     const spare = Math.max(0, EDGE.bottom - EDGE.top - camera.height / camera.zoom);
-    const [x, y, w, h] = viewBounds(player.x, player.y);
+    const [x, y, w, h] = centred(viewBounds(player.x, player.y), camera.width, camera.height);
     const ease = this.raised * this.raised * (3 - 2 * this.raised);
     camera.setBounds(x, y, w, h - Math.round(spare * ease));
   }

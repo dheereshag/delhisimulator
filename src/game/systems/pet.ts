@@ -8,6 +8,7 @@ import { changeNeeds } from '../life/needs.ts';
 import { COURTSHIP, dogOf, feed, fedToday, findOf, hasBiscuits, isHis, isWithHim, NAMES, nameDog, setStaying, takeFind, TRUST, wantsName, type Find } from '../life/stories/dog.ts';
 import { stageAt } from '../places.ts';
 import { registerSprite } from '../textures.ts';
+import { inPicture } from '../view.ts';
 import { dayRoll } from '../weather.ts';
 import { Dog, LOST } from './pet/dog.ts';
 import { Moments } from './pet/moments.ts';
@@ -170,7 +171,7 @@ export function createPet(world: World): System {
 
   /** She comes out of the same door, and off his feet. */
   function visible(): boolean {
-    const near = dog.far < 420;
+    const near = dog.far < 420 || inPicture(world.scene.cameras.main.worldView, dog, 40);
     if (!isWithHim(world.state)) return near;
     return near && !(whereabouts() === 'away' && !!stageAt(world.player.x, world.player.y));
   }

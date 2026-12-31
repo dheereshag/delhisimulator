@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { CAR_HEADINGS, carSheet } from '../art/garage/cars.ts';
 import type { Tone } from '../bridge.ts';
 import type { Rect } from '../map.ts';
-import { HAIR_COLORS, SKINS } from '../life/look.ts';
+import { colorOfHair, SKINS } from '../life/look.ts';
 import { modelOf, paintOf, type ModelId } from '../life/garage/catalogue.ts';
 import { drawnSheet } from '../textures.ts';
 import { Minigame } from './base.ts';
@@ -77,9 +77,9 @@ export class Valet extends Minigame {
 
   /** Parked ones have nobody in them. The one that moves has him in it, sitting very straight. */
   private stand({ x, y, heading }: Pick<Car, 'x' | 'y' | 'heading'>, model: ModelId, paint: number, driven = false): Image {
-    const { skin, hairColor } = this.state.life.body.look;
+    const { look } = this.state.life.body;
     const key = `valet-${model}-${paint}${driven ? '-his' : ''}`;
-    const driver = driven ? { skin: SKINS[skin], hair: HAIR_COLORS[hairColor].color, shirt: '#8f2547' } : undefined;
+    const driver = driven ? { skin: SKINS[look.skin], hair: colorOfHair(look), shirt: '#8f2547' } : undefined;
     drawnSheet(this, key, () => carSheet(model, { paint: paintOf(model, paint).color, driver }, ['level']));
     return this.place(this.add.image(0, 0, key, 0), { x, y, heading });
   }

@@ -15,6 +15,7 @@ import { exShowroom, salesSheet } from '../../life/garage/sheet.ts';
 import { presence } from '../../life/impression.ts';
 import { STAGES } from '../../places.ts';
 import { drawnSheet, registerSprite } from '../../textures.ts';
+import { centred } from '../../view.ts';
 import { dayRoll } from '../../weather.ts';
 import type { Point, World } from '../world.ts';
 import type { Desk } from './desk.ts';
@@ -124,7 +125,8 @@ export class Showroom {
     const { main } = this.world.scene.cameras;
     const { x, y } = this.at(0, 0);
     const { width } = this.room;
-    if (main.getBounds().width !== width) main.setBounds(x, y, width, 300);
+    const bounds = centred([x, y, width, 300], main.width, main.height);
+    if (main.getBounds().width !== bounds[2]) main.setBounds(...bounds);
   }
 
   update(dt: number): void {

@@ -40,7 +40,7 @@ export function struck(kind: LitterKind, hit: { vx: number; vy: number }, aside:
   const away = flies * (0.75 + 0.4 * roll);
   return {
     vx: hit.vx * away + aside.x * speed * 0.4, vy: hit.vy * away + aside.y * speed * 0.4 * DEPTH,
-    climb: speed < 90 ? 0 : lift * Math.min(1.2, speed / 330) * (0.7 + 0.5 * roll),
+    climb: speed < 70 ? 0 : lift * Math.min(1.2, speed / 210) * (0.7 + 0.5 * roll),
   };
 }
 

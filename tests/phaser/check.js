@@ -113,18 +113,23 @@ function closeComputer(where) {
   computer.close();
 }
 
-function checkNeighborhood() {
+/** He walks to the basin and takes his time over it. The clock of the systems is wound forward, and the last moment is waited for. */
+async function wash(id) {
+  scene.choose(id);
+  for (let i = 0; i < 300; i++) scene.eachSystem(system => system.update?.(0.05));
+  await new Promise(done => setTimeout(done, 600));
+}
+
+async function checkNeighborhood() {
   scene.resetPlayer(232, 154);
   scene.updateZone();
   scene.updateTarget();
   check('walk-in washroom', scene.activeTarget?.id === 'washroom');
   scene.interact(scene.activeTarget.id);
   check('every choice has artwork', field('options').querySelectorAll('img').length === scene.state.menu.options.length);
-  scene.choose('brush');
-  scene.choose('shower');
-  scene.choose('perfume');
+  for (const id of ['brush', 'shower', 'perfume']) await wash(id);
   check('washroom routines', scene.state.hygiene.water === 25);
-  scene.choose('cancel');
+  if (scene.state.menu) scene.choose('cancel');
   for (const [x, id] of [[512, 'library'], [1104, 'interview']]) {
     scene.resetPlayer(x, 65);
     scene.updateZone();
@@ -266,7 +271,7 @@ async function run() {
     const unmount = mountHud(hud, bridge);
     checkVehicle();
     checkHud();
-    checkNeighborhood();
+    await checkNeighborhood();
     checkDistrict();
     await checkMenuKeys();
     checkRide();

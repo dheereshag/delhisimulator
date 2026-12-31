@@ -41,7 +41,7 @@ export const CHAPTERS: readonly Chapter[] = [
     id: 'lane', title: 'Lane No. 9', about: 'A room, a key, and a lane full of people who want to know who you are', needs: 5,
     goals: [
       { id: 'orders', text: 'Deliver three orders', how: 'Zaldi, on the street. O goes online', icon: 'gig-app', of: 3, have: counts('deliveries', 'rides') },
-      { id: 'faces', text: 'Get to know three people', how: 'The passage, the shops, the tea stall. E says hello', icon: 'contacts', of: 3, have: peopleMet, target: TEA },
+      { id: 'faces', text: 'Get to know three people', how: 'E says hello. The passage, the shops, the tea stall', icon: 'contacts', of: 3, have: peopleMet, target: TEA },
       { id: 'food', text: 'Eat something hot, three times', how: 'The burner at home, the tea stall, Food Street', icon: 'noodles', of: 3, have: counts('meals', 'streetFood', 'chaiDrunk') },
       { id: 'shift', text: 'Work a whole day at the office', how: 'Skyline Tower, Monday to Saturday, in by 9:30', icon: 'job', have: wholeDays, target: DESK, hours: TO_WORK },
       { id: 'thing', text: 'Own one thing that did not come in the trunk', how: 'The Furniture app. A lamp counts', icon: 'furniture', have: thingsFor('room') },

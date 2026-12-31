@@ -129,6 +129,7 @@ export function createStall(world: World): System {
     command(action, arg = '') {
       const [area, name] = action.split(':');
       if (area !== 'stall') return false;
+      if (name === 'help') return parts?.raghu.ask(), true;
       if (name === 'upgrade') buy(arg);
       else if (name === 'move') relocate(arg);
       else if (name === 'find') show();

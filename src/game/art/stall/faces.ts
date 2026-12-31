@@ -29,17 +29,17 @@ interface Person {
 const BLACK = '#2a2024';
 const people: Record<GuestId, Person> = {
   aunty: { skin: '#b97f56', hair: 'bun', hairColor: BLACK, top: 'sari', color: '#c23b6b', trim: '#f0c04a', wears: ['dot', 'earrings'], wide: 1.06 },
-  uncle: { skin: '#a87048', hair: 'bald', hairColor: '#4a3a34', top: 'shirt', color: '#e6d9b8', trim: '#b98a4a', wears: ['moustache'], wide: 1.14 },
+  uncle: { skin: '#a87048', hair: 'bald', hairColor: BLACK, top: 'shirt', color: '#e6d9b8', trim: '#b98a4a', wears: ['moustache'], wide: 1.14 },
   colonel: { skin: '#c08a62', hair: 'parted', hairColor: '#c9c4bd', top: 'coat', color: '#4a5a46', trim: '#c43c33', wears: ['moustache', 'tie'], wide: 1.04 },
   student: { skin: '#a87048', hair: 'fringe', hairColor: BLACK, top: 'tee', color: '#f0a63a', trim: '#7a4b8f', wears: ['strap'], wide: 0.92 },
-  coder: { skin: '#cb9a72', hair: 'curly', hairColor: '#2f2428', top: 'hoodie', color: '#5a6fa8', trim: '#dfe6f2', wears: ['glasses', 'headphones', 'lanyard'] },
-  manager: { skin: '#dcb491', hair: 'long', hairColor: '#3f281f', top: 'coat', color: '#2f4858', trim: '#f4efe4', wears: ['earrings', 'lanyard'], wide: 0.94 },
+  coder: { skin: '#cb9a72', hair: 'curly', hairColor: BLACK, top: 'hoodie', color: '#5a6fa8', trim: '#dfe6f2', wears: ['glasses', 'headphones', 'lanyard'] },
+  manager: { skin: '#dcb491', hair: 'long', hairColor: BLACK, top: 'coat', color: '#2f4858', trim: '#f4efe4', wears: ['earrings', 'lanyard'], wide: 0.94 },
   grandma: { skin: '#96623e', hair: 'bun', hairColor: '#dcd8d2', top: 'shawl', color: '#e9e2d2', trim: '#7a5a9a', wears: ['glasses', 'dot'], wide: 0.96 },
   rider: { skin: '#96623e', hair: 'none', hairColor: BLACK, top: 'tee', color: '#e2553c', trim: '#fff3d1', wears: ['helmet', 'strap', 'beard'] },
   nurse: { skin: '#7d4e33', hair: 'bun', hairColor: BLACK, top: 'uniform', color: '#dfeef2', trim: '#2f8f9a', wears: ['watch', 'badge'], wide: 0.94 },
-  driver: { skin: '#7d4e33', hair: 'short', hairColor: '#5a4f4c', top: 'uniform', color: '#b8a06a', trim: '#8a744a', wears: ['scarf', 'beard'], wide: 1.05 },
-  bowler: { skin: '#a87048', hair: 'long', hairColor: '#33241f', top: 'tee', color: '#f4efe4', trim: '#3f8f5a', wears: ['cap'], wide: 0.94 },
-  singer: { skin: '#b97f56', hair: 'curly', hairColor: '#6a5a55', top: 'kurta', color: '#7d3f52', trim: '#f0c98a', wears: ['beard', 'scarf'] },
+  driver: { skin: '#7d4e33', hair: 'short', hairColor: BLACK, top: 'uniform', color: '#b8a06a', trim: '#8a744a', wears: ['scarf', 'beard'], wide: 1.05 },
+  bowler: { skin: '#a87048', hair: 'long', hairColor: BLACK, top: 'tee', color: '#f4efe4', trim: '#3f8f5a', wears: ['cap'], wide: 0.94 },
+  singer: { skin: '#b97f56', hair: 'curly', hairColor: BLACK, top: 'kurta', color: '#7d3f52', trim: '#f0c98a', wears: ['beard', 'scarf'] },
   police: { skin: '#a87048', hair: 'short', hairColor: BLACK, top: 'uniform', color: '#b79a62', trim: '#8a6a3a', wears: ['peak', 'moustache', 'badge'], wide: 1.12 },
 };
 

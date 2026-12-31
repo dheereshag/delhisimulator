@@ -142,30 +142,25 @@ const [RED, WHITE, SKY, MUSTARD, GREEN, PLUM] = ['#b8483a', '#ece4d0', '#5a94b4'
 
 /** From the gate to the road. Anything over his head is hung so that the way ahead stays clear. */
 export const HUNG: readonly Hung[] = [
-  bundle('wires-gate', [94, 70], [206, 178], 5, 22, true),
+  bundle('wires-gate', [94, 70], [206, 208], 5, 22, true),
   washing('line-gate', [90, 74], [152, 66], 7, [
     { w: 9, h: 11, color: WHITE, kind: 'shirt' }, { w: 13, h: 16, color: SKY }, { w: 7, h: 14, color: '#3f4f6a', kind: 'trousers' }, { w: 9, h: 10, color: MUSTARD, kind: 'shirt' },
   ]),
   washing('sari', [214, 60], [252, 57], 4, [{ w: 20, h: 26, color: '#c0447a', trim: '#f0c84a', kind: 'sari' }]),
-  bundle('wires-brothers', [304, 66], [430, 172], 6, 24, true),
+  bundle('wires-brothers', [304, 66], [430, 208], 6, 24, true),
   washing('line-brothers', [300, 58], [404, 54], 7, [
     { w: 15, h: 16, color: GREEN }, { w: 9, h: 11, color: RED, kind: 'shirt' }, { w: 9, h: 11, color: RED, kind: 'shirt' }, { w: 7, h: 14, color: '#4a4a55', kind: 'trousers' }, { w: 14, h: 18, color: WHITE },
   ]),
-  tarp('tarp-cut', 429, 186, 29, 30, '#3a78a8', '#7fb8dc'),
-  bundle('wires-cut', [430, 238], [458, 246], 5, 5),
-  washing('line-cut', [430, 288], [457, 286], 3, [{ w: 8, h: 10, color: PLUM, kind: 'shirt' }, { w: 9, h: 13, color: MUSTARD }]),
-  bundle('wires-phones', [458, 262], [566, 382], 5, 22, true),
-  washing('line-tap', [540, 262], [598, 256], 6, [{ w: 14, h: 17, color: WHITE }, { w: 9, h: 11, color: GREEN, kind: 'shirt' }, { w: 13, h: 15, color: SKY }]),
-  bundle('wires-court', [560, 270], [706, 300], 6, 20, true),
-  washing('line-court', [640, 306], [708, 300], 7, [{ w: 11, h: 14, color: MUSTARD }, { w: 9, h: 11, color: SKY, kind: 'shirt' }, { w: 14, h: 18, color: PLUM, trim: '#f0c84a', kind: 'sari' }, { w: 7, h: 13, color: '#3f4f6a', kind: 'trousers' }]),
-  washing('line-second', [712, 402], [743, 400], 3, [{ w: 9, h: 12, color: GREEN }, { w: 10, h: 14, color: RED }]),
-  bundle('wires-second', [712, 436], [744, 444], 5, 5),
-  tarp('tarp-second', 711, 456, 33, 26, '#c08a3a', '#e8bf78'),
-  bundle('wires-front', [744, 494], [884, 572], 5, 14, true),
-  washing('line-front', [806, 452], [866, 456], 6, [{ w: 9, h: 11, color: WHITE, kind: 'shirt' }, { w: 9, h: 11, color: WHITE, kind: 'shirt' }, { w: 7, h: 13, color: '#4a5a7a', kind: 'trousers' }, { w: 12, h: 15, color: SKY }]),
-  bundle('wires-mouth', [904, 424], [998, 496], 6, 14, true),
+  bundle('wires-phones', [458, 66], [566, 208], 5, 22, true),
+  washing('line-tap', [540, 66], [598, 60], 6, [{ w: 14, h: 17, color: WHITE }, { w: 9, h: 11, color: GREEN, kind: 'shirt' }, { w: 13, h: 15, color: SKY }]),
+  bundle('wires-court', [560, 74], [706, 104], 6, 20, true),
+  washing('line-court', [640, 110], [708, 104], 7, [{ w: 11, h: 14, color: MUSTARD }, { w: 9, h: 11, color: SKY, kind: 'shirt' }, { w: 14, h: 18, color: PLUM, trim: '#f0c84a', kind: 'sari' }, { w: 7, h: 13, color: '#3f4f6a', kind: 'trousers' }]),
+  tarp('tarp-turning', 711, 212, 34, 26, '#c08a3a', '#e8bf78'),
+  bundle('wires-front', [744, 122], [884, 200], 5, 14, true),
+  washing('line-front', [806, 80], [866, 84], 6, [{ w: 9, h: 11, color: WHITE, kind: 'shirt' }, { w: 9, h: 11, color: WHITE, kind: 'shirt' }, { w: 7, h: 13, color: '#4a5a7a', kind: 'trousers' }, { w: 12, h: 15, color: SKY }]),
+  bundle('wires-mouth', [904, 52], [998, 124], 6, 14, true),
   { id: 'kite', x: 378, y: 128, sprite: kite },
-  { id: 'crow-1', x: 164, y: 121, sprite: crow }, { id: 'crow-2', x: 636, y: 291, sprite: crow }, { id: 'crow-3', x: 934, y: 477, sprite: crow },
+  { id: 'crow-1', x: 164, y: 121, sprite: crow }, { id: 'crow-2', x: 636, y: 95, sprite: crow }, { id: 'crow-3', x: 934, y: 105, sprite: crow },
 ];
 
 const BULBS = ['#ffd06a', '#ff8a6a', '#8fe0a0', '#8fc8ff', '#ff9ad0'];
@@ -193,6 +188,6 @@ function lights(id: string, a: Point, b: Point, sag: number): Hung {
 }
 
 export const FAIRY: readonly Hung[] = [
-  lights('fairy-gate', [92, 98], [230, 106], 12), lights('fairy-inner', [230, 106], [430, 100], 16), lights('fairy-cut', [430, 256], [458, 256], 6),
-  lights('fairy-middle', [458, 294], [600, 300], 12), lights('fairy-court', [600, 300], [740, 296], 12), lights('fairy-second', [712, 420], [743, 420], 6), lights('fairy-front', [744, 470], [962, 470], 16),
+  lights('fairy-gate', [92, 98], [230, 106], 12), lights('fairy-inner', [230, 106], [430, 100], 16),
+  lights('fairy-middle', [458, 98], [600, 104], 12), lights('fairy-court', [600, 104], [744, 98], 12), lights('fairy-turning', [712, 232], [780, 232], 9), lights('fairy-front', [744, 98], [962, 98], 16),
 ];

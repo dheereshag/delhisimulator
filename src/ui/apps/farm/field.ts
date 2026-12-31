@@ -1,14 +1,18 @@
+import { stripsOf } from '../../../game/art/country/acres.ts';
 import { crops } from '../../../game/art/country/crops.ts';
 import { ROWS } from '../../../game/art/country/plan.ts';
 import { Pix } from '../../../game/art/pix.ts';
 import { dayOfYear, seasonOf, SEASONS, YEAR } from '../../../game/calendar.ts';
-import { CROP_IDS, farmOf, leased, SAMPLES, THROWS, type CropId, type Strip } from '../../../game/life/farm.ts';
-import { canSow, coverage, CROPS, daysUntilSowing, fairPrice, growth, inStore, ripeOn, straightness, thirsty } from '../../../game/life/farm/crops.ts';
+import { CROP_IDS, farmOf, fieldsOf, SAMPLES, stripOf, THROWS, type CropId, type Strip } from '../../../game/life/farm.ts';
+import { canSow, coverage, CROPS, fairPrice, growth, inStore, phaseOf, ripeOn, straightness } from '../../../game/life/farm/crops.ts';
+import { fieldName } from '../../../game/life/farm/acres.ts';
+import { BRIM, feel, moisture, SOILS, thirst } from '../../../game/life/farm/soil.ts';
 import { BUFFALO, buffaloFed, eggsToday, milked } from '../../../game/life/farm/beasts.ts';
 import { daysToFair, marketDay } from '../../../game/life/farm/market.ts';
 import { agendaOf } from '../../../game/systems/country/agenda.ts';
 import type { SimState } from '../../../game/types.ts';
-import { el } from '../../dom.ts';
+import { el, icon, inOneLine } from '../../dom.ts';
+import type { AppContext } from '../app.ts';
 import { entry, note, picture, title } from './kit.ts';
 
 const [STEP, HIGH, FIRST, GAP] = [13, 58, 15, 12] as const;
@@ -40,19 +44,61 @@ function drawStrip(strip: Strip, day: number): Pix {
   return p;
 }
 
-function caption(strip: Strip, day: number): string {
-  if (!strip.crop) return strip.furrows.length === 2 ? 'Ploughed. It wants seed' : strip.furrows.length ? 'Half ploughed' : 'Not ploughed';
-  const { name, waits } = CROPS[strip.crop];
-  const left = ripeOn(strip) - day;
-  if (left > 0) return `${name}, ripe in ${plural(left, 'day')}${thirsty(strip, day) ? '. It wants water today' : ''}`;
-  return left + waits < 0 ? `${name}, past its best but still standing` : `${name}, ready to cut`;
+function caption(state: SimState, i: number): string {
+  const strip = stripOf(state, i);
+  if (!strip.crop) return strip.furrows.length === 2 ? 'ploughed, wants seed' : strip.furrows.length ? 'half ploughed' : 'not ploughed';
+  const { waits } = CROPS[strip.crop];
+  const left = ripeOn(strip) - state.day;
+  if (left > 0) return { dry: 'drooping, ', thirsty: 'thirsty, ', good: '', soaked: 'too wet, ' }[feel(state, i)] + `ripe in ${plural(left, 'day')}`;
+  return left + waits < 0 ? 'past its best, still standing' : 'ready to cut';
 }
 
-function strips(state: SimState): HTMLElement[] {
-  return farmOf(state).strips.map((strip, i) => {
-    const verdict = strip.furrows.length ? `${Math.round(straightness(strip) * 100)}% straight${strip.crop ? `, ${Math.round(coverage(strip) * 100)}% covered` : ''}` : 'Untouched';
-    return el('figure', 'farm-strip', picture(drawStrip(strip, state.day), `Strip ${i + 1} from above. ${caption(strip, state.day)}`), el('figcaption', '', el('strong', '', caption(strip, state.day)), el('span', '', verdict)));
+/** How wet the ground is, with the part marked in which the crop is happy. */
+function gauge(state: SimState, i: number): HTMLElement {
+  const { crop } = stripOf(state, i);
+  const [scale, now] = [BRIM * 100, moisture(state, i)];
+  const root = el('div', `farm-gauge is-${feel(state, i)}`);
+  if (crop) {
+    const [low, high] = CROPS[crop].likes;
+    const band = el('i', '');
+    band.style.left = `${low * 1e4 / scale}%`;
+    band.style.width = `${(high - low) * 1e4 / scale}%`;
+    root.append(band);
+  }
+  const level = el('b', '');
+  level.style.width = `${now * 1e4 / scale}%`;
+  root.append(level);
+  root.setAttribute('role', 'img');
+  root.setAttribute('aria-label', `Ground ${Math.round(now * 100)}% wet`);
+  root.title = `${Math.round(now * 100)}% wet`;
+  return root;
+}
+
+/** Which strip is being looked at from above. */
+let open = -1;
+
+/** One line for each strip. Pressing it shows the strip from above. */
+function strip(state: SimState, i: number, refresh: () => void): HTMLElement[] {
+  const now = stripOf(state, i);
+  const row = el('button', 'farm-row', icon(now.crop ?? 'farm-spade', 'size-5'), inOneLine(now.crop ? CROPS[now.crop].name : 'Empty', caption(state, i), 'farm-words'), gauge(state, i));
+  row.type = 'button';
+  row.dataset.key = `strip:${i}`;
+  row.setAttribute('aria-expanded', String(open === i));
+  row.addEventListener('click', () => {
+    open = open === i ? -1 : i;
+    refresh();
   });
+  if (open !== i) return [row];
+  const drinks = phaseOf(now, state.day) === 'growing' ? `. Drinks ${Math.round(thirst(now, state.day))} l today` : '';
+  const verdict = now.furrows.length ? `${Math.round(straightness(now) * 100)}% straight${now.crop ? `, ${Math.round(coverage(now) * 100)}% covered${drinks}` : ''}` : 'Untouched';
+  return [row, el('figure', 'farm-strip', picture(drawStrip(now, state.day), `The strip from above. ${caption(state, i)}`), el('figcaption', '', verdict))];
+}
+
+function fields({ state, refresh }: AppContext): HTMLElement[] {
+  return fieldsOf(state).flatMap(id => [
+    el('h3', '', fieldName(id), el('small', '', SOILS[id].name)),
+    ...stripsOf(id).flatMap(i => strip(state, i, refresh)),
+  ]);
 }
 
 // --- The sowing table ---
@@ -64,8 +110,7 @@ function window(id: CropId, state: SimState): HTMLElement {
   const band = el('i', canSow(state.day, id) ? 'is-open' : '');
   band.style.left = percent(from);
   band.style.width = 100 * (to - from + 1) / YEAR + '%';
-  const wait = daysUntilSowing(state.day, id);
-  return el('li', '', el('b', '', CROPS[id].name), el('div', '', band), el('span', '', wait ? `in ${plural(wait, 'day')}` : 'sow now'));
+  return el('li', '', el('b', '', CROPS[id].name), el('div', '', band), el('span', '', `${CROPS[id].litres} l · ${CROPS[id].days} d`));
 }
 
 function sowing(state: SimState): HTMLElement {
@@ -95,14 +140,15 @@ function dates({ day }: SimState): string {
   return `${market}. ${fair ? `Fair in ${plural(fair, 'day')}` : 'The fair is on'}.`;
 }
 
-export function fieldPage({ state }: { state: SimState }): HTMLElement {
+export function fieldPage(context: AppContext): HTMLElement {
+  const { state } = context;
   const { road, plot, chores } = agendaOf(state);
   const todos = [plot, road, ...chores].filter(todo => todo !== null);
   const kept = shed(state);
   return el('div', '',
     el('h2', '', seasonOf(state.day).name, el('small', '', dates(state))),
-    ...(leased(state) ? strips(state) : [note('Two empty strips at the west end of Yellowfield belong to a man called Dharampal. Mornings and evenings he sits under the big tree.')]),
+    ...(fieldsOf(state).length ? fields(context) : [note('Two empty strips at the west end of Yellowfield belong to a man called Dharampal. Mornings and evenings he sits under the big tree.')]),
     todos.length > 0 && title('To do'), todos.length > 0 && el('ul', '', ...todos.map(({ title: name, detail, icon }) => entry(icon, name, detail))),
     kept.length > 0 && title(inStore(state) ? 'In the shed' : 'In the yard'), kept.length > 0 && el('ul', '', ...kept),
-    title('When to sow'), sowing(state));
+    title('When to sow, litres a day, days to ripen'), sowing(state));
 }

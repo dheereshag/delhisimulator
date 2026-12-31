@@ -7,7 +7,7 @@ import { burst } from './sets.ts';
 /** How each gym meets the street. */
 export const FRONT = {
   /** Middle of the feet of the iron stairs, on the plan of the lane. */
-  stairs: { x: 706, y: 351 },
+  stairs: { x: 702, y: 155 },
   /** Top left corner of FitTown's window on the first floor over the mobile shop. */
   window: { x: 595, y: 206 },
   stairway: { x: 670, y: 260 },

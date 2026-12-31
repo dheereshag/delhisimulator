@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { mirrorView, type MirrorId } from '../../art/mirror.ts';
 import { signature } from '../../art/hero.ts';
-import { render } from '../../art/pix.ts';
+import { render, type Sprite } from '../../art/pix.ts';
 import { dwellingOf } from '../../art/homes/plan.ts';
 import { GLASS as PANE } from '../../art/washroom.ts';
 import type { Figure } from '../../life/body.ts';
@@ -52,37 +52,33 @@ export class Reflection {
   }
 }
 
-const KEYS: Record<MirrorId, string> = { home: 'mirror-home', barber: 'mirror-barber' };
+const KEYS: Record<MirrorId, string> = { home: 'mirror-home', own: 'mirror-own', barber: 'mirror-barber' };
 
-/** The same mirror as he sees it: large, and with whatever he is thinking of trying on. */
-export class Closeup {
+/** Half a mirror until he has a bathroom of his own. */
+export const mirrorAt = ({ state }: World): MirrorId => dwellingOf(state.life.property.home) ? 'own' : 'home';
+
+/** A picture that hangs over his head for as long as something is going on in it. */
+export class Panel {
   private readonly scene: Phaser.Scene;
   private readonly image: Phaser.GameObjects.Image;
-  private shown = '';
-  private id: MirrorId = 'home';
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     this.image = scene.add.image(0, 0, '__DEFAULT').setOrigin(0.5, 1).setDepth(DEPTH_AIR + 1).setVisible(false);
   }
 
-  /** Hangs it over his head, growing out of the wall. */
-  open(id: MirrorId, figure: Figure, { x, y }: Point): void {
-    registerSprite(this.scene, KEYS[id], mirrorView(figure, id));
-    this.shown = '';
-    this.id = id;
-    this.show(figure);
+  /** Hangs it there, growing out of the wall. */
+  open(key: string, first: Sprite, { x, y }: Point): void {
+    registerSprite(this.scene, key, first);
+    this.image.setTexture(key);
     if (this.image.visible) return;
-    this.image.setTexture(KEYS[id]).setPosition(Math.round(x), Math.round(y)).setVisible(true).setScale(0.25).setAlpha(0);
+    this.image.setPosition(Math.round(x), Math.round(y)).setVisible(true).setScale(0.25).setAlpha(0);
     this.scene.tweens.add({ targets: this.image, scale: 1, alpha: 1, duration: 160, ease: 'Cubic.easeOut' });
   }
 
-  show(figure: Figure): void {
-    const seen = signature(figure) + figure.outfit;
-    if (seen === this.shown) return;
-    this.shown = seen;
-    const { data, w, h } = render(mirrorView(figure, this.id));
-    const texture = this.scene.textures.get(KEYS[this.id]) as Phaser.Textures.CanvasTexture;
+  paint(sprite: Sprite): void {
+    const { data, w, h } = render(sprite);
+    const texture = this.image.texture as Phaser.Textures.CanvasTexture;
     texture.getContext().putImageData(new ImageData(data, w, h), 0, 0);
     texture.refresh();
   }
@@ -91,5 +87,34 @@ export class Closeup {
     if (!this.image.visible) return;
     this.scene.tweens.killTweensOf(this.image);
     this.image.setVisible(false);
+  }
+}
+
+/** The same mirror as he sees it: large, and with whatever he is thinking of trying on. */
+export class Closeup {
+  private readonly panel: Panel;
+  private shown = '';
+  private id: MirrorId = 'home';
+
+  constructor(scene: Phaser.Scene) {
+    this.panel = new Panel(scene);
+  }
+
+  open(id: MirrorId, figure: Figure, at: Point): void {
+    this.id = id;
+    this.shown = '';
+    this.panel.open(KEYS[id], mirrorView(figure, id), at);
+    this.show(figure);
+  }
+
+  show(figure: Figure): void {
+    const seen = signature(figure) + figure.outfit;
+    if (seen === this.shown) return;
+    this.shown = seen;
+    this.panel.paint(mirrorView(figure, this.id));
+  }
+
+  close(): void {
+    this.panel.close();
   }
 }

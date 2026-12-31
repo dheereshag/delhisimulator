@@ -1,11 +1,10 @@
-import { FIRST_CUT, place } from '../../../art/gali/plan.ts';
+import { place, ROAD_END } from '../../../art/gali/plan.ts';
 import { stageAt } from '../../../places.ts';
 import type { Point } from '../../world.ts';
 import type { Body } from '../people.ts';
 
-/** Along the houses, round the first corner, and down until nobody can see him any more. */
-const CORNER = FIRST_CUT[0] + 13;
-const WAY_OUT = [place({ x: CORNER, y: 172 }), place({ x: CORNER, y: 330 })];
+/** Along the houses, round the turning, and out to the road. */
+const WAY_OUT = [place({ x: ROAD_END.x, y: 178 }), place(ROAD_END)];
 /** Anywhere else simply along the pavement. */
 const wayFrom = ({ x, y }: Point): Point[] => stageAt(x, y) === 'gali' ? WAY_OUT : [{ x: x + 170, y }];
 

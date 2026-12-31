@@ -225,17 +225,17 @@ export const INNER_HOUSES: readonly House[] = [
 ];
 
 export const MIDDLE_HOUSES: readonly House[] = [
-  { x: M, w: 38, wash: 'cement', seed: 4, floors: ['raw', 'stairs', 'windows'], ground: phones },
+  { x: M, w: 38, wash: 'cement', seed: 4, floors: ['raw', 'windows'], ground: phones },
   { x: M + 42, w: 54, wash: 'cream', seed: 9, floors: ['balcony', 'windows'], ground: kanta, holes: [[48, 14, 6, 5]] },
-  { x: M + 100, w: 52, wash: 'rose', seed: 14, floors: ['windows', 'balcony', 'windows'], ground: shrine, holes: [[6, 84, 6, 5]] },
+  { x: M + 100, w: 52, wash: 'rose', seed: 14, floors: ['balcony', 'windows'], ground: shrine, holes: [[6, 84, 6, 5]] },
   { x: M + 156, w: 24, wash: 'sea', seed: 6, floors: ['windows', 'windows'], ground: (s, _w, base) => window(s, 7, base - 30, 10, 12, { base: '#5d9896', light: '#86bdb4', dark: '#3d6e6f' }, 31) },
-  { x: M + 180, w: 56, wash: 'ochre', seed: 23, floors: ['balcony', 'windows', 'balcony'], ground: pinky, holes: [[52, 60, 6, 6]] },
+  { x: M + 180, w: 56, wash: 'ochre', seed: 23, floors: ['windows', 'balcony'], ground: pinky, holes: [[52, 60, 6, 6]] },
   { x: M + 240, w: 46, wash: 'leaf', seed: 28, floors: ['raw', 'windows'], ground: lastDoor, holes: [[42, 16, 5, 6]] },
 ];
 
 export const FRONT_HOUSES: readonly House[] = [
   { x: F, w: 60, wash: 'cement', seed: 31, floors: ['windows', 'balcony'], ground: scrap, holes: [[54, 56, 5, 5]] },
   { x: F + 64, w: 56, wash: 'cream', seed: 35, floors: ['stairs', 'windows'], ground: mill },
-  { x: F + 124, w: 66, wash: 'indigo', seed: 39, floors: ['raw', 'balcony', 'windows'], ground: hostel, holes: [[8, 86, 7, 5]] },
+  { x: F + 124, w: 66, wash: 'indigo', seed: 39, floors: ['raw', 'balcony'], ground: hostel, holes: [[8, 86, 7, 5]] },
   { x: F + 194, w: 64, wash: 'lilac', seed: 44, floors: ['balcony', 'windows'], ground: soda, holes: [[56, 52, 6, 7]] },
 ];

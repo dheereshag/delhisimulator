@@ -130,6 +130,8 @@ export interface StreetMap {
   places: { x: number; y: number; name: string }[];
   /** Current objectives. */
   goals?: { x: number; y: number }[];
+  /** Which fields outside the city are his. */
+  fields?: readonly string[];
 }
 
 export interface GameCommands {

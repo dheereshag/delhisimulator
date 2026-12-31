@@ -412,7 +412,7 @@ export function refillGas(state: SimState): SimState {
 
 // --- Scooter ---
 
-/** How many kicks the old engine wants this time, from a roll of 0 to 1: one if he is lucky, five at worst. */
+/** How many kicks the old engine wants this time, from a roll of 0 to 1: one if he is lucky, three at worst. */
 export function kicksNeeded(roll: number, wear = 0): number {
   roll = Math.min(0.99999, roll + wear / 400);
   const { firstKickChance, maxKicks } = SCOOTER;

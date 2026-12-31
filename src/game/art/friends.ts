@@ -407,6 +407,6 @@ const relative = (look: Look, extra: Extra): Sprite => ({ ...person(look), draw:
 } });
 
 export const family = {
-  mom: relative({ shirt: '#2f7d78', pants: '#2f7d78', hair: '#3a3331', longHair: true, skin: '#a87048' }, shawl),
+  mom: relative({ shirt: '#2f7d78', pants: '#2f7d78', hair: '#211b1a', longHair: true, skin: '#a87048' }, shawl),
   guddi: relative({ shirt: '#f0c04a', pants: '#34507a', longHair: true, skin: '#a87048' }, pencil),
 } satisfies Record<'mom' | 'guddi', Sprite>;

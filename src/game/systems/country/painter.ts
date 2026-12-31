@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { seasonOf, type SeasonId } from '../../calendar.ts';
+import { carriers } from '../../art/country/carriers.ts';
 import { crops } from '../../art/country/crops.ts';
 import { GROUND_JOBS, holePicture, surfaces } from '../../art/country/ground.ts';
 import { pieces } from '../../art/country/layout.ts';
@@ -55,7 +56,7 @@ export class Painter {
     const flat = { ...surfaces, ...Object.fromEntries(HOLES.flatMap(({ id, rx, ry }) => [['hole-' + id, holePicture(rx, ry, false)], [`hole-${id}-wet`, holePicture(rx, ry, true)]])), dent: holePicture(8, 4, false), 'dent-wet': holePicture(8, 4, true) };
     return [
       () => registerAtlas(scene, PIECES, pieces),
-      () => registerAtlas(scene, FOLK, { ...villagers, ...beasts, ...visitors }),
+      () => registerAtlas(scene, FOLK, { ...villagers, ...beasts, ...visitors, ...carriers }),
       () => registerAtlas(scene, CROPS, crops),
       () => registerAtlas(scene, SMALL, flat, 512),
       ...Object.entries(machines).map(([key, make]) => () => { if (!scene.textures.exists(key)) registerTurntable(scene, key, make()); }),

@@ -2,7 +2,7 @@ import { place, POND, SHED } from '../../art/country/plan.ts';
 import { rupees } from '../../format.ts';
 import { applyEffects } from '../../life/effects.ts';
 import { did, didToday, farmOf, mine } from '../../life/farm.ts';
-import { BUFFALO, buffaloFed, buyBuffalo, buyHen, calfDue, collectEggs, eggsToday, feed, HEN, kicked, litres, milk, milked, milkingTime, MILKING, nameCalf } from '../../life/farm/beasts.ts';
+import { BUFFALO, buffaloFed, buyBuffalo, buyHen, calfDue, collectEggs, eggsToday, feed, HEN, kicked, litres, milk, milked, milkingTime, MILKING, nameCalf, waterHens, waterHer, waters } from '../../life/farm/beasts.ts';
 import { has } from '../../life/farm/house.ts';
 import { advanceMinutes } from '../../simulation.ts';
 import type { MenuOption } from '../../types.ts';
@@ -71,8 +71,9 @@ export function animals(land: Land): Part {
     if (calfDue(state)) return christen();
     const options: MenuOption[] = [{ id: 'chat', label: 'Tell her about the week' }];
     if (!buffaloFed(state)) options.unshift({ id: 'farm', label: `Fodder · ₹${BUFFALO.feed} · she will remember it`, disabled: state.balanceInr < BUFFALO.feed });
+    if (waters(state, 'buffalo')) options.unshift({ id: 'water', icon: 'buckets', label: 'Water, from the bucket · she will remember it' });
     if (!milked(state)) options.unshift({ id: 'buffalo', label: milkingTime(state) ? `Milk her · ₹${MILKING.price} a litre at the dairy` : 'Milk her · mornings, 4:30 to 9', disabled: !milkingTime(state) });
-    world.menu({ title: 'Madam', options }, id => (id === 'farm' ? feedHer() : id === 'buffalo' ? milkHer() : confide()));
+    world.menu({ title: 'Madam', options }, id => (id === 'farm' ? feedHer() : id === 'water' ? giveWater() : id === 'buffalo' ? milkHer() : confide()));
   }
 
   function feedHer(): void {
@@ -80,6 +81,12 @@ export function animals(land: Land): Part {
     madam.stand(3);
     world.audio.cue('crunch', { volume: 0.12 });
     world.speak('She ate it as if she had been going to anyway.', 3000);
+  }
+  function giveWater(): void {
+    world.apply(waterHer);
+    madam.stand(3);
+    world.audio.cue('slurp', { volume: 0.16, rate: 0.6 });
+    world.speak('Fifteen litres in one breath. Then she looked into the bucket, in case there was a second one.', 3600);
   }
   function confide(): void {
     const fun = didToday(world.state, 'confide') ? 1 : 5;
@@ -115,6 +122,11 @@ export function animals(land: Land): Part {
     world.apply(state => did(applyEffects(state, { fun }), 'calf'));
     world.speak('She fell over, got up and looked at the ground as if it had done that.', 3400);
   });
+  spot(land, 'coop-water', { x: COOP.x, y: COOP.y + 6 }, 26, () => beasts().hens && waters(world.state, 'hens') ? 'Water the hens' : null, () => {
+    world.apply(waterHens);
+    world.audio.cue('pour', { volume: 0.1, rate: 1.3 });
+    world.speak('They drink and look up, drink and look up, as if it had come from there.', 3200);
+  }, { first: true });
   spot(land, 'coop', { x: COOP.x, y: COOP.y + 6 }, 18, () => eggsToday(world.state) ? `Collect the eggs · ${eggsToday(world.state)}` : null, () => {
     const eggs = eggsToday(world.state);
     world.apply(collectEggs);

@@ -1,4 +1,4 @@
-import { el, icon, TONES } from './dom.ts';
+import { el, icon, inOneLine, TONES } from './dom.ts';
 import { merge, staying, type Notice } from './toasts/merge.ts';
 
 const ROOM = 3;
@@ -35,8 +35,7 @@ export class Toasts {
 
   private show(notice: Notice): void {
     const { title, text, tone = 'info', icon: picture } = notice;
-    const box = el('div', 'toast', picture && icon(picture, 'size-6'),
-      el('div', 'leading-tight', el('div', 'text-xs font-bold', title), text && el('div', 'text-[11px] font-normal', text)));
+    const box = el('div', 'toast', picture && icon(picture, 'size-4'), inOneLine(title, text));
     box.style.borderLeftColor = TONES[tone];
     this.stack.append(box);
     box.animate([{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });

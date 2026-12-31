@@ -48,12 +48,12 @@
 @media (max-width: 560px) { .felt-papers { grid-template-columns: 1fr; } .felt-paper { min-height: 0; } }
 
 /* Low and wide, between the small map and the telephone, where nobody stands and nothing is said. */
-.daycard { position: absolute; bottom: 8px; left: 144px; width: min(600px, 100vw - 480px); columns: 2; column-gap: 20px; padding: 8px 13px 9px; background: var(--color-paper); color: var(--color-ink); border: 2px solid var(--color-ink); border-left: 9px solid var(--color-air); font-size: 12px; line-height: 1.3; pointer-events: none; }
+.daycard { position: absolute; bottom: 6px; left: 128px; width: min(580px, 100vw - 480px); columns: 2; column-gap: 16px; padding: 6px 10px 7px; background: var(--color-paper); color: var(--color-ink); border: 2px solid var(--color-ink); border-left: 6px solid var(--color-air); font-size: 11px; line-height: 1.3; pointer-events: none; }
 .daycard > * { break-inside: avoid; }
-.daycard > * + * { margin-top: 5px; }
+.daycard > * + * { margin-top: 3px; }
 @media (max-width: 760px) { .daycard { columns: 1; width: calc(100vw - 236px); } }
 .daycard header { display: flex; align-items: center; gap: 8px; }
-.daycard header b { font-family: var(--font-hud); font-size: 22px; line-height: 1; font-weight: 400; }
+.daycard header b { font-family: var(--font-hud); font-size: 18px; line-height: 1; font-weight: 400; }
 .daycard-line { display: flex; align-items: center; gap: 7px; }
 .daycard-money { display: flex; gap: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .daycard ul { display: grid; gap: 1px; padding-left: 15px; list-style: square; }
@@ -77,12 +77,12 @@
 .goal-page { display: grid; gap: 8px; padding: 12px; }
 .goal-page h3 { font-size: 13px; font-weight: 800; margin-top: 6px; }
 .goal-title { font-family: var(--font-hud); font-size: 27px; line-height: 1.02; font-weight: 400; }
-.goal-note { font-size: 12px; line-height: 1.4; }
-.goal-item { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: start; width: 100%; padding: 6px 4px; text-align: left; border-bottom: 1px solid rgb(74 47 39 / 0.2); font-size: 12px; line-height: 1.3; }
+.goal-note { font-size: 11px; line-height: 1.4; }
+.goal-item { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; align-items: start; width: 100%; padding: 4px; text-align: left; border-bottom: 1px solid rgb(74 47 39 / 0.2); font-size: 11.5px; line-height: 1.35; }
 button.goal-item { cursor: pointer; }
 button.goal-item:hover { background: rgb(240 161 60 / 0.16); }
 .goal-item.is-followed { background: rgb(240 161 60 / 0.28); }
-.goal-tick { display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--color-ink); font-size: 14px; line-height: 1; font-weight: 800; }
+.goal-tick { display: grid; place-items: center; width: 14px; height: 14px; border: 2px solid var(--color-ink); font-size: 11px; line-height: 1; font-weight: 800; }
 .is-done > .goal-tick { background: var(--color-ink); color: var(--color-paper); }
 .is-done b { text-decoration: line-through; text-decoration-thickness: 1px; }
 .goal-item b { display: block; font-weight: 700; }
@@ -107,7 +107,8 @@ button.goal-item:hover { background: rgb(240 161 60 / 0.16); }
 .goal-season.is-now { background: color-mix(in srgb, var(--season) 40%, transparent); }
 .goal-season > div { display: grid; gap: 5px; padding: 6px 6px 6px 0; }
 .goal-feast { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; font-size: 12px; line-height: 1.3; }
-.goal-skill { display: grid; grid-template-columns: 40px 1fr; gap: 4px 10px; align-items: center; padding: 9px 0 10px; border-bottom: 1px solid rgb(74 47 39 / 0.2); font-size: 12px; line-height: 1.35; }
-.goal-skill-level { font-family: var(--font-hud); font-size: 34px; line-height: 1; text-align: center; font-weight: 400; }
+.goal-skill { display: grid; grid-template-columns: 28px 1fr; gap: 4px 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgb(74 47 39 / 0.2); font-size: 11px; line-height: 1.35; }
+.goal-skill > div { min-width: 0; }
+.goal-skill-level { font-family: var(--font-hud); font-size: 26px; line-height: 1; text-align: center; font-weight: 400; }
 .goal-skill-steps { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; margin: 4px 0; }
 .goal-skill-steps i { height: 7px; background: linear-gradient(90deg, var(--skill) var(--part), rgb(74 47 39 / 0.2) var(--part)); }

@@ -119,7 +119,7 @@ export function lengthOf(way: readonly Point[]): number {
 }
 
 /** Everyday pace, stops included, in pixels a minute. */
-export const PACE = { ride: 125, walk: 42 } as const;
+export const PACE = { ride: 90, walk: 42 } as const;
 
 /** Pixels to ride, not as the crow flies. */
 export function roadDistance(from: Point, to: Point): number {

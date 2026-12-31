@@ -21,6 +21,9 @@ const KIT = { x: LEFT + 138, y: TOP_EDGE + 74 } as const;
 const WALL = { x: LEFT + 111, y: TOP_EDGE + 10 } as const;
 const RETURNED = ['“Good arm!” says Rohit. My arm is having a very good day.', 'It went more or less where I was looking.', 'Golu clapped. I bowed. It was one throw.'];
 
+/** Written down once he has been asked to come and play. */
+const INVITED = 'cricket-invited';
+
 const clock = ({ day, minuteOfDay }: SimState): number => day * 1440 + minuteOfDay;
 
 /** The cricket ground behind the market: an evening game to watch or join, a bat for the other hours, and a slate. */
@@ -29,7 +32,6 @@ export function createCricket(world: World): System {
   let evening: Evening | null = null;
   let board: Phaser.GameObjects.Image | null = null;
   let shown = -1;
-  let told = false;
 
   function create(): void {
     evening = new Evening(world);
@@ -67,12 +69,12 @@ export function createCricket(world: World): System {
     if (world.state !== before) world.speak(RETURNED[world.state.day % RETURNED.length], 3000);
   }
 
-  /** Once a session, until he has played: where everybody is. */
+  /** Once, until he has played: where everybody is. */
   function invite(before: SimState): void {
     const [from] = teamHours(world.state.day);
     const opened = before.day === world.state.day && before.minuteOfDay < from && world.state.minuteOfDay >= from;
-    if (told || !opened || records(world.state).cricketTaught || !teamHere(world.state) || onTrip(world.state)) return;
-    told = true;
+    if (world.state.learned.includes(INVITED) || !opened || records(world.state).cricketTaught || !teamHere(world.state) || onTrip(world.state)) return;
+    world.apply(state => ({ ...state, learned: [...state.learned, INVITED] }));
     // On the first day he writes himself.
     if (quiet(world.state)) return;
     world.toast('Rohit is at the cricket ground', { text: 'They are one short. They are always one short. Until 7 PM.', icon: 'bat' });

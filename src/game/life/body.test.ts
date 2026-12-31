@@ -6,7 +6,7 @@ import {
   alterClothes, beginLife, bodySchema, buildFor, buildOf, eat, exercise, faceOf, figureOf, firstDraft, gettingGoing, keepLooks, letGrow, LONG_WALK, load, pace,
   rest, restyle, settleBody, STARTS, tight, tiring, walk, type StartId,
 } from './body.ts';
-import { tidyName } from './look.ts';
+import { BLACK, colorOfHair, initialLook, tidyName } from './look.ts';
 import { track } from './stats.ts';
 
 type Habit = (state: SimState) => SimState;
@@ -122,6 +122,11 @@ test('he can be drawn the way he was made for ever', () => {
 test('a damaged body or an old save starts from how he always looked', () => {
   const { look, name, build } = bodySchema.parse({});
   assert.deepEqual([look.skin, look.height, look.hair, name, build], [5, 1, 'side', 'Aman', 'regular']);
+});
+
+test('whoever dyed his hair in an old save has black hair again', () => {
+  const { look } = bodySchema.parse({ look: { ...initialLook(), hair: 'quiff', hairColor: 5 } });
+  assert.deepEqual([look.hair, colorOfHair(look), 'hairColor' in look], ['quiff', BLACK, false]);
 });
 
 test('names keep their letters, whatever the alphabet, and lose the rest', () => {

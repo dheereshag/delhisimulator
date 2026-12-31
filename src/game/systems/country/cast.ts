@@ -46,7 +46,7 @@ export const CAST = {
   },
   munni: {
     name: 'Munni', about: 'Ten years old. Keeps the register of holes',
-    posts: [{ from: h(7), to: h(8), x: 1130, y: 664 }, { from: h(14), to: h(16), x: 1082, y: 666, when: school }, { from: h(8), to: h(16), x: 1082, y: 666, when: noSchool }, { from: h(16), to: h(19), x: 954, y: 706 }],
+    posts: [{ from: h(7), to: h(8), x: 1130, y: 664 }, { from: h(14), to: h(16), x: 1082, y: 666, when: school }, { from: h(8), to: h(16), x: 1082, y: 666, when: noSchool }, { from: h(16), to: h(19), x: 1014, y: 710 }],
   },
   salma: { name: 'Salma', about: 'Runs the dairy at Sweetwell', posts: [{ from: h(4), to: h(18, 30), x: 1552, y: 666 }, { from: h(18, 30), to: h(21), x: 1650, y: 800 }] },
   pooja: { name: 'Pooja', about: 'Nineteen. District wrestling, 57 kilos', posts: [{ from: h(5), to: h(9), x: 1728, y: 796 }, { from: h(10), to: h(14), x: 1600, y: 804 }, { from: h(16), to: h(20), x: 1728, y: 796 }] },
@@ -71,7 +71,7 @@ export const CAST = {
   trader3: { name: 'A trader with a calculator', about: '', posts: [{ from: h(16), to: h(20), x: 2054, y: 858, when: ringOpen }] },
   farmer1: { name: 'A man with a hoe', about: '', posts: [{ from: h(8), to: h(18), x: 1180, y: 706, pose: bend, when: digging }, { from: h(6), to: h(11), x: 1366, y: 812, pose: bend }, { from: h(11), to: h(16), x: 934, y: 804, pose: sit }, { from: h(16), to: h(19), x: 1366, y: 812, pose: bend }] },
   farmer2: { name: 'A man looking at a field', about: '', posts: [{ from: h(8), to: h(18), x: 1240, y: 668, when: digging }, { from: h(7), to: h(18), x: 1454, y: 668 }] },
-  woman1: { name: 'A woman with two buckets', about: '', posts: [{ from: h(5, 30), to: h(9), x: 974, y: 768 }, { from: h(17), to: h(19), x: 974, y: 768 }, { from: h(9), to: h(17), x: 1960, y: 784, when: ({ day }) => marketDay(day) }] },
+  woman1: { name: 'A woman with two buckets', about: '', posts: [{ from: h(5, 30), to: h(9), x: 992, y: 780 }, { from: h(17), to: h(19), x: 992, y: 780 }, { from: h(9), to: h(17), x: 1960, y: 784, when: ({ day }) => marketDay(day) }] },
   woman2: { name: 'A woman choosing seeds', about: '', posts: [{ from: h(9), to: h(19), x: 2016, y: 776, when: ({ day }) => marketDay(day) }] },
   boy1: { name: 'A boy with a tyre', about: '', posts: [{ from: h(15), to: h(18, 30), x: 806, y: 718 }] },
   boy2: { name: 'The other boy', about: '', posts: [{ from: h(15), to: h(18, 30), x: 826, y: 724 }] },

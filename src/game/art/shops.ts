@@ -208,7 +208,7 @@ const generalStore: Building['ground'] = (p, w, y, shut) => {
       opening(p, x, y + 17, width, '#33261f');
       shelves(p, x + 1, y + 24, width - 2, 2);
     }
-    keeper(p, 51, y + 25, '#e8e2d0', '#5a5350');
+    keeper(p, 51, y + 25, '#e8e2d0', '#211b1a');
     sachets(p, 3, y + 21, 34);
     sachets(p, 43, y + 21, 7);
     sachets(p, 63, y + 21, 14);
@@ -464,12 +464,12 @@ function salonFront(p: Pix, y: number): void {
   // Glass door with two haircut posters
   p.rect(45, y + 17, 2, 33, '#8d949b');
   p.rect(48, y + 19, 13, 30, '#a9cdd4');
-  for (const [i, hair] of ['#211b1a', '#5a3420'].entries()) {
+  for (const i of [0, 1]) {
     const py = y + 20 + i * 12;
     p.rect(50, py, 9, 11, i ? '#f0c04a' : '#e8e2d0');
     p.rect(52, py + 3, 5, 6, '#b97f56');
-    p.rect(52, py + 1, 5, 3, hair);
-    p.rect(i ? 56 : 52, py + 1, 1, 5, hair);
+    p.rect(52, py + 1, 5, 3, '#211b1a');
+    p.rect(i ? 56 : 52, py + 1, 1, 5, '#211b1a');
   }
   p.rect(59, y + 32, 1, 7, '#ffffff');
   // Barber stripe

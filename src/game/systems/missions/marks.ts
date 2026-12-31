@@ -17,7 +17,7 @@ interface Mark { art: string; at: Point; frame?: number; flat?: boolean; high?: 
 export const LEFT: Record<MissionId, Mark> = {
   chairs: { art: 'stool', at: { x: 792, y: 338 }, look: 'Look at the stool', words: 'It has my name on it. Raghu has spelled it “YOU”, so that nobody can argue.' },
   form: { art: 'frame', at: { x: 128, y: 1262 }, look: 'Look at the frame', words: 'Form 11-B, abolished. It has a tea ring where the seal would be. It looks better than the seal.' },
-  reverse: { art: 'mirror', at: lane(900, 574), look: 'Look in the mirror', words: 'I can see round the corner, and also what I look like when I do it.' },
+  reverse: { art: 'mirror', at: lane(708, 206), look: 'Look in the mirror', words: 'I can see round the corner, and also what I look like when I do it.' },
   fridge: { art: 'fridge', at: { x: 868, y: 1880 }, look: 'Open the shared fridge', words: 'Four floors, one shelf each. Somebody has labelled an onion.' },
   list: { art: 'plant', at: { x: 1424, y: 1024 }, look: 'Look at the plant', words: 'Priya’s plant. The label says, “Water me. I will not remind you.” She would have.' },
   friday: { art: 'notice', at: { x: 1470, y: 1024 }, look: 'Read the college notice', words: 'Forty-one faces. Guddi is in the back row, and the only one looking at whoever took the picture.' },
@@ -25,9 +25,9 @@ export const LEFT: Record<MissionId, Mark> = {
   metres: { art: 'slab', at: { x: 598, y: 1052 }, flat: true, look: 'Look at the footpath', words: 'Four metres, slightly paler than the rest. I have walked them more often than I needed to.' },
   weddings: { art: 'lights', at: { x: 1546, y: 1196 }, high: 16, look: 'Look at the lights', words: 'Nobody has taken them down. Two families each believe that it was the other.' },
   buyer: { art: 'honest', at: { x: 962, y: 1880 }, look: 'Read the board', words: 'He has added the line about the wall in his own hand. He says that sales have not suffered. He sounds surprised.' },
-  fuse: { art: 'lamp', at: lane(752, 384), glow: 1.5, look: 'Look at the lamp', words: 'There was never one here before. The committee thinks that the electricity board did it. The board thinks so as well.' },
+  fuse: { art: 'lamp', at: lane(752, 188), glow: 1.5, look: 'Look at the lamp', words: 'There was never one here before. The committee thinks that the electricity board did it. The board thinks so as well.' },
   shirt: { art: 'cards', at: { x: 1336, y: 1024 }, look: 'Look at the board', words: 'My card is the yellow one. Under “Strengths” it says “Arrived”.' },
-  kilos: { art: 'postcard', at: lane(906, 526), high: 14, look: 'Read the postcard', words: 'A mountain, very white. On the back, in Leela’s writing: “It is quiet. I am getting used to it. Do not tell my aunt.”' },
+  kilos: { art: 'postcard', at: lane(906, 154), high: 14, look: 'Read the postcard', words: 'A mountain, very white. On the back, in Leela’s writing: “It is quiet. I am getting used to it. Do not tell my aunt.”' },
   umbrella: { art: 'hook', at: { x: 1186, y: 1024 }, look: 'Look at the umbrella', words: 'It is a different one every week. It is always the same umbrella.' },
   guddi: { art: 'drawing', at: lane(148, 150), high: 14, look: 'Look at the drawing', words: 'My window, my gate, and a balcony that is not there. She has drawn me on it. I am waving.' },
   buffalo: { art: 'well', at: village(1712, 800), frame: 1, look: 'Look into the well', words: 'It is further down than I thought, and there is a piece of sky in it.', other: { kept: { art: 'well', frame: 0 } } },
@@ -39,8 +39,8 @@ export const LEFT: Record<MissionId, Mark> = {
 
 /** Where whoever comes back days later is standing. */
 const MEETS: Partial<Record<MissionId, Point>> = {
-  chairs: { x: 942, y: 816 }, form: { x: 196, y: 1296 }, reverse: lane(866, 552), fridge: { x: 846, y: 1890 }, bus: village(1340, 660), metres: { x: 640, y: 1044 },
-  weddings: { x: 1530, y: 1176 }, buyer: { x: 990, y: 1890 }, fuse: lane(726, 380), umbrella: { x: 1206, y: 1046 }, buffalo: village(1676, 806), logout: { x: 1030, y: 1336 }, tickets: { x: 250, y: 1306 }, guddi: lane(170, 166), election: lane(256, 166), registry: lane(80, 172),
+  chairs: { x: 942, y: 816 }, form: { x: 196, y: 1296 }, reverse: lane(700, 188), fridge: { x: 846, y: 1890 }, bus: village(1340, 660), metres: { x: 640, y: 1044 },
+  weddings: { x: 1530, y: 1176 }, buyer: { x: 990, y: 1890 }, fuse: lane(726, 184), umbrella: { x: 1206, y: 1046 }, buffalo: village(1676, 806), logout: { x: 1030, y: 1336 }, tickets: { x: 250, y: 1306 }, guddi: lane(170, 166), election: lane(256, 166), registry: lane(80, 172),
 };
 
 /** The three longer stories leave something as well, by how they ended. */

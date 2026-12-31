@@ -1,5 +1,5 @@
 import { avenues, campuses, ring } from '../game/district.ts';
-import { onCityMap, place, SPINE } from '../game/art/gali/plan.ts';
+import { onCityMap, place, RUN, SPINE } from '../game/art/gali/plan.ts';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../game/config.ts';
 import { distance } from '../game/format.ts';
 import { PLACES, VIADUCT, type PlaceId } from '../game/places.ts';
@@ -19,10 +19,12 @@ const boulevards = avenues.map(y => {
   return 'M' + (ring.x - dx) + ' ' + y + 'h' + 2 * dx;
 }).join(' ');
 /** Too narrow for the colour of a street, and not marked on any other map. */
-const lane = `<path d="${SPINE.map((at, i) => {
+const drawn = (at: typeof SPINE[number]): string => {
   const { x, y } = onCityMap(place(at));
-  return `${i ? 'L' : 'M'}${x.toFixed(0)} ${y.toFixed(0)}`;
-}).join(' ')}V375" fill="none" stroke="#c1ac8a" stroke-width="15" stroke-linejoin="round"/>`;
+  return `${x.toFixed(0)} ${y.toFixed(0)}`;
+};
+const farEnd = { x: RUN[0] + RUN[2], y: SPINE[1].y };
+const lane = `<path d="M${SPINE.map(drawn).join(' L')}V375 M${drawn(SPINE[1])} L${drawn(farEnd)}" fill="none" stroke="#c1ac8a" stroke-width="15" stroke-linejoin="round"/>`;
 const offices = campuses.map(({ x, y }) =>
   `<rect x="${x}" y="${y}" width="320" height="160" rx="16" fill="#73638c"/>
    <rect x="${x + 10}" y="${y + 162}" width="98" height="60" fill="#67b8ee"/>`).join('');

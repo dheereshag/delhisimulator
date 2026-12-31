@@ -64,7 +64,7 @@ export class Ledger {
 
   private finished(paper: Task | BigTask): void {
     const gets = 'prize' in paper ? worthOf(paper) : rewardOf(paper);
-    this.tell({ title: `Done: ${paper.text}`, text: `${gets}. Collect it at the notice board, or under Goals`, icon: paper.icon, tone: 'good', cue: 'quest', float: 'Done', paper: paper.id });
+    this.tell({ title: `Done: ${paper.text}`, text: `${gets}, waiting under Goals`, icon: paper.icon, tone: 'good', cue: 'quest', float: 'Done', paper: paper.id });
   }
 
   private goals(now: readonly Goal[]): void {

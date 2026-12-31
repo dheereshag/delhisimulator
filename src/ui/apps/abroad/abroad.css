@@ -2,7 +2,7 @@
  * A folded town map with things written on it: the colour of shallow sea, deep-water ink,
  * and a yellow marker for whatever has been learnt. Red is only for the plane and for too much money.
  */
-.guide { --sea: #d5e8e6; --deep: #16343d; --marker: #ffd84f; --red: #a3261c; min-height: 100%; padding: 0 14px 20px; color: var(--deep); background: var(--sea); font-size: 13px; line-height: 1.45; }
+.guide { --sea: #d5e8e6; --deep: #16343d; --marker: #ffd84f; --red: #a3261c; min-height: 100%; padding: 0 14px 20px; color: var(--deep); background: var(--sea); font-size: 12px; line-height: 1.45; }
 .guide :focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; }
 .guide button { cursor: pointer; font: inherit; color: inherit; text-align: left; }
 .guide-cover { margin: 0 -14px 12px; padding: 14px 14px 13px; background: var(--deep); color: #eef8f6; }

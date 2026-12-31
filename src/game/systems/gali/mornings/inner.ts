@@ -6,7 +6,7 @@ const CLUES = [
   { title: 'A scooter, exactly across the gate. There is a charging cable on it, and it does not need one.', owner: 'firoz', reply: 'I plugged that in all night! No wonder nothing happened. Move it, move it, I am coming.' },
 ] as const;
 
-/** Between his gate and the narrow part. */
+/** Between his gate and the barber. */
 export const INNER_MORNINGS = {
   gate: {
     at: { x: 122, y: 166 }, radius: 26, who: 'Qadir', props: [{ frame: 'bike-cream:0', x: 122, y: 172, then: { x: 98, y: 175 } }], wheels: [[108, 160, 28, 18]],

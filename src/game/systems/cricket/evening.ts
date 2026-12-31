@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { CALLS, evening, type CallId } from '../../art/cricket.ts';
 import { registerAtlas } from '../../art/landmarks/atlas.ts';
 import { POSE } from '../../art/landmarks/folk.ts';
+import { inPicture } from '../../view.ts';
 import { directionOf, personFrame } from '../../walkers.ts';
 import { DEPTH_GLOW } from '../depth.ts';
 import type { Point, World } from '../world.ts';
@@ -24,7 +25,7 @@ const MIDDLE: Point = { x: 640, y: 1310 };
 const NEAR = 130;
 const PATIENCE = 11;
 const REST = 45;
-/** Out of sight, whatever the size of the window. */
+/** Nobody hears the bat from here. */
 const FAR = 480;
 
 type Name = 'Rohit' | 'Golu' | 'Imran' | 'Simran';
@@ -94,7 +95,7 @@ export class Evening {
   /** Nobody plays to an empty street. The ball waits in the air until he is back. */
   private get far(): boolean {
     const { x, y } = this.world.player;
-    return Math.hypot(x - MIDDLE.x, y - MIDDLE.y) > FAR;
+    return Math.hypot(x - MIDDLE.x, y - MIDDLE.y) > FAR && !inPicture(this.world.scene.cameras.main.worldView, MIDDLE, 120);
   }
 
   /** Whether it is time to play. Out of his sight they simply are where they should be. */

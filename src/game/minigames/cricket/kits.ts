@@ -1,7 +1,7 @@
 import { OUTFITS } from '../../config.ts';
 import { shade, type Kit } from '../../art/cricket/figure.ts';
 import type { BuildId } from '../../life/body.ts';
-import { HAIR_COLORS, HEIGHTS, SHIRTS, SKINS } from '../../life/look.ts';
+import { colorOfHair, HEIGHTS, SHIRTS, SKINS } from '../../life/look.ts';
 import type { SimState } from '../../types.ts';
 import type { Contest } from './contest.ts';
 import { LANE_NINE } from './players.ts';
@@ -26,7 +26,7 @@ const WIDTHS: Record<BuildId, number> = { lean: 0.9, regular: 1, fit: 1, athleti
 /** The player as he left the house, with a number on his back. */
 export function heroKit({ outfit, life: { body: { look, build } } }: SimState): Kit {
   const { pants } = OUTFITS[outfit];
-  const hair = HAIR_COLORS[look.hairColor].color;
+  const hair = colorOfHair(look);
   return {
     ...LANE_NINE[0].kit, pants, hair, skin: SKINS[look.skin], tall: HEIGHTS[look.height].px / 22, wide: WIDTHS[build],
     shirt: outfit === 'casual' ? SHIRTS[look.shirt].color : OUTFITS[outfit].shirt, wear: outfit === 'kurta' ? 'kurta' : 'trousers',

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { leading, listed, SHOWN } from './lines.ts';
+import { briefly, leading, listed, SHOWN } from './lines.ts';
 
 const [order, rumour, shift, goal, plan] = [{ order: 1, offer: true }, { order: 9, offer: true }, { order: 2 }, {}, { order: 5 }];
 
@@ -27,4 +27,10 @@ test('the list is short, in order, and has room for one offer', () => {
 test('what he is in the middle of has the list to itself', () => {
   const meeting = { order: 2, alone: true };
   assert.deepEqual(listed([order, meeting, shift]), [meeting]);
+});
+
+test('a line says as many whole sentences as fit, and always the first', () => {
+  assert.equal(briefly('Hold your own passport', 'The postman needs a signature. Somebody has to be at the gate'), 'The postman needs a signature');
+  assert.equal(briefly('Win a match', 'After four. In chalk'), 'After four. In chalk');
+  assert.equal(briefly('A title that is already quite a bit longer than most of the titles are', 'Go on'), 'Go on');
 });

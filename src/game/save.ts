@@ -1,5 +1,8 @@
 import { del, get, set } from 'idb-keyval';
 import * as z from 'zod';
+import { inOldLane, rehoused } from './art/gali/moved.ts';
+import { BY_HEART } from './life/laneWalk.ts';
+import { BAYS, FACING_ROAD } from './life/stand.ts';
 import { careerSchema, initialCareer } from './careerState.ts';
 import { initialLife, lifeSchema } from './life/index.ts';
 import { LARGEST_TANK } from './life/garage/catalogue.ts';
@@ -36,6 +39,9 @@ const stock = z.object({
   sabzi: z.object({ groceries: count }),
 });
 
+/** The lane as it is laid out now. */
+const LANE_NOW = 2;
+
 // Existing v3 saves predate the daily deliveries and appraisal cycle.
 const saveSchema = z.object({
   version: z.literal(4),
@@ -47,6 +53,8 @@ const saveSchema = z.object({
   x,
   y,
   scooter: z.object({ x, y }),
+  /** 1 until the lane was straightened. */
+  lane: count.default(1),
   zone: z.enum(['room', 'corridor', 'street', 'office']),
   day: z.int().min(1),
   minuteOfDay: z.number().min(0).lt(1440),
@@ -129,7 +137,21 @@ interface Point {
 }
 
 export function toSave(state: SimState, position: Point, scooter: Point): SaveGame {
-  return saveSchema.parse({ ...state, version: 4, x: position.x, y: position.y, scooter: { x: scooter.x, y: scooter.y } });
+  return saveSchema.parse({ ...state, version: 4, lane: LANE_NOW, x: position.x, y: position.y, scooter: { x: scooter.x, y: scooter.y } });
+}
+
+/** Whoever stopped playing in the old lane goes on in the new one, and everything he had left in there is at the stand. */
+function moveLane(save: SaveGame): SaveGame {
+  if (save.lane >= LANE_NOW) return save;
+  const { x: left, y: top } = rehoused(save);
+  const { garage, gali } = save.life;
+  let bay = 0;
+  const out = (at: Point): Point => inOldLane(at) ? BAYS[bay++ % BAYS.length] : at;
+  const scooter = out(save.scooter);
+  const owned = garage.owned.map(one => one.key === garage.current ? { ...one, at: scooter } : { ...one, at: out(one.at) })
+    .map(one => BAYS.includes(one.at) ? { ...one, heading: FACING_ROAD } : one);
+  const walks = save.day > BY_HEART ? { day: 0, days: BY_HEART } : gali.walks;
+  return { ...save, lane: LANE_NOW, x: left, y: top, scooter, life: { ...save.life, garage: { ...garage, owned }, gali: { ...gali, walks } } };
 }
 
 export function parseSave(data: unknown): SaveGame | null {
@@ -142,7 +164,7 @@ export function parseSave(data: unknown): SaveGame | null {
     ...legacy.data, version: 4, monthPay: 0, previouslyPaid: legacy.data.monthPay ?? 0,
     rentDueDay: Math.max(legacy.data.rentDueDay, Math.ceil(legacy.data.day / MONTH) * MONTH + 1),
   } : input);
-  if (result.success) return result.data;
+  if (result.success) return moveLane(result.data);
   console.warn(`Ignoring unreadable save:\n${z.prettifyError(result.error)}`);
   return null;
 }
@@ -155,7 +177,7 @@ function moveOldLoan(state: SimState, { principal, rate, emi, remaining }: NonNu
 }
 
 export function restoreState(save: SaveGame): SimState {
-  const { version, x, y, scooter, loan, ...saved } = save;
+  const { version, lane, x, y, scooter, loan, ...saved } = save;
   const state: SimState = { ...createInitialState(), ...saved, stock: saved.stock ?? dailyStock(saved.day), phase: 'exploring', alarmRinging: false };
   return loan ? moveOldLoan(state, loan) : state;
 }

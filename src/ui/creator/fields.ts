@@ -1,5 +1,5 @@
 import { BUILDS, PASTS, STARTS, type Draft, type PastId, type StartId } from '../../game/life/body.ts';
-import { FACES, GLASSES, HAIR, HAIR_COLORS, HEIGHTS, ids, NAME_LENGTH, FIRST_SHIRTS, SHIRTS, SKINS, tidyName, type Look } from '../../game/life/look.ts';
+import { FACES, GLASSES, HAIR, HEIGHTS, ids, NAME_LENGTH, FIRST_SHIRTS, SHIRTS, SKINS, tidyName, type Look } from '../../game/life/look.ts';
 import { el } from '../dom.ts';
 import type { Field } from './landlady.ts';
 
@@ -12,7 +12,7 @@ type Change = (field: Field, change: (draft: Draft) => Draft) => void;
 interface Question { field: Field; label: string; count: number; get: (draft: Draft) => number; set: (draft: Draft, index: number) => Draft }
 
 const restyled = (draft: Draft, change: Partial<Look>): Draft => ({ ...draft, look: { ...draft.look, ...change } });
-const numbered = (field: 'skin' | 'height' | 'hairColor' | 'shirt', label: string, count: number): Question =>
+const numbered = (field: 'skin' | 'height' | 'shirt', label: string, count: number): Question =>
   ({ field, label, count, get: draft => draft.look[field], set: (draft, index) => restyled(draft, { [field]: index }) });
 function named<K extends 'hair' | 'face' | 'glasses'>(field: K, label: string, options: readonly Look[K][]): Question {
   return { field, label, count: options.length, get: draft => options.indexOf(draft.look[field]), set: (draft, index) => restyled(draft, { [field]: options[index] }) };
@@ -24,7 +24,6 @@ const QUESTIONS = {
   skin: numbered('skin', 'Skin', SKINS.length),
   height: numbered('height', 'Height', HEIGHTS.length),
   hair: named('hair', 'Hair', ids(HAIR)),
-  hairColor: numbered('hairColor', 'Hair colour', HAIR_COLORS.length),
   face: named('face', 'Face', ids(FACES)),
   glasses: named('glasses', 'Glasses', ids(GLASSES)),
   build: { field: 'build', label: 'Build', count: STARTING.length, get: ({ build }) => STARTING.indexOf(build), set: (draft, index) => ({ ...draft, build: STARTING[index] }) },
@@ -131,7 +130,7 @@ function nameRow(change: Change): FormRow {
 
 function past(index: number): HTMLElement {
   const { label, effect } = PASTS[BEFORE[index]];
-  return choice('creator-past', el('i', 'creator-tick'), el('span', '', label, el('small', '', effect)));
+  return choice('creator-past', el('i', 'creator-tick'), el('span', '', label, el('small', '', ` · ${effect}`)));
 }
 
 const values = <T extends object>(table: T): T[keyof T][] => Object.values(table);
@@ -143,7 +142,6 @@ export function formRows(change: Change): FormRow[] {
     choices(QUESTIONS.skin, change, 'creator-swatches', index => swatch(SKINS[index], `Skin tone ${index + 1}`, index + 1)),
     stepper(QUESTIONS.height, change, index => `${HEIGHTS[index].label}, ${HEIGHTS[index].metric}`),
     stepper(QUESTIONS.hair, change, index => values(HAIR)[index]),
-    choices(QUESTIONS.hairColor, change, 'creator-swatches', index => swatch(HAIR_COLORS[index].color, HAIR_COLORS[index].label)),
     stepper(QUESTIONS.face, change, index => values(FACES)[index]),
     stepper(QUESTIONS.glasses, change, index => values(GLASSES)[index]),
     stepper(QUESTIONS.build, change, index => BUILDS[STARTING[index]].label),

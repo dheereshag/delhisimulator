@@ -21,7 +21,7 @@ function solidsNear({ walls }: World, { x, y, right, bottom }: Phaser.Physics.Ar
     .map(body => [body.x, body.y, body.width, body.height]);
 }
 
-/** Handlebars and elbows catch on everything in a lane this narrow. He shifts over, as anybody would. */
+/** Handlebars and elbows catch on whatever stands in the lane. He shifts over, as anybody would. */
 export function easeRound(world: World, dt: number): void {
   const { player } = world;
   const body = player.body as Phaser.Physics.Arcade.Body;

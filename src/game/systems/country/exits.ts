@@ -12,7 +12,7 @@ const EDGE = 16;
 /** Where the market road comes back into the picture, on the side that drives west. */
 const CITY_EDGE = { x: WORLD_WIDTH - 30, y: MARKET_ROAD.middle - 20 } as const;
 /** Nobody comes back into the city faster than this, or finds a bumper this close when the light returns. */
-const [ENTERS, CLEAR] = [190, 340];
+const [ENTERS, CLEAR] = [120, 340];
 /** Somebody always stops for a man who is walking to the city. */
 const LIFT = 40;
 export const BUS = { fare: 20, minutes: 45, from: 5 * 60, until: 21 * 60 } as const;
@@ -70,7 +70,7 @@ export class Exits {
     const { x, y } = way === 'out' ? place(SPOTS.arrival) : CITY_EDGE;
     world.rideTo(x, y);
     // The road goes on, and so does he, at the speed he had.
-    const speed = Math.min(way === 'home' ? ENTERS : Infinity, Math.max(90, Math.hypot(kept.vx, kept.vy)));
+    const speed = Math.min(way === 'home' ? ENTERS : Infinity, Math.max(70, Math.hypot(kept.vx, kept.vy)));
     const heading = way === 'out' ? 0 : Math.PI;
     if (!world.state.riding) return;
     Object.assign(world.motion, kept, { heading, vx: Math.cos(heading) * speed, vy: 0, slip: 0, sliding: 0, lean: 0 });

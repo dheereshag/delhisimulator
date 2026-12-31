@@ -58,6 +58,8 @@ export const SPOTS = {
   kamla: { x: 1216, y: 806 },
   dairy: { x: 1560, y: 654 },
   well: { x: 1716, y: 648 },
+  squareWell: { x: 942, y: 752 },
+  fieldWell: { x: 586, y: 744 },
   press: { x: 1570, y: 790 },
   pit: { x: 1740, y: 780 },
   market: { x: 1990, y: 800 },
@@ -86,7 +88,6 @@ export const STRIP = { x: 112, w: 368, h: 46 } as const;
 /** Top edge of each strip he works. A ditch runs along above it. */
 export const STRIPS = [784, 852] as const;
 export const ROWS = 4;
-export const rowY = (strip: number, row: number): number => STRIPS[strip] + 8 + row * 11;
 /** Kamla's onions begin where his ditch ends. */
 export const ONIONS: Rect = [506, 744, 46, 62];
 

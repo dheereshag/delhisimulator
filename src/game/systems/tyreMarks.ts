@@ -48,7 +48,7 @@ export function createTyreMarks(world: World): System {
     if (gap < SPACING) return;
     const surface = surfaceAt(player.x, player.y);
     const soft = surface === 'grass' || surface === 'track';
-    const skidding = motion.sliding > 0 || (motion.brake && speed > 120) || (motion.throttle && motion.pitch > 0.55);
+    const skidding = motion.sliding > 0 || (motion.brake && speed > 80) || (motion.throttle && motion.pitch > 0.55);
     if (gap < JUMP && (soft || wet || skidding)) {
       const [aheadX, aheadY] = endOf(motion.heading, 9);
       const look = wet && !soft ? WAKE : { ...PRINTS[surface], alpha: PRINTS[surface].alpha * (skidding ? 1 : 0.45) };

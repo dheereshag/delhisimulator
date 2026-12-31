@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { abroadSchema, initialAbroad } from './abroad/state.ts';
 import { bodySchema, initialBody } from './body.ts';
+import { catsSchema, initialCats } from './cats/state.ts';
 import { citySchema, initialCity } from './city.ts';
 import { comfortSchema, initialComfort } from './comfort.ts';
 import { farmSchema, initialFarm } from './farm.ts';
@@ -9,6 +10,7 @@ import { enclaveSchema, initialEnclave } from './enclave/slice.ts';
 import { festivalsSchema, initialFestivals } from './festivals.ts';
 import { flatSchema, initialFlat } from './flat.ts';
 import { flightsSchema, initialFlights } from './flights/state.ts';
+import { flowersSchema, initialFlowers } from './flowers/state.ts';
 import { galiSchema, initialGali } from './gali.ts';
 import { garageSchema, initialGarage } from './garage.ts';
 import { gigSchema, initialGig } from './gig.ts';
@@ -74,6 +76,8 @@ export const lifeSchema = z.object({
   missions: mended(missionsSchema, initialMissions).default(initialMissions),
   pressure: mended(pressureSchema, initialPressure).default(initialPressure),
   respect: mended(respectSchema, initialRespect).default(initialRespect),
+  flowers: mended(flowersSchema, initialFlowers).default(initialFlowers),
+  cats: mended(catsSchema, initialCats).default(initialCats),
 });
 
 export type Life = z.infer<typeof lifeSchema>;
@@ -85,7 +89,7 @@ export function initialLife(): Life {
     radio: initialRadio(), comfort: initialComfort(), loans: initialLoans(), terrace: initialTerrace(), body: initialBody(), gali: initialGali(),
     city: initialCity(), garage: initialGarage(), stunts: initialStunts(), gym: initialGym(), office: initialOffice(), rate: initialRate(), enclave: initialEnclave(), papers: initialPapers(),
     farm: initialFarm(), festivals: initialFestivals(), treats: initialTreats(), dating: initialDating(), property: initialProperty(), journey: initialJourney(), abroad: initialAbroad(), flights: initialFlights(),
-    missions: initialMissions(), pressure: initialPressure(), respect: initialRespect(),
+    missions: initialMissions(), pressure: initialPressure(), respect: initialRespect(), flowers: initialFlowers(), cats: initialCats(),
   };
 }
 

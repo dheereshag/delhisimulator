@@ -65,7 +65,7 @@ export class PhotoAct implements Act {
     for (let x = 12; x < VIEW.w; x += 25) cloth.rect(x, 0, 2, VIEW.h, '#d3dce2');
     table.stick('cloth', cloth, left, top, 1);
     table.stick('booth', booth(table.w, table.h, left, top), 0, 0, 10);
-    table.stick('bobby', closeUp({ ...OFFICIALS.vohra, look: { ...OFFICIALS.vohra.look, hair: 'crop', hairColor: 0, glasses: 'square' } }, {}, '#e07a4a'), left - 92, table.h - 104, 12);
+    table.stick('bobby', closeUp({ ...OFFICIALS.vohra, look: { ...OFFICIALS.vohra.look, hair: 'crop', grey: false, glasses: 'square' } }, {}, '#e07a4a'), left - 92, table.h - 104, 12);
     this.show();
   }
 

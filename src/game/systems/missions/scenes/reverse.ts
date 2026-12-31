@@ -2,9 +2,9 @@ import { DUEL, duel, faceOff, wavering } from '../../../life/missions/verbs.ts';
 import { bars, GREEN, lane, RED } from '../kit.ts';
 import type { Run, Script } from '../run.ts';
 
-const HERE = lane(927, 588);
-const CARRIER = lane(927, 536);
-const IMRAN = lane(866, 560);
+const HERE = lane(746, 224);
+const CARRIER = lane(746, 172);
+const IMRAN = lane(700, 186);
 
 const HIS = ['He looks at his watch.', 'He has switched off the radio.', 'He is looking in the mirror.'] as const;
 
@@ -91,7 +91,7 @@ function guide(run: Run): void {
   run.work({
     work: { verb: 'calls', count: 6 },
     along: progress => {
-      for (const [i, key] of ['one', 'two'].entries()) run.people[key].x = lane(896 - i * 46, 0).x - progress * 34;
+      for (const [i, key] of ['one', 'two'].entries()) run.people[key].x = lane(715 - i * 46, 0).x - progress * 34;
     },
     done: how => {
       run.talk([
@@ -107,8 +107,8 @@ export const reverse: Script = {
   dress: run => {
     run.borrow('imran');
     run.enter('imran', 'm-imran', IMRAN, 'Imran');
-    run.enter('one', 'rider', lane(896, 566), 'A rider', 'fret');
-    run.enter('two', 'riderWoman', lane(850, 548), 'A rider', 'fret');
+    run.enter('one', 'rider', lane(715, 192), 'A rider', 'fret');
+    run.enter('two', 'riderWoman', lane(669, 178), 'A rider', 'fret');
     run.put('carrier', 'carrier', CARRIER);
     run.voice('driver', { get x() { return run.things.carrier.x; }, get y() { return run.things.carrier.y - 14; } }, 'The driver');
   },

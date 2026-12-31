@@ -2,7 +2,7 @@
  * One brown file, the way it lies on a desk: cardboard tabs, a sheet pinned inside, red tape at the side.
  * The website in it, the black board and the booklet are things of their own and look like nothing else.
  */
-.papers { min-height: 100%; padding: 8px 8px 14px; background: var(--color-kraft); color: var(--color-ink); font-size: 13px; line-height: 1.4; }
+.papers { min-height: 100%; padding: 8px 8px 14px; background: var(--color-kraft); color: var(--color-ink); font-size: 12px; line-height: 1.4; }
 .papers :focus-visible { outline: 3px solid var(--color-navy); outline-offset: 2px; }
 .papers button { cursor: pointer; font: inherit; color: inherit; text-align: left; }
 .papers button:disabled { cursor: default; }

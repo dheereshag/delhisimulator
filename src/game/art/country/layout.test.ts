@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import type { Rect } from '../../map.ts';
 import { CARRIAGEWAYS, LAYOUT, pieces, solidsOf } from './layout.ts';
 import { route, STRETCHES } from './paths.ts';
-import { BANKS, HOLES, inRect, LAND, SPOTS, STRIP, STRIPS } from './plan.ts';
+import { ACRE_IDS, ACRES, PLACES } from './acres.ts';
+import { BANKS, HOLES, inRect, LAND, SPOTS, STRIP } from './plan.ts';
 
 const overlap = ([ax, ay, aw, ah]: Rect, [bx, by, bw, bh]: Rect): boolean => ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
 
@@ -25,10 +26,11 @@ test('he can stand wherever somebody sends him, and work his strips', () => {
   const solids = [...BANKS, ...LAYOUT.flatMap(solidsOf)];
   const stands = [SPOTS.gate, SPOTS.stand, SPOTS.busStop, ...HOLES];
   for (const spot of stands) assert.ok(!solids.some(rect => inRect(rect, spot, 5)), JSON.stringify(spot));
-  for (const top of STRIPS) for (const put of LAYOUT) {
+  for (const { x, y } of PLACES) for (const put of LAYOUT) {
     if (put.piece === 'scarecrow') continue;
-    for (const rect of solidsOf(put)) assert.ok(!overlap(rect, [STRIP.x, top, STRIP.w, STRIP.h]), put.piece);
+    for (const rect of solidsOf(put)) assert.ok(!overlap(rect, [x, y, STRIP.w, STRIP.h]), `${put.piece} on the strip at ${x}, ${y}`);
   }
+  for (const id of ACRE_IDS) for (const spot of [ACRES[id].pump, ACRES[id].board]) assert.ok(!solids.some(rect => inRect(rect, { x: spot.x, y: spot.y + 8 }, 5)), `${id} ${JSON.stringify(spot)}`);
 });
 
 test('every path in the villages can be walked, whatever is standing there today', () => {

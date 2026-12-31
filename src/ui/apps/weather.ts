@@ -82,7 +82,7 @@ const OWNED: Partial<Record<GearId, (comfort: SimState['life']['comfort']) => st
 function gearRow(id: GearId, { state, run, close }: AppContext): HTMLElement {
   const { comfort } = state.life;
   const owned = OWNED[id]!(comfort);
-  if (owned === null) return row(id, GEAR[id].label, `${rupees(gearPrice(state, id))} at Bablu’s barrow · ${GEAR[id].gives}`, button('Find', () => { run('weather:find', id); close(); }));
+  if (owned === null) return row(id, GEAR[id].label, `${rupees(gearPrice(state, id))} · ${GEAR[id].gives}`, button('Find', () => { run('weather:find', id); close(); }));
   const wear = id === 'mask' && button(comfort.masked ? 'Take off' : 'Put on', () => run('weather:mask'), { primary: !comfort.masked });
   return row(id, GEAR[id].label, owned, wear);
 }
@@ -109,7 +109,7 @@ function render(context: AppContext): HTMLElement {
     heading('Air'), air(state),
     heading('Next seven days'), ...weekAhead(day).map(entry => forecastRow(entry, day)),
     heading('Sun and calendar'), skyTimes(state),
-    heading('Weatherproofing'), ...kit(context),
+    heading('Against the weather, at Bablu’s barrow'), ...kit(context),
     el('p', 'pt-1 text-center text-[11px] leading-snug text-ink/60 italic', seasonLine(day)));
 }
 

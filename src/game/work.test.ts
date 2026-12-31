@@ -7,7 +7,7 @@ import { available } from './jobs.ts';
 import { advanceMinutes, applyWork, createInitialState, isWorkTime, qualifiesToday } from './simulation.ts';
 import type { SimState } from './types.ts';
 import { GRADES } from './life/office/tickets.ts';
-import { finishTicket, IDLE_SHARE, idle, inTray, mayStay, nextTicket, overtime, overtimePay, skip, TICKET_MINUTES } from './work.ts';
+import { finishTicket, IDLE_SHARE, idle, inTray, mayStay, nextTicket, overtime, overtimePay, skip, TICKET_MINUTES, waitForWork } from './work.ts';
 
 function atDesk(company: CompanyId = 'base', day = 1): SimState {
   const state = createInitialState();
@@ -107,4 +107,13 @@ test('any open ticket may be next, and a closed one stays closed', () => {
   assert.equal(nextTicket(picked), 0);
   const older = patchToday(atDesk('base', 2), { tickets: 2 });
   assert.deepEqual(inTray(older).map(({ done }) => done), [true, true, false, false, false]);
+});
+
+test('early at his desk he can let the clock run until the system wakes up, and only there', () => {
+  const { startMinute } = COMPANIES.base;
+  const early = { ...atDesk(), minuteOfDay: startMinute - 25 };
+  const started = waitForWork(early);
+  assert.equal(started.minuteOfDay, startMinute);
+  assert.equal(waitForWork(started), started);
+  for (const elsewhere of [{ ...early, zone: 'street' as const }, { ...early, day: 7 }]) assert.equal(waitForWork(elsewhere), elsewhere);
 });

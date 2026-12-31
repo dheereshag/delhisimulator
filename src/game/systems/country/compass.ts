@@ -1,4 +1,4 @@
-import { farmOf, leased } from '../../life/farm.ts';
+import { stripOf, workable } from '../../life/farm.ts';
 import { CROPS, ripeOn } from '../../life/farm/crops.ts';
 import type { World } from '../world.ts';
 import { agendaOf, onMap, type Todo } from './agenda.ts';
@@ -31,8 +31,7 @@ export class Compass {
   /** A field that is ready says so once, wherever he is. */
   morning(): void {
     const { state, scene } = this.world;
-    if (!leased(state)) return;
-    const { crop } = farmOf(state).strips.find(strip => strip.crop && ripeOn(strip) === state.day) ?? {};
+    const { crop } = workable(state).map(i => stripOf(state, i)).find(strip => strip.crop && ripeOn(strip) === state.day) ?? {};
     if (!crop) return;
     const { name, waits } = CROPS[crop];
     scene.time.delayedCall(2500, () => this.world.toast(`${name}, ready to cut`, { text: `Dharampal has phoned, in order to say nothing about it. It waits ${waits} days.`, tone: 'good', icon: crop }));

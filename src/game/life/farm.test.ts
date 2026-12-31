@@ -5,7 +5,7 @@ import type { SimState } from '../types.ts';
 import { rainOn } from '../weather.ts';
 import { did, FARM_ASSET, farmOf, farmSchema, initialFarm, mine, patchPart, SAMPLES, THROWS, type CropId } from './farm.ts';
 import { bid, openLot } from './farm/bidding.ts';
-import { CROPS, canSow, condition, drink, growOvernight, harvest, phaseOf, plough, ripeOn, sacksFrom, sell, sow, thirsty } from './farm/crops.ts';
+import { CROPS, canSow, condition, growOvernight, harvest, phaseOf, plough, ripeOn, sacksFrom, sell, sow } from './farm/crops.ts';
 import { buildOvernight, canHelp, help, HOUSE_STAGES, MOST_HELP, order, orderOnLoan, PARTY, party } from './farm/house.ts';
 import { overnight } from './farm/night.ts';
 import { accountantAt, askForCopy, auctioned, bringWitness, buyBack, buyBackPrice, buyPlot, canRefund, lease, mark, payAccountant, payToken, PLOT_PRICE, plotStep, readyForOffer, settleLine, takePapers, useCopy } from './farm/plot.ts';
@@ -42,18 +42,18 @@ test('a crop is ripe when it says so, and forgives a week of absence', () => {
   assert.ok(condition(strip, late) >= 0.74 * condition(strip, ripeOn(strip)));
 });
 
-test('straight furrows, full rows and water all show in the harvest', () => {
+test('straight furrows and full rows show in the harvest', () => {
   const day = 14;
   const sacks = (state: SimState): number => sacksFrom(farmOf(state).strips[0], day);
-  const best = drink(grown(1, 'mustard'), 0);
+  const best = grown(1, 'mustard');
   assert.equal(sacks(best), CROPS.mustard.sacks);
-  assert.ok(sacks(drink(grown(1, 'mustard', crooked), 0)) < sacks(best));
-  assert.ok(sacks(drink(grown(1, 'mustard', straight, full.map((_, i) => i % 3 ? 0 : 1)), 0)) < sacks(best));
+  assert.ok(sacks(grown(1, 'mustard', crooked)) < sacks(best));
+  assert.ok(sacks(grown(1, 'mustard', straight, full.map((_, i) => i % 3 ? 0 : 1))) < sacks(best));
   assert.ok(sacks(grown(1, 'mustard', crooked, [])) >= 1, 'even the worst farmer takes something home');
 });
 
 test('okra is picked three times and then the strip is empty', () => {
-  let state = drink(grown(30, 'okra'), 0);
+  let state = grown(30, 'okra');
   for (let i = 0; i < 3; i++) {
     state = harvest(on(state, ripeOn(farmOf(state).strips[0])), 0, 1);
     assert.equal(harvest(state, 0, 1), state, 'not twice on one day');
@@ -62,26 +62,17 @@ test('okra is picked three times and then the strip is empty', () => {
   assert.ok(farmOf(state).store.okra! >= 7);
 });
 
-test('it is thirsty after sowing unless it has rained', () => {
-  const day = 3;
-  const state = grown(day, 'wheat');
-  const strip = farmOf(state).strips[0];
-  const rained = [day + 1, day + 2].some(date => rainOn(date).length);
-  assert.equal(thirsty(strip, day), true);
-  assert.equal(thirsty(farmOf(drink(state, 0)).strips[0], day + 1), false);
-  assert.ok(rained || thirsty(strip, day + 2));
-});
-
-/** A strip takes about seven minutes of play in three visits, rides included. Deliveries done well make ₹90 a minute. */
+/** A strip takes about seven minutes of play in three visits, rides included, and a minute more for every hundred litres. Deliveries done well make ₹90 a minute. */
 test('no crop pays better than carrying dinner', () => {
   for (const [id, crop] of Object.entries(CROPS)) {
     const best = crop.sacks * crop.pickings * crop.price * 1.22 * (id === 'marigold' ? 1.35 : 1) - crop.seed;
-    assert.ok(best < 7 * 90, `${id} makes ${best}`);
+    const minutes = 7 + crop.litres * (crop.days + (crop.pickings - 1) * crop.between) * 0.6 / 150;
+    assert.ok(best < minutes * 90, `${id} makes ${best}`);
   }
 });
 
 test('selling empties the shed once', () => {
-  const state = harvest(on(drink(grown(1, 'mustard'), 0), 14), 0, 1);
+  const state = harvest(on(grown(1, 'mustard'), 14), 0, 1);
   const sold = sell(state, 'mustard', 70);
   assert.equal(sold.balanceInr, state.balanceInr + 6 * 70);
   assert.equal(sell(sold, 'mustard', 70), sold);

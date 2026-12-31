@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { place, STRIP, STRIPS } from '../../../art/country/plan.ts';
+import { PLACES } from '../../../art/country/acres.ts';
+import { place, STRIP } from '../../../art/country/plan.ts';
 import { applyEffects } from '../../../life/effects.ts';
 import { did } from '../../../life/farm.ts';
 import { eaten } from '../../../life/farm/crops.ts';
@@ -20,13 +21,14 @@ interface Bird { image: Phaser.GameObjects.Image; to: { x: number; y: number }; 
 /** They come for what is ripe. Nobody is hurt; they are only made to feel unwelcome. */
 export function scaring(world: World, index: number): Task {
   const { scene } = world;
+  const { x: left, y: top } = PLACES[index];
   const birds: Bird[] = [];
   let [clock, wave, lost, chased, clapIn] = [0, 0, 0, 0, 0];
-  const me = { x: STRIP.x + STRIP.w / 2, y: STRIPS[index] + 24 };
+  const me = { x: left + STRIP.w / 2, y: top + 24 };
 
   function land(count: number): void {
     for (let i = 0; i < count; i++) {
-      const to = { x: STRIP.x + 14 + Math.random() * (STRIP.w - 28), y: STRIPS[index] + 6 + Math.random() * 36 };
+      const to = { x: left + 14 + Math.random() * (STRIP.w - 28), y: top + 6 + Math.random() * 36 };
       const from = place({ x: to.x + (Math.random() - 0.5) * 160, y: to.y - 190 });
       birds.push({ image: scene.add.image(from.x, from.y, FOLK, 'crow:0'), to: place(to), state: 'coming', clock: Math.random() });
     }
@@ -62,8 +64,8 @@ export function scaring(world: World, index: number): Task {
       clock += dt;
       clapIn -= dt;
       const size = Math.hypot(x, y) || 1;
-      me.x = Math.max(STRIP.x - 6, Math.min(STRIP.x + STRIP.w + 6, me.x + x / size * WALK * dt));
-      me.y = Math.max(STRIPS[index] - 2, Math.min(STRIPS[index] + 48, me.y + y / size * WALK * dt));
+      me.x = Math.max(left - 6, Math.min(left + STRIP.w + 6, me.x + x / size * WALK * dt));
+      me.y = Math.max(top - 2, Math.min(top + 48, me.y + y / size * WALK * dt));
       stand(world, me, x || y ? { x, y } : undefined, clock);
       if (wave < WAVES.length && clock > WAVES[wave][0]) land(WAVES[wave++][1]);
       scare(STARTLE);

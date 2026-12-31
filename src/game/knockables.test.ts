@@ -6,11 +6,11 @@ import { PLACES } from './places.ts';
 import { BREAKERS, surfaceAt } from './surface.ts';
 
 const gentle = { vx: 40, vy: 0 };
-const fast = { vx: 330, vy: 0 };
+const fast = { vx: 220, vy: 0 };
 
 test('a hit at speed throws a cone up and onwards, and a nudge only slides it', () => {
   const [flying, nudged] = [struck('cone', fast, { x: 0, y: 1 }, 0.5), struck('cone', gentle, { x: 0, y: 1 }, 0.5)];
-  assert.ok(flying.vx > 200 && flying.vy > 0 && flying.climb > 100);
+  assert.ok(flying.vx > 130 && flying.vy > 0 && flying.climb > 100);
   assert.equal(nudged.climb, 0);
 });
 

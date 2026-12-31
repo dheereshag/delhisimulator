@@ -68,7 +68,7 @@ function abilities(state: SimState): HTMLElement[] {
   const faster = Math.round((pace(state) - 1) * 100);
   return [
     row('crates', `Carries ${carries(state)} kg`, 'Before anything starts to sway'),
-    row('walk', faster > 0 ? `Walks ${faster}% faster than most` : 'Walks like most people', stamina > 60 ? 'And hardly notices the stairs' : 'The stairs still win some days'),
+    row('walk', faster > 0 ? `Walks ${faster}% faster` : 'Walks like most people', stamina > 60 ? 'And hardly notices the stairs' : 'The stairs still win some days'),
     row('snooze', aches(sore), sore > 45 ? 'Training counts half until it eases' : 'Ready for whatever today is'),
     ...(tight(state) ? [row('needle', 'Two shirts no longer close', `The tailor lets them out for ₹${TAILOR.price}`)] : []),
   ];

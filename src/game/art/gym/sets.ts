@@ -10,9 +10,9 @@ export const SET = { w: 640, h: 360, foot: [320, 300] } as const;
 /** Where each gym keeps score, and what it writes with. */
 export interface Board { x: number; y: number; w: number; h: number; ink: string; faint: string }
 export const BOARDS: Record<HouseId, Board> = {
-  popular: { x: 128, y: 100, w: 92, h: 84, ink: '#ebe5d6', faint: '#8d8a86' },
-  fittown: { x: 128, y: 100, w: 92, h: 84, ink: '#2b2233', faint: '#8a5f86' },
-  twentyfour: { x: 128, y: 100, w: 92, h: 84, ink: '#e8fbff', faint: '#8fb4c4' },
+  popular: { x: 128, y: 116, w: 92, h: 84, ink: '#ebe5d6', faint: '#8d8a86' },
+  fittown: { x: 128, y: 116, w: 92, h: 84, ink: '#2b2233', faint: '#8a5f86' },
+  twentyfour: { x: 128, y: 116, w: 92, h: 84, ink: '#e8fbff', faint: '#8fb4c4' },
 };
 
 interface Scene { horizon: number; /** 0 at night, 1 in daylight. */ day: number }

@@ -235,6 +235,7 @@ class Office implements System {
     ticket: (arg) => this.desk.ticket(arg),
     overtime: (arg) => this.desk.overtime(arg),
     skip: () => this.desk.skip(),
+    wait: () => this.desk.wait(),
     standup: (arg) => this.desk.standup(arg),
     pass: (arg) => this.desk.pass(arg),
     slump: (arg) => this.desk.slump(arg),

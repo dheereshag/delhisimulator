@@ -27,7 +27,7 @@ const HEADINGS = 32;
 const LAMPS: Partial<Record<Vehicle['kind'], number>> = { car: 7, auto: 8, motorbike: 9, bus: 8, truck: 8, rickshaw: 9 };
 /** Closer than this, at speed and without touching, is a story to tell. */
 const CLOSE_SHAVE = 10;
-const SHAVE_SPEED = 130;
+const SHAVE_SPEED = 90;
 /** Seconds in which another one counts as the same streak. */
 const STREAK = 5;
 

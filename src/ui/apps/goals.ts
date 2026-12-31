@@ -40,20 +40,21 @@ function tabs({ refresh, state }: AppContext): HTMLElement {
 
 // --- The story ---
 
-function item(state: SimState, goal: Goal, done: boolean, end?: string): HTMLElement[] {
+/** A line of its own for each. How it is done stands only under the one he follows, and on the others while the mouse rests there. */
+function item(state: SimState, goal: Goal, done: boolean, end?: string, explained = false): HTMLElement[] {
   const of = wanted(goal);
-  return [el('span', 'goal-tick', done && '✓'), el('span', '', el('b', '', goal.text), !done && goal.how),
+  return [el('span', 'goal-tick', done && '✓'), el('span', '', el('b', '', goal.text), explained && goal.how),
     el('span', 'goal-count', end ?? (of > 1 && !done ? `${plain(Math.min(of, goal.have(state)))} / ${plain(of)}` : ''))];
 }
 
 function goalRow({ state, run }: AppContext, goal: Goal, must: boolean): HTMLElement {
   if (isDone(state, goal.id)) return el('div', 'goal-item is-done', ...item(state, goal, true));
   const followed = following(state)?.id === goal.id;
-  const row = el('button', `goal-item ${followed ? 'is-followed' : ''}`, ...item(state, goal, false));
+  const row = el('button', `goal-item ${followed ? 'is-followed' : ''}`, ...item(state, goal, false, undefined, followed));
   if (must) row.children[1].append(el('strong', 'block', 'The chapter cannot end without this one'));
   row.type = 'button';
   row.ariaPressed = String(followed);
-  row.title = followed ? 'You follow this one on the street' : 'Follow this one on the street';
+  row.title = followed ? 'You follow this one on the street' : `${goal.how}. Press to follow it`;
   row.addEventListener('click', () => run('quests:pin', goal.id));
   return row;
 }
@@ -62,7 +63,7 @@ function wishes(state: SimState): HTMLElement[] {
   return [el('h2', 'goal-title', 'Whoever stays'), note('The story is told. These are only wishes.'),
     ...WISHES.map(wish => {
       const done = questsOf(state).wishes.includes(wish.id);
-      return el('div', `goal-item ${done ? 'is-done' : ''}`, ...item(state, wish, done || reached(state, wish)));
+      return el('div', `goal-item ${done ? 'is-done' : ''}`, ...item(state, wish, done || reached(state, wish), undefined, !done));
     })];
 }
 

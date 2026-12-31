@@ -1,6 +1,6 @@
 import type { Card, GameBridge, HudEvent, MinigameView, Tracked } from '../game/bridge.ts';
-import { listed } from '../game/life/quests/lines.ts';
-import { bar, button, el, icon, resumeIfClear, TONES } from './dom.ts';
+import { briefly, listed } from '../game/life/quests/lines.ts';
+import { bar, button, el, icon, inOneLine, resumeIfClear, TONES } from './dom.ts';
 import { Board } from './goals/board.ts';
 import { Morning } from './goals/morning.ts';
 import { Pages } from './goals/pages.ts';
@@ -123,12 +123,11 @@ export class Feed {
     for (const [each, { target }] of this.tracked) if (target) this.targets.set(each, target);
     const shown = listed([...this.tracked.values()]);
     this.goals.replaceChildren(...shown.map(({ title, detail, progress, tone = 'gold', icon: picture }) =>
-      el('div', 'flex items-center gap-1.5 px-2 py-1',
-        picture && icon(picture, 'size-5'),
+      el('div', 'flex items-center gap-1.5 px-1.5 py-0.5',
+        picture && icon(picture, 'size-4'),
         el('div', 'min-w-0 flex-1',
-          el('div', 'line-clamp-2 text-[11px] leading-tight', title),
-          detail && el('div', 'line-clamp-2 text-[10px] leading-tight font-normal text-white/70', detail),
-          progress !== undefined && bar(progress, TONES[tone], 'mt-0.5 h-1 bg-white/20')))));
+          inOneLine(title, detail && briefly(title, detail), 'block truncate'),
+          progress !== undefined && bar(progress, TONES[tone], 'mb-0.5 h-1 bg-white/20')))));
     this.goals.classList.toggle('empty', !shown.length);
     this.goals.classList.toggle('aside', shown.some(({ alone }) => alone));
   }
@@ -153,12 +152,12 @@ export class Feed {
     }
     const { title, stats = [], hint, shout = '', tone = 'gold', meters = [] } = view;
     const top = el('div', 'absolute inset-x-0 top-2 flex flex-wrap items-start justify-center gap-1.5',
-      el('div', 'rounded-lg bg-[#171723]/90 px-3 py-1.5 font-hud text-base font-normal text-amber', title),
-      ...stats.map(([label, value]) => el('div', 'rounded-lg bg-[#171723]/90 px-3 py-1 text-center leading-tight',
-        el('div', 'text-[10px] text-white/60 uppercase', label), el('div', 'font-hud text-base font-normal tabular-nums', value))));
+      el('div', 'rounded-lg bg-[#171723]/80 px-2.5 py-1 font-hud text-sm leading-tight font-normal text-amber', title),
+      ...stats.map(([label, value]) => el('div', 'flex items-baseline gap-1.5 rounded-lg bg-[#171723]/80 px-2.5 py-1 leading-tight',
+        el('span', 'text-[11px] text-white/75', label), el('span', 'font-hud text-sm leading-tight font-normal tabular-nums', value))));
     const gauges = el('div', 'absolute inset-x-0 bottom-12 mx-auto grid w-[min(80vw,300px)] gap-1',
-      ...meters.map(({ label, value, tone: color = 'gold' }) => el('div', 'flex items-center gap-2 rounded-lg bg-[#171723]/85 px-2 py-1 text-[11px]',
-        el('span', 'w-20', label), bar(value, TONES[color], 'h-2 bg-white/15'))));
+      ...meters.map(({ label, value, tone: color = 'gold' }) => el('div', 'flex items-center gap-2 rounded-md bg-[#171723]/80 px-2 py-0.5 text-[11px] leading-tight',
+        el('span', 'min-w-20 whitespace-nowrap', label), bar(value, TONES[color], 'h-1.5 bg-white/15'))));
     const foot = el('div', 'absolute inset-x-0 bottom-3 flex justify-center',
       hint && el('div', 'rounded-full bg-black/75 px-3 py-1 text-[11px]', hint));
     const previous = this.game.querySelector('[data-shout]');

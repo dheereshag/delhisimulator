@@ -26,8 +26,8 @@ interface House { id: string; name: string; at: Point; wants: BoxId; hint: strin
 /** Three boxes, three houses, and nobody says it straight. */
 const HOUSES: readonly House[] = [
   { id: 'qadir', name: 'Qadir', at: place({ x: 204, y: 166 }), wants: 'plain', hint: 'The last time I ate a nut, I sewed one sleeve to the other and went to hospital.', right: 'No nuts? You listened. Nobody listens to a tailor, they only stand still for him.', wrong: 'Very kind. My wife will eat them, and I will watch from a distance.' },
-  { id: 'kanta', name: 'Kanta', at: place({ x: 521, y: 366 }), wants: 'nuts', hint: 'If there is a box with cashews in it, I am not saying anything. I am only standing here.', right: 'Cashews. Sit. No, sit. Now you are eating half of them.', wrong: 'Healthy. In this house we celebrate with butter, but thank you.' },
-  { id: 'harbans', name: 'Harbans', at: place({ x: 598, y: 400 }), wants: 'bitter', hint: 'My doctor has said one sweet a year. I have used up all of them until 2061.', right: 'Without sugar! Thirty years I drove a bus, and this is the first time that somebody has stopped for me.', wrong: 'I will only look at them. Looking is free, until 2061.' },
+  { id: 'kanta', name: 'Kanta', at: place({ x: 521, y: 170 }), wants: 'nuts', hint: 'If there is a box with cashews in it, I am not saying anything. I am only standing here.', right: 'Cashews. Sit. No, sit. Now you are eating half of them.', wrong: 'Healthy. In this house we celebrate with butter, but thank you.' },
+  { id: 'harbans', name: 'Harbans', at: place({ x: 598, y: 204 }), wants: 'bitter', hint: 'My doctor has said one sweet a year. I have used up all of them until 2061.', right: 'Without sugar! Thirty years I drove a bus, and this is the first time that somebody has stopped for me.', wrong: 'I will only look at them. Looking is free, until 2061.' },
 ];
 
 function giveBox(party: Party, house: House): void {
@@ -138,7 +138,7 @@ export const diwali: Planner = party => {
   const string = party.put('string', place({ x: 118, y: 120 }), { depth: DEPTH_CEILING + 1, shadow: false }).setVisible(false);
   const halos = [[97, 0xffb04a], [118, 0xff70a0], [139, 0x7ab8ff]].map(([x, tint]) => party.light(place({ x, y: 0 }).x, place({ x: 0, y: 114 }).y, 0.42, { tint, strength: 0.75, burning: false }));
   const litter = since === 1 && !party.did('sweep') ? [[214, 170], [246, 164], [280, 172]].map(([x, y]) => party.put('burnt', place({ x, y }), { flat: true })) : [];
-  if (since >= -2) for (const x of [192, 516]) party.put('marigolds', place({ x, y: x < 400 ? 122 : 318 }), { depth: DEPTH_CEILING + 1, shadow: false });
+  if (since >= -2) for (const x of [192, 516]) party.put('marigolds', place({ x, y: 122 }), { depth: DEPTH_CEILING + 1, shadow: false });
   if (today) party.invite([
     { who: 'girl', x: 560, y: 1376, act: 'laugh', hours: [19.5, 22.5] }, { who: 'boy', x: 576, y: 1380, act: 'laugh', hours: [19.5, 22.5] }, { who: 'sareeRed', x: 662, y: 1382, act: 'stand', hours: [19.5, 22.5] },
     { who: 'uncle', x: 612, y: 1380, act: 'stand', hours: [19.5, 22.5], name: 'A man with a bucket', says: ['I am the fire brigade. This is the fire brigade’s bucket.', 'In 1994 one of them went into my trousers. I am not going to say which one.'] },

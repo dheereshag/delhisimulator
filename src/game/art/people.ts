@@ -155,7 +155,7 @@ export const people: SpriteSet = {
   'person-boss': person({ shirt: FORMAL, pants: '#23262f', jacket: '#2b3145', tie: '#a5382f', hair: '#8b8784', glasses: true, skin: '#7d4e33' }),
   'person-priya': person({ shirt: '#b54a63', pants: '#2e2a38', longHair: true, skin: '#96623e' }),
   'person-rohit': person({ shirt: '#7ea3c9', pants: '#3a3a42', glasses: true, skin: '#a87048' }),
-  'person-neha': person({ shirt: '#4f9a7c', pants: '#2b2f3a', longHair: true, hair: '#3b2520', skin: '#643d29' }),
+  'person-neha': person({ shirt: '#4f9a7c', pants: '#2b2f3a', longHair: true, hair: '#211b1a', skin: '#643d29' }),
   'person-imran': person({ shirt: '#d6c9a8', pants: '#44403c', skin: '#cb9a72' }),
   'person-kavya': person({ shirt: '#6a5aa8', pants: '#26242f', longHair: true, skin: '#b97f56' }),
   'person-uncle': person({ shirt: '#efe6cf', pants: '#d9d2bd', hair: '#77726d', skin: '#cb9a72' }),

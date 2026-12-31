@@ -44,9 +44,9 @@ const FIRST_STAGE = WORLD_HEIGHT + 400;
 
 /** Every stage has a row to itself, so a wide window never shows two. */
 const row = (n: number): number => FIRST_STAGE + STAGE_GAP * n;
-/** The tall ones come last, one below the other. */
-const GALI = { top: row(22), h: 620 } as const;
-const ENCLAVE = { top: GALI.top + GALI.h + STAGE_GAP - 300, h: 420 } as const;
+/** The tall ones come last, one below the other. The lane has kept the plot it had when it was longer, or everything below it would move. */
+const GALI = { top: row(22), h: 380, plot: 620 } as const;
+const ENCLAVE = { top: GALI.top + GALI.plot + STAGE_GAP - 300, h: 420 } as const;
 const COUNTRY = { top: ENCLAVE.top + ENCLAVE.h + STAGE_GAP - 300, h: 1100 } as const;
 const VILLA = { top: COUNTRY.top + COUNTRY.h + STAGE_GAP - 300, h: 300 } as const;
 
@@ -84,8 +84,8 @@ export const STAGES = {
 
 export type StageId = keyof typeof STAGES;
 
-/** In the lane, between his gate and the tailor's. */
-export const SCOOTER_START = { x: STAGES.gali.rect[0] + 158, y: STAGES.gali.rect[1] + 172 };
+/** At the stand for two-wheelers by the main road, a few steps from the mouth of the lane. */
+export const SCOOTER_START = { x: 190, y: 324 } as const;
 
 /** Bottom of the lowest stage: the limit for physics, saves and depth sorting. */
 export const TOTAL_HEIGHT = VILLA.top + VILLA.h + 400;

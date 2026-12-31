@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createInitialState } from './simulation.ts';
-import { aim, airborne, bounced, driftPoints, jolted, machineOf, parkedAt, ride, speedOf, TOP_SPEED, type Controls, type Ground, type Machine, type Motion } from './riding.ts';
+import { aim, airborne, bounced, driftPoints, glanced, jolted, machineOf, parkedAt, ride, speedOf, TOP_SPEED, type Controls, type Ground, type Machine, type Motion } from './riding.ts';
 import { crossedBreaker, potholeAt, roadsUnder, surfaceAt } from './surface.ts';
 
 const DT = 1 / 60;
-const dry: Machine = { top: TOP_SPEED, pull: 500, grip: 1, wet: 0 };
+const dry: Machine = { top: TOP_SPEED, pull: 250, grip: 1, wet: 0 };
 const road: Ground = { surface: 'road', roads: [] };
 const keys = (x: number, y: number, brake = false): Controls => ({ x, y, brake });
 
@@ -24,27 +24,68 @@ function stopping(controls: Controls, machine = dry, ground = road): number {
   return seconds;
 }
 
-test('it is quick off the line, and the last few km/h take a while', () => {
+test('it pulls away gently, and the last few km/h take a while', () => {
   const half = hold(parkedAt(0), keys(1, 0), 0.5);
-  assert.ok(speedOf(half) > 170 && speedOf(half) < 230);
+  assert.ok(speedOf(half) > 85 && speedOf(half) < 125);
   assert.ok(speedOf(hold(half, keys(1, 0), 0.5)) < TOP_SPEED * 0.85);
-  assert.equal(Math.round(speedOf(flatOut())), TOP_SPEED);
+  assert.ok(TOP_SPEED - speedOf(flatOut()) < 1);
 });
 
 test('the front brake stops shortest, then the back one, then nothing at all', () => {
   const [front, rear, coast] = [stopping(keys(-1, 0)), stopping(keys(0, 0, true)), stopping(keys(0, 0))];
-  assert.ok(front < 0.6 && front < rear && rear < coast && coast < 2.2, `${front} ${rear} ${coast}`);
+  assert.ok(front < 0.45 && front < rear && rear < 0.7 && rear < coast && coast < 1.8, `${front} ${rear} ${coast}`);
 });
 
-test('a dry corner holds, the back brake slides it, and rain slides it without asking', () => {
+test('he never slides until he asks for it with the back brake, not even in the rain', () => {
   const worst = (controls: Controls, machine = dry): number => {
     let slip = 0;
     hold(flatOut(), controls, 0.6, machine, road, m => { slip = Math.max(slip, Math.abs(m.slip)); });
     return slip;
   };
   assert.equal(worst(keys(0, 1)), 0);
-  assert.ok(worst(keys(0, 1, true)) > 150);
-  assert.ok(worst(keys(0, 1), { ...dry, wet: 1 }) > 60);
+  assert.equal(worst(keys(0, 1), { ...dry, wet: 1 }), 0);
+  assert.ok(worst(keys(0, 1, true)) > 60);
+});
+
+/** How far across the road a turn takes him before he goes the way of the key. */
+function room(m: Motion, controls: Controls, machine = dry): number {
+  let [now, x, seconds] = [m, 0, 0];
+  const to = Math.atan2(controls.y, controls.x);
+  while (Math.abs(Math.atan2(now.vy, now.vx) - to) > 0.02 && seconds < 5) {
+    now = ride(now, controls, machine, road, DT);
+    [x, seconds] = [x + now.vx * DT, seconds + DT];
+  }
+  return x;
+}
+
+test('a corner fits in a lane and a half when he comes at it flat out, and in a lane when he does not', () => {
+  assert.ok(room(flatOut(), keys(0, 1)) < 58, String(room(flatOut(), keys(0, 1))));
+  assert.ok(room(hold(parkedAt(0), keys(1, 0), 0.5), keys(0, 1)) < 26);
+  assert.ok(room(flatOut(), keys(0, 1), { ...dry, wet: 1 }) < 110);
+});
+
+test('from slow he turns round inside the road', () => {
+  let [m, y, far] = [hold(parkedAt(0), keys(1, 0), 0.25), 0, 0];
+  for (let t = 0; t < 1.2; t += DT) {
+    m = ride(m, keys(-1, 0), dry, road, DT);
+    y += m.vy * DT;
+    far = Math.max(far, Math.abs(y));
+  }
+  assert.ok(m.vx < -60 && far < 24, `${m.vx} ${far}`);
+});
+
+test('with the key let go he runs straight on', () => {
+  const turned = hold(flatOut(), keys(1, 1), 0.12);
+  const way = Math.atan2(turned.vy, turned.vx);
+  const after = hold(turned, keys(0, 0), 0.6);
+  assert.ok(Math.abs(Math.atan2(after.vy, after.vx) - way) < 0.02 && after.slip === 0);
+});
+
+test('a wall met at an angle turns him along it, and one met head on does not', () => {
+  const aslant = { ...parkedAt(0.6), vx: 190, vy: 130 };
+  const along = glanced(aslant, 0, -1, 130)!;
+  assert.ok(along.vx > 170 && Math.abs(along.vy) < 1 && along.heading < 0.35);
+  assert.equal(glanced(flatOut(), -1, 0, TOP_SPEED), null);
 });
 
 test('letting go of the brake ends a slide with most of the speed', () => {
@@ -63,28 +104,28 @@ test('mud is slower and longer to stop on than tarmac', () => {
 test('on a road the nearest key follows it, both ways, and a diagonal changes lanes gently', () => {
   const along = 0.3;
   const road = [{ along, across: 0 }];
-  assert.ok(Math.abs(aim(keys(1, 0), along, 300, road)! - along) < 0.1);
-  const back = aim(keys(-1, 0), along + Math.PI, 300, road)!;
+  assert.ok(Math.abs(aim(keys(1, 0), along, 200, road)! - along) < 0.1);
+  const back = aim(keys(-1, 0), along + Math.PI, 200, road)!;
   assert.ok(Math.abs(Math.sin(back - along)) < 0.1 && Math.cos(back) < 0);
-  const drift = aim(keys(1, 1), 0, 380, [{ along: 0, across: 0 }])!;
-  assert.ok(drift > 0.2 && drift < 0.6);
-  assert.equal(aim(keys(1, 1), 0, 380, []), Math.PI / 4);
-  assert.equal(aim(keys(0, 0), 0, 380, []), null);
+  const drift = aim(keys(1, 1), 0, 200, [{ along: 0, across: 0 }])!;
+  assert.ok(drift > 0.5 && drift < 0.75);
+  assert.equal(aim(keys(1, 1), 0, 200, []), Math.PI / 4);
+  assert.equal(aim(keys(0, 0), 0, 200, []), null);
 });
 
 test('at speed a diagonal stops at the kerb, either way along the road, and slowly it crosses', () => {
   const kerb = [{ along: 0, across: 36 }];
-  assert.equal(aim(keys(1, 1), 0, 300, kerb), 0);
-  assert.equal(aim(keys(-1, 1), Math.PI, 300, kerb), Math.PI);
-  assert.ok(aim(keys(1, -1), 0, 300, kerb)! < -0.2);
+  assert.equal(aim(keys(1, 1), 0, 200, kerb), 0);
+  assert.equal(aim(keys(-1, 1), Math.PI, 200, kerb), Math.PI);
+  assert.ok(aim(keys(1, -1), 0, 200, kerb)! < -0.2);
   assert.ok(aim(keys(1, 1), 0, 90, kerb)! > 0.6);
-  assert.equal(aim(keys(0, 1), 0, 300, kerb), Math.PI / 2);
+  assert.equal(aim(keys(0, 1), 0, 200, kerb), Math.PI / 2);
 });
 
 test('through a junction the key nearest to one of the roads stays on it', () => {
   const junction = [{ along: 0.35, across: 0 }, { along: 1.9, across: 0 }];
-  assert.ok(Math.abs(aim(keys(1, 0), 0.35, 300, junction)! - 0.35) < 0.1);
-  assert.equal(aim(keys(1, 1), 0.35, 300, junction), Math.PI / 4);
+  assert.ok(Math.abs(aim(keys(1, 0), 0.35, 200, junction)! - 0.35) < 0.1);
+  assert.equal(aim(keys(1, 1), 0.35, 200, junction), Math.PI / 4);
 });
 
 test('a pothole costs speed, a breaker throws him, and neither does anything at walking pace', () => {

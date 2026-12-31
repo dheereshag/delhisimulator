@@ -5,12 +5,13 @@ import { bikes, parkedRickshaw } from '../../art/gali/bikes.ts';
 import { animals, passers, people } from '../../art/gali/neighbours.ts';
 import { sheets, type Sheets } from '../../art/gali/openings.ts';
 import { FAIRY, HUNG, type Hung } from '../../art/gali/overhead.ts';
-import { FLOORS, LANE, place, placeRect, POSTS, wallsAround } from '../../art/gali/plan.ts';
-import { things, type ThingId } from '../../art/gali/things.ts';
+import { FLOORS, LANE, place, placeRect, wallsAround } from '../../art/gali/plan.ts';
+import { things } from '../../art/gali/things.ts';
 import type { Rect } from '../../map.ts';
 import { DEPTH_CEILING, DEPTH_GLOW } from '../depth.ts';
 import type { World } from '../world.ts';
 import { LANE_ATLAS } from './actor.ts';
+import { STANDING, type Standing } from './standing.ts';
 
 type Image = Phaser.GameObjects.Image;
 
@@ -20,20 +21,8 @@ const LIT = 'lane-lit';
 /** Frames between two pieces of painting, so that breakfast does not stutter. */
 const REST = 3;
 
-interface Standing { thing: ThingId; x: number; y: number; solid?: readonly [w: number, h: number]; flip?: boolean }
-
-/** Things nobody has moved since they were put down for a minute. */
-const STANDING: readonly Standing[] = [
-  { thing: 'drum-blue', x: 143, y: 151, solid: [12, 3] }, { thing: 'bucket-red', x: 235, y: 153 },
-  { thing: 'barber-chair', x: 447, y: 156, solid: [11, 5] }, { thing: 'chair', x: 433, y: 208, solid: [2, 6] }, { thing: 'pump-box', x: 432, y: 277, solid: [4, 8] },
-  { thing: 'tap', x: 498, y: 351, solid: [8, 5] }, { thing: 'water-slate', x: 548, y: 336 }, { thing: 'drum-blue', x: 540, y: 350, solid: [12, 5] }, { thing: 'drum-grey', x: 553, y: 349, solid: [12, 4] },
-  { thing: 'ironing', x: 634, y: 355, solid: [31, 6] }, { thing: 'tree', x: 610, y: 403, solid: [24, 9] },
-  { thing: 'sack', x: 814, y: 530, solid: [12, 5] }, { thing: 'stool', x: 951, y: 536, solid: [12, 6] },
-  ...POSTS.map(({ x, y }) => ({ thing: 'post' as const, x, y, solid: [4, 4] as const })),
-];
-
-const RICKSHAW = { x: 846, y: 531, heading: 2 } as const;
-const CROWN = { x: 610, y: 379 } as const;
+const RICKSHAW = { x: 846, y: 159, heading: 2 } as const;
+const CROWN = { x: 610, y: 183 } as const;
 
 interface Overhead { image: Image; hung: Hung; bounds: Phaser.Geom.Rectangle }
 

@@ -13,7 +13,7 @@ const ROW = 3;
 /** Water stands here long after the sky has forgotten about it. */
 const DEEP = 0.3;
 /** Faster than this he makes a wave, and the wave makes him slow. */
-const [WAVE, WADES] = [105, 3.2];
+const [WAVE, WADES] = [72, 3.2];
 const DUCKS_EVERY = 11;
 
 /** Built below the river, by somebody who had only ever seen the drawing. In the rains it goes back to being a river. */

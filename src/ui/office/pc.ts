@@ -53,6 +53,19 @@ const TOO_LATE = 99;
 
 const PROMISES = [{ count: 2, note: 'Careful' }, { count: 3, note: 'What everybody says' }, { count: 4, note: 'Brave' }] as const;
 
+/** What people do who are at work before the work is. */
+const EARLY = [
+  'Look at the screen until it gives in', 'Straighten the pens', 'Sit in the quiet for once', 'Read the fire instructions again', 'Practise a face for the meeting',
+] as const;
+
+/** The rules in full for whoever is new here, and after that only the numbers. */
+const NEWCOMER = 5;
+function trayWords({ day }: SimState, done: number, promised: number): string {
+  const count = `${done} done, ${promised} promised.`;
+  if (day > NEWCOMER) return `${count} ${TICKET_MINUTES} minutes each.`;
+  return `${count} Any one you like. Each takes about ${TICKET_MINUTES} minutes of the day. After the third the boss says to leave some for tomorrow.`;
+}
+
 const SLUMP: Record<string, Omit<Choice, 'run'>> = {
   coffee: { label: 'Coffee', note: '10 min · A little energy' },
   walk: { label: 'Once around the block', note: '20 min · Fresh head, if the air agrees' },
@@ -248,7 +261,7 @@ export class Desk {
     const sit = this.plain('Type slowly · stop any time', () => { this.dialog.close(); this.run('office:sit'); });
     const news = bubbleSign(state) ?? signFor(state)?.sign;
     this.show(`In-tray · ${companyFor(state).duty}`, 'is-tray',
-      el('p', 'pc-words', `${done} done, ${promised} promised. Any one you like. Each takes about ${TICKET_MINUTES} minutes of the day. After the third the boss says to leave some for tomorrow.`),
+      el('p', 'pc-words', trayWords(state, done, promised)),
       el('div', 'pc-list', ...lines), el('div', 'pc-foot', skip, sit), news ? el('p', 'pc-news', `Notice board: ${news}.`.replace('..', '.')) : '');
     lines[next]?.focus();
     if (next < 0) skip.focus();
@@ -416,8 +429,16 @@ export class Desk {
         { label: 'One more ticket', note: `${TICKET_MINUTES} min · Looks good in the file`, run: () => this.overtime() },
       ]);
     }
-    const early = state.minuteOfDay < startMinute;
-    this.ask('Locked', early ? `The system wakes up at ${formatClock(startMinute)}. It needs that.` : `The system went home at ${formatClock(endMinute)}.`, [{ label: 'Get up', main: true, run: () => this.dialog.close() }]);
+    if (state.zone === 'office' && state.minuteOfDay < startMinute) return this.tooEarly(startMinute);
+    this.ask('Locked', state.minuteOfDay < startMinute ? `The system wakes up at ${formatClock(startMinute)}. It needs that.` : `The system went home at ${formatClock(endMinute)}.`, [{ label: 'Get up', main: true, run: () => this.dialog.close() }]);
+  }
+
+  private tooEarly(start: number): void {
+    const { day } = this.state!;
+    this.ask('Locked', `The system wakes up at ${formatClock(start)}. It needs that.`, [
+      { label: EARLY[day % EARLY.length], note: `Until ${formatClock(start)}`, main: true, run: () => { this.run('office:wait'); if (this.open) this.desktop(); } },
+      { label: 'Get up', run: () => this.dialog.close() },
+    ]);
   }
 
   private overtime(): void {

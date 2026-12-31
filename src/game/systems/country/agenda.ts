@@ -1,8 +1,12 @@
-import { HOLES, place, SPOTS, STRIP, STRIPS } from '../../art/country/plan.ts';
+import { METER, PLACES } from '../../art/country/acres.ts';
+import { HOLES, place, SPOTS, STRIP } from '../../art/country/plan.ts';
 import type { IconId } from '../../art/icons.ts';
 import { rupees } from '../../format.ts';
-import { CROP_IDS, didToday, everDid, FARM_ASSET, farmOf, leased, mine } from '../../life/farm.ts';
-import { canSow, CROPS, inStore, phaseOf, ripeOn, thirsty } from '../../life/farm/crops.ts';
+import { CROP_IDS, didToday, everDid, FARM_ASSET, farmOf, mine, stripOf, workable } from '../../life/farm.ts';
+import { canSow, CROPS, inStore, phaseOf, ripeOn } from '../../life/farm/crops.ts';
+import { penalty, visitor } from '../../life/farm/hook.ts';
+import { owing, powerOf } from '../../life/farm/power.ts';
+import { feel, thirsty } from '../../life/farm/soil.ts';
 import { nextStage, WEDDING, weddingAsked } from '../../life/farm/house.ts';
 import { holding } from '../../life/loans.ts';
 import { accountantAt, auctioned, PLOT_PRICE, plotStep, readyForOffer, type PlotStep } from '../../life/farm/plot.ts';
@@ -91,20 +95,31 @@ const PLOT: Record<PlotStep, Entry> = {
   owner: house,
 };
 
+/** A notice, or a bill that will not wait much longer. */
+function meter(state: SimState): Todo | null {
+  if (visitor(state)?.notice) return { title: 'A notice on the meter pole', detail: rupees(penalty(state)), icon: 'farm-jeep', at: METER };
+  const { bill, cut } = powerOf(state);
+  if (!bill || (!cut && bill.dueOn - state.day > 2)) return null;
+  return { title: cut ? 'The farm line is cut' : 'The farm’s power bill', detail: `${rupees(owing(state))}, at the pole or in the Farm app`, icon: 'farm-meter', at: METER };
+}
+
 /** What the strips are asking for, most urgent first. */
 function chores(state: SimState): Todo[] {
-  if (!leased(state)) return [];
-  const todos = farmOf(state).strips.map((strip, i): Todo | null => {
-    const at = { x: STRIP.x + STRIP.w - 8, y: STRIPS[i] + 24 };
+  const strips = workable(state);
+  const todos = strips.map((i): Todo | null => {
+    const strip = stripOf(state, i);
+    const at = { x: PLACES[i].x + STRIP.w - 8, y: PLACES[i].y + 24 };
     const phase = phaseOf(strip, state.day);
     const name = strip.crop ? CROPS[strip.crop].name : '';
     if (phase === 'ripe' || phase === 'over') return { title: `${name}, ready to cut`, detail: phase === 'over' ? 'It has waited long enough' : `It waits until day ${ripeOn(strip) + CROPS[strip.crop!].waits}`, icon: strip.crop!, at };
-    if (thirsty(strip, state.day)) return { title: `${name} wants water`, detail: 'Open the ditch', icon: strip.crop!, at };
+    if (thirsty(state, i)) return { title: `Water the ${name.toLowerCase()}`, detail: feel(state, i) === 'dry' ? 'It is already drooping' : 'Today', icon: strip.crop!, at };
+    if (feel(state, i) === 'soaked') return { title: `${name} stands in water`, detail: 'Let some out', icon: strip.crop!, at };
     if (phase === 'ploughed') return CROP_IDS.some(id => canSow(state.day, id)) ? { title: 'Sow the strip', detail: 'Before the furrows close', icon: 'farm', at } : null;
     return phase === 'bare' ? { title: 'Plough a strip', detail: 'Queenie is by the gate', icon: 'tractor', at } : null;
   });
+  todos.unshift(meter(state));
   const sacks = inStore(state);
-  if (sacks) todos.unshift({ title: 'Sacks to Sweetwell', detail: ringOpen(state) ? 'The traders are there now' : 'Traders Wed from 4 PM, scale daily 9 to 2', icon: 'sacks', at: SPOTS.scale });
+  if (sacks && strips.length) todos.unshift({ title: 'Sacks to Sweetwell', detail: ringOpen(state) ? 'The traders are there now' : 'Traders Wed from 4 PM, scale daily 9 to 2', icon: 'sacks', at: SPOTS.scale });
   return todos.filter((todo, i): todo is Todo => todo !== null && todos.findIndex(other => other?.title === todo.title) === i);
 }
 

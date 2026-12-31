@@ -3,7 +3,13 @@ import { overnight } from '../life/farm/night.ts';
 import { has, nameHouse } from '../life/farm/house.ts';
 import { mark, plotStep } from '../life/farm/plot.ts';
 import { roadStep } from '../life/farm/road.ts';
+import { litresCarried, setLitres } from '../life/farm/water.ts';
 import { farmOf, patchFarm } from '../life/farm.ts';
+import { markLine, type FieldId } from '../life/farm/acres.ts';
+import { buyGear, leaveOn, turnDial, type Buy } from '../life/farm/gear.ts';
+import { payPenalty, visitor } from '../life/farm/hook.ts';
+import { applyForLine, dark, payFarmBill } from '../life/farm/power.ts';
+import type { AcreId } from '../art/country/acres.ts';
 import { MARKET_ROAD } from '../surface.ts';
 import { STAGES, stageAt } from '../places.ts';
 import { powerCut, skyAt } from '../weather.ts';
@@ -11,6 +17,7 @@ import { animals } from './country/animals.ts';
 import { building } from './country/building.ts';
 import { Compass } from './country/compass.ts';
 import { Exits } from './country/exits.ts';
+import { farmland } from './country/farmland.ts';
 import { fieldwork } from './country/fieldwork.ts';
 import { flocks } from './country/flocks.ts';
 import { flood } from './country/flood.ts';
@@ -30,6 +37,7 @@ import { Tractor } from './country/tractor.ts';
 import { Train } from './country/train.ts';
 import { buildWayOut } from './country/wayout.ts';
 import { wayside } from './country/wayside.ts';
+import { wells } from './country/wells.ts';
 import { Works } from './country/work/task.ts';
 import { Hands } from './gali/hands.ts';
 import type { SimState } from '../types.ts';
@@ -47,7 +55,7 @@ const ROADWORKS = ['digging', 'roller', 'opening'];
 /** Everything that goes on out there. */
 function life(land: Land): Part[] {
   const tractor = new Tractor(land);
-  return [tractor, fieldwork(land, tractor), marketplace(land, tractor), roadCase(land), plotCase(land), building(land), living(land), animals(land), tollCow(land), flocks(land), wayside(land), pastimes(land), flood(land)];
+  return [tractor, fieldwork(land, tractor), marketplace(land, tractor), roadCase(land), plotCase(land), building(land), living(land), animals(land), tollCow(land), flocks(land), wayside(land), pastimes(land), wells(land), flood(land), farmland(land)];
 }
 
 /** Everything out there, once he has been near it. */
@@ -87,7 +95,7 @@ export function createCountry(world: World): System {
     if (!built) return;
     const { day, minuteOfDay } = world.state;
     const { lamps } = lightAt(day, minuteOfDay, skyAt(day, minuteOfDay));
-    const power = powerCut(day, minuteOfDay) ? 0 : lamps;
+    const power = powerCut(day, minuteOfDay) || dark(world.state) ? 0 : lamps;
     built.land.stage.light(power);
     built.highway.light(lamps);
     built.train.light(lamps);
@@ -114,6 +122,7 @@ export function createCountry(world: World): System {
     inside = false;
     compass.hide();
     built?.land.works.drop();
+    for (const part of built?.parts ?? []) part.leave?.();
     built?.land.hands.drop();
     built?.highway.hide();
     built?.train.hide();
@@ -133,7 +142,17 @@ export function createCountry(world: World): System {
     train.update(dt);
   }
 
+  /** Told as `field:what`. */
+  const split = (arg: string): [AcreId, string] => arg.split(':') as [AcreId, string];
+
   const COMMANDS: Record<string, (state: SimState, arg: string) => SimState> = {
+    'farm:deed': (state, arg) => markLine(state, split(arg)[0] as FieldId, split(arg)[1]),
+    'farm:gear': (state, arg) => buyGear(state, split(arg)[0], split(arg)[1] as Buy),
+    'farm:dial': (state, arg) => turnDial(state, split(arg)[0], Number(split(arg)[1])),
+    'farm:tonight': (state, arg) => leaveOn(state, split(arg)[0], split(arg)[1] === 'on'),
+    'farm:join': applyForLine,
+    'farm:bill': payFarmBill,
+    'farm:penalty': state => visitor(state)?.notice ? payPenalty(state) : state,
     'farm:mark': (state, label) => plotStep(state) === 'papers' ? mark(state, label) : state,
     'farm:name': (state, name) => has(state, 'room') ? nameHouse(state, name) : state,
   };
@@ -161,6 +180,8 @@ export function createCountry(world: World): System {
     update(dt) {
       const now = here();
       if (now !== inside) now ? arrive() : leave();
+      // Only out here does anybody carry buckets. He has no place in the world yet when all this is created.
+      else if (!now && litresCarried(world.state)) world.apply(state => setLitres(state, 0));
       exits.update(now);
       if (now) return live(built!, dt);
       // The game was saved in there, and nobody has put up the walls yet.

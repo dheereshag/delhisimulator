@@ -32,6 +32,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ''
   return element;
 }
 
+/** A name and, quieter behind it on the same line, what there is to say about it. Only what does not fit goes on to a second line. */
+export function inOneLine(name: string, detail?: Child, className = ''): HTMLElement {
+  const gap = /[.!?:…”]$/.test(name) ? ' ' : ' · ';
+  return el('span', className, name, detail && el('span', 'font-normal opacity-80', gap, detail));
+}
+
 export function icon(id: string, className = 'size-5'): HTMLImageElement {
   const image = el('img', className + ' shrink-0 [image-rendering:pixelated]');
   image.src = iconUrl(optionIcon(id, Object.hasOwn(icons, id) ? id as IconId : undefined));
@@ -49,7 +55,7 @@ export function bar(value: number, color = '#f0a13c', className = 'h-1.5'): HTML
 
 export function button(label: Child | Child[], onClick: () => void, { disabled = false, primary = false, className = '' } = {}): HTMLButtonElement {
   const look = primary ? 'bg-amber text-ink hover:brightness-110' : 'bg-white/70 text-ink hover:bg-amber/40';
-  const element = el('button', `${look} cursor-pointer rounded-lg border-2 border-ink px-2.5 py-1 text-left text-xs font-bold ` +
+  const element = el('button', `${look} cursor-pointer rounded-lg border-2 border-ink px-2 py-0.5 text-left text-[11.5px] font-bold ` +
     `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-default disabled:opacity-45 ${className}`);
   element.type = 'button';
   element.disabled = disabled;
@@ -58,11 +64,12 @@ export function button(label: Child | Child[], onClick: () => void, { disabled =
   return element;
 }
 
-/** A row on a phone screen: picture, title with a line below it, and something at the end. */
+/** A row on a phone screen: picture, title with a few quieter words behind it, and something at the end. */
 export function row(iconId: string | null, title: string, detail?: Child, end?: Child): HTMLElement {
-  return el('div', 'flex items-center gap-2 rounded-xl bg-white/60 px-2 py-1.5',
-    iconId && icon(iconId, 'size-7'),
-    el('div', 'min-w-0 flex-1 leading-tight', el('div', 'text-xs font-bold', title), detail && el('div', 'text-[11px] font-normal text-ink/75', detail)),
+  const text = typeof detail === 'string' ? [inOneLine(title, detail)] : [title, detail && el('div', 'font-normal text-ink/75', detail)];
+  return el('div', 'flex items-center gap-2 rounded-lg bg-white/60 px-2 py-1',
+    iconId && icon(iconId, 'size-5'),
+    el('div', 'min-w-0 flex-1 text-[11px] leading-tight font-bold', ...text),
     end);
 }
 

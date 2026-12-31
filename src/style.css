@@ -70,22 +70,27 @@ body {
     1px 1px 0 #000;
 }
 
+/* Light enough to look through, dark enough to read on. */
 .hud-panel {
-  @apply absolute top-2 rounded-lg border border-white/20 bg-[#171723]/90 shadow-md;
+  @apply absolute top-1.5 rounded-md bg-[#171723]/75 px-2 py-1 text-[11px] leading-tight whitespace-nowrap tabular-nums;
 }
 
-[data-hud="air"] { width: min(168px, 40vw); }
-[data-hud="status"] { width: min(204px, 52vw); }
+[data-hud="air"] { @apply flex gap-2.5; }
+[data-hud="status"] { @apply grid gap-0.5; width: min(252px, 60vw); }
 [data-hud="status"] button { pointer-events: auto; }
 [data-hud="status"]:has([data-hud="details"][hidden]) { width: auto; }
 
-.hud-header {
-  @apply flex flex-1 items-center gap-1.5 px-2 py-1 text-xs leading-tight whitespace-nowrap tabular-nums;
-}
+/* Everything about one thing stays on one line. */
+.hud-line { @apply flex items-center gap-1.5; }
 
-.hud-info {
-  @apply border-t border-white/15 px-2 py-1 text-[11px] leading-tight tabular-nums;
-}
+/* What somebody says, or what he can do. A menu grows until each option fits on its line. */
+.bubble { @apply relative max-w-[min(16rem,94vw)] rounded-lg border-2 border-ink bg-paper px-2 py-1.5 text-xs leading-tight text-ink shadow-[0_2px_0_#0005]; }
+.bubble.is-menu { @apply w-max max-w-[min(30rem,94vw)]; }
+.bubble.is-menu [data-hud="speech"] { width: 0; min-width: 100%; }
+
+.settings { @apply pointer-events-auto m-auto max-h-[94dvh] w-[min(94vw,470px)] overflow-y-auto rounded-xl border-2 border-ink bg-paper p-3 text-[11px] leading-snug text-ink backdrop:bg-black/50; }
+.settings[open] { @apply grid gap-2; }
+.settings-keys { @apply grid grid-cols-[auto_1fr_auto_1fr] items-center gap-x-2 gap-y-1 whitespace-nowrap; }
 
 .dial {
   position: relative;
@@ -119,13 +124,8 @@ body {
 }
 
 @media (max-width: 440px) {
-  .hud-header {
-    @apply flex-wrap gap-1 px-1 text-[10px];
-  }
-
-  .hud-info {
-    @apply px-1 text-[10px];
-  }
+  .hud-panel { @apply px-1; }
+  .settings-keys { @apply grid-cols-[auto_1fr]; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -139,22 +139,22 @@ body {
 }
 
 .mini-map {
-  @apply pointer-events-auto absolute bottom-2 left-2 cursor-pointer text-[10px];
+  @apply pointer-events-auto absolute bottom-1.5 left-1.5 cursor-pointer text-[11px];
 }
 
 .mini-viewport {
-  @apply relative mx-auto block aspect-square w-[clamp(78px,14dvh,116px)] overflow-hidden rounded-full border-2 border-white/60 bg-[#232534] shadow-md;
+  @apply relative mx-auto block aspect-square w-[clamp(64px,10dvh,92px)] overflow-hidden rounded-full border border-white/60 bg-[#232534] shadow-md;
 }
 .mini-map:hover .mini-viewport { @apply border-amber; }
 .mini-label {
-  @apply relative mx-auto -mt-2 block w-fit max-w-36 rounded-lg border border-white/25 bg-[#171723]/95 px-2 py-0.5 leading-tight;
+  @apply relative mx-auto -mt-1.5 block w-fit max-w-40 truncate rounded-md bg-[#171723]/85 px-1.5 py-px leading-tight;
 }
 
 .title-screen { @apply fixed inset-0 z-50 overflow-hidden bg-[#231d47] font-bold; transition: opacity 500ms ease-in 350ms; }
 .title-screen.leaving { opacity: 0; pointer-events: none; }
-.title-menu { @apply absolute top-1/2 left-[max(5vw,16px)] grid w-[min(90vw,380px)] -translate-y-1/2 gap-3; }
+.title-menu { @apply absolute top-1/2 left-[max(5vw,16px)] grid w-[min(90vw,380px)] -translate-y-1/2 gap-2; }
 .title-menu button:not(.bg-amber) { @apply bg-paper; }
-.title-logo { @apply w-full [image-rendering:pixelated]; animation: title-in 700ms cubic-bezier(.2, 1.5, .5, 1); }
+.title-logo { @apply w-80 max-w-full [image-rendering:pixelated]; animation: title-in 700ms cubic-bezier(.2, 1.5, .5, 1); }
 @keyframes title-in { from { transform: translateY(-40px) scale(.9); opacity: 0; } }
 
 /* The tenant form. He stands beside it in a wide window and above it in a narrow one. */
@@ -162,51 +162,49 @@ body {
 .creator.leaving { opacity: 0; }
 .creator-stage { @apply absolute inset-0 overflow-hidden; }
 .creator-stage canvas { @apply absolute top-0 left-0 max-w-none [image-rendering:pixelated]; }
-.creator-remark { @apply absolute bottom-6 left-7 grid max-w-[46vw] text-lg leading-snug font-medium text-paper; }
-.creator-remark span { @apply text-sm text-bulb; }
-.creator-paper { @apply absolute inset-y-0 right-0 flex w-[45vw] max-w-160 items-center py-5 pr-8 pl-2; }
-.creator-sheet { @apply relative flex max-h-full w-full flex-col bg-form px-7 pt-5 pb-5; box-shadow: 9px 9px 0 var(--color-copy); }
-.creator-title { @apply border-b-4 border-double border-carbon pb-1.5 font-hud text-4xl leading-none; }
+.creator-remark { @apply absolute bottom-6 left-7 grid max-w-[46vw] text-[15px] leading-snug font-medium text-paper; }
+.creator-remark span { @apply text-xs text-bulb; }
+.creator-paper { @apply absolute inset-y-0 right-0 flex w-[38vw] max-w-120 items-center py-4 pr-6 pl-2; }
+.creator-sheet { @apply relative flex max-h-full w-full flex-col bg-form px-5 pt-3.5 pb-3.5; box-shadow: 6px 6px 0 var(--color-copy); }
+.creator-title { @apply border-b-4 border-double border-carbon pb-1 font-hud text-2xl leading-none; }
 .creator-lines { @apply -mx-2 min-h-0 overflow-y-auto overscroll-contain px-2; }
-.creator-line { @apply grid min-h-11 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-2 border-b border-carbon/25 py-1; }
-.creator-label { @apply text-sm; }
-.creator-note { @apply border-b border-carbon/25 py-1.5 pl-28 text-[13px] leading-snug text-balance; }
+.creator-line { @apply grid min-h-8.5 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-2 border-b border-carbon/25 py-0.5; }
+.creator-label { @apply text-xs; }
+.creator-note { @apply border-b border-carbon/25 py-1 text-[11.5px] leading-snug; }
 .creator :is(button, input, [tabindex]) { @apply focus:outline-3 focus:outline-offset-2 focus:outline-carbon; }
 
-.creator-name { @apply h-9 w-full border-2 border-carbon/45 bg-transparent px-2.5 text-lg font-semibold placeholder:text-carbon/55; }
-.creator-stepper { @apply grid h-9 grid-cols-[2.25rem_1fr_2.25rem] items-stretch; }
-.creator-arrow { @apply cursor-pointer bg-carbon/10 text-2xl leading-none hover:bg-carbon hover:text-form; }
-.creator-value { @apply self-center text-center text-lg leading-none font-semibold; }
+.creator-name { @apply h-7 w-full border-2 border-carbon/45 bg-transparent px-2 text-sm font-semibold placeholder:text-carbon/55; }
+.creator-stepper { @apply grid h-7 grid-cols-[1.75rem_1fr_1.75rem] items-stretch; }
+.creator-arrow { @apply cursor-pointer bg-carbon/10 text-lg leading-none hover:bg-carbon hover:text-form; }
+.creator-value { @apply self-center text-center text-sm leading-none font-semibold; }
 
 .creator-swatches { @apply flex justify-between; }
-.creator-swatch { @apply relative h-10 max-w-10 flex-1 cursor-pointer; }
+.creator-swatch { @apply relative h-7.5 max-w-7.5 flex-1 cursor-pointer; }
 .creator-patch { @apply absolute inset-1 border-2 border-carbon; }
-.creator-swatch span { @apply absolute right-0 bottom-0 grid size-4 place-items-center bg-form text-[13px] leading-none font-semibold; }
+.creator-swatch span { @apply absolute right-0 bottom-0 grid size-3.5 place-items-center bg-form text-[11px] leading-none font-semibold; }
 .creator-swatch:hover .creator-patch { @apply inset-0.5; }
 .creator-swatch[aria-checked='true'] .creator-patch { @apply inset-0.5 outline-4 outline-stamp; }
 .creator-swatch[aria-checked='true'] span { @apply -right-1 -bottom-1 bg-stamp text-form; }
 
-.creator-pasts { @apply grid grid-cols-2 gap-x-2; }
-.creator-past { @apply flex cursor-pointer gap-2 px-1 py-1 text-left text-[15px] leading-tight font-semibold hover:bg-carbon/10; }
-.creator-past small { @apply block text-[13px] font-normal; }
-.creator-tick { @apply relative mt-0.5 size-3.5 shrink-0 border-2 border-carbon; }
+.creator-pasts { @apply grid; }
+.creator-past { @apply flex cursor-pointer items-center gap-2 px-1 py-0.5 text-left text-xs leading-tight whitespace-nowrap font-semibold hover:bg-carbon/10; }
+.creator-past small { @apply text-xs font-normal; }
+.creator-tick { @apply relative size-3 shrink-0 border-2 border-carbon; }
 .creator-past[aria-checked='true'] .creator-tick::after { @apply absolute -inset-1 bg-stamp; content: ''; clip-path: polygon(8% 48%, 26% 34%, 42% 56%, 86% 0, 100% 14%, 44% 92%); }
 
-.creator-buttons { @apply flex justify-end gap-3 pt-4; }
-.creator-button { @apply h-11 cursor-pointer border-2 border-carbon px-5 text-base font-semibold hover:bg-carbon/10; }
-.creator-go { @apply bg-carbon px-9 text-lg text-form hover:bg-carbon hover:opacity-90; }
-.creator-stamp { @apply pointer-events-none invisible absolute right-10 bottom-24 -rotate-9 border-6 border-stamp px-5 py-2 font-hud text-6xl leading-none font-normal text-stamp; }
+.creator-buttons { @apply flex justify-end gap-2 pt-3; }
+.creator-button { @apply h-8 cursor-pointer border-2 border-carbon px-3.5 text-sm font-semibold hover:bg-carbon/10; }
+.creator-go { @apply bg-carbon px-6 text-sm text-form hover:bg-carbon hover:opacity-90; }
+.creator-stamp { @apply pointer-events-none invisible absolute right-8 bottom-16 -rotate-9 border-4 border-stamp px-4 py-1.5 font-hud text-4xl leading-none font-normal text-stamp; }
 .stamped .creator-stamp { visibility: visible; animation: stamp-down 130ms ease-in; }
 .stamped .creator-sheet { animation: paper-jump 110ms steps(2) 130ms; }
 @keyframes stamp-down { from { transform: scale(2); opacity: 0; } }
 @keyframes paper-jump { 50% { transform: translateY(2px); } }
 
 @media (max-width: 1180px) {
-  .creator-paper { @apply w-[50vw]; }
-  .creator-sheet { @apply px-5; }
+  .creator-paper { @apply w-[46vw]; }
+  .creator-sheet { @apply px-4; }
   .creator-line { @apply grid-cols-[4.75rem_minmax(0,1fr)]; }
-  .creator-label { @apply text-[13px]; }
-  .creator-note { @apply pl-21; }
 }
 
 @media (max-width: 859px) {
@@ -215,10 +213,9 @@ body {
   .creator-remark { @apply top-2 bottom-auto left-3 max-w-[60vw] text-[15px] outlined; }
   .creator-paper { @apply static min-h-0 w-full min-w-0 max-w-none p-0; }
   .creator-sheet { @apply h-full px-4 pt-3 pb-3; box-shadow: 0 -6px 0 var(--color-copy); }
-  .creator-title { @apply text-2xl; }
-  .creator-note { @apply pl-0; }
   .creator-buttons { @apply pt-3; }
   .creator-button { @apply px-3; }
+  .creator-past { @apply whitespace-normal; }
   .creator-go { @apply flex-1 px-4; }
 }
 
@@ -226,17 +223,11 @@ body {
   .creator-paper, .creator-remark { zoom: 1.3; }
 }
 
-@media (max-height: 740px) {
-  .creator-line { @apply min-h-10 py-0.5; }
-  .creator-paper { @apply py-2; }
-  .creator-sheet { @apply pt-3 pb-3; }
-}
-
 /* A scene with a friend: the bars of a cinema, with what nobody says written in the lower one. */
 .told { @apply pointer-events-none absolute inset-0 overflow-hidden; }
 .told-bar { @apply absolute inset-x-0 grid place-items-center bg-[#171723] px-24 text-center transition-transform duration-300 ease-out; }
-.told-title { @apply top-0 h-9 -translate-y-full text-xs text-amber; }
-.told-text { @apply bottom-0 h-24 translate-y-full text-[15px] leading-snug text-paper; }
+.told-title { @apply top-0 h-7 -translate-y-full text-xs text-amber; }
+.told-text { @apply bottom-0 h-18 translate-y-full text-[13px] leading-snug text-paper; }
 .told-key { @apply absolute right-4 bottom-2.5 text-[11px] text-white/80; }
 .telling .told-bar { @apply translate-y-0; }
 .telling > :is(.hud-panel, .mini-map, .phone-button, .hud-goals) { visibility: hidden; }
@@ -245,27 +236,28 @@ body {
 .playing > :is(.hud-panel, .mini-map, .phone-button, .hud-goals, [data-hud='prompt'], [data-hud='jail']), .playing:not(.spoken) > [data-hud='popup'] { display: none; }
 
 .hud-goals {
-  @apply absolute top-32 right-2 w-[min(204px,46vw)] divide-y divide-white/10 rounded-lg border border-white/20 bg-[#171723]/85 shadow-md;
+  @apply absolute right-2 w-fit max-w-[min(400px,60vw)] rounded-md bg-[#171723]/75 text-[11px] leading-tight;
+  top: var(--below-status, 56px);
 }
 .hud-goals.empty { display: none; }
 /* Beside the small map, off whatever he has to look at. */
-.hud-goals.aside { @apply top-auto right-auto bottom-2 left-40; }
+.hud-goals.aside { @apply top-auto right-auto bottom-1.5 left-44; }
 
 .phone-button {
-  @apply pointer-events-auto absolute right-2 bottom-2 cursor-pointer rounded-lg border border-white/25 bg-[#171723]/95 px-3 py-1.5 text-[11px] hover:border-amber;
+  @apply pointer-events-auto absolute right-2 bottom-1.5 cursor-pointer rounded-md border border-transparent bg-[#171723]/75 px-2 py-0.5 text-[11px] hover:border-amber;
 }
 .phone-button b {
-  @apply absolute -top-2 -right-1 grid min-w-5 place-items-center rounded-full border-2 border-[#171723] bg-[#d4524a] px-1 text-[10px];
+  @apply ml-1 inline-grid min-w-4 place-items-center rounded-full bg-[#d4524a] px-1 text-[10px] leading-4;
 }
 /* Something new that nobody is waiting for. */
 .news-dot, .phone-button b.news-dot { @apply absolute -top-1 -right-1 block size-3 min-w-0 rounded-full border-2 border-[#171723] bg-amber p-0; }
 
 .phone-button.ringing { @apply border-amber text-amber; }
-.toasts { @apply pointer-events-none absolute right-2 bottom-12 z-20 grid justify-items-end gap-1.5; }
-.toast { @apply flex max-w-[min(92vw,19rem)] items-center gap-2 rounded-xl border-2 border-l-8 border-ink bg-paper px-2.5 py-1.5 text-ink shadow-[0_3px_0_#0006]; }
+.toasts { @apply pointer-events-none absolute right-2 bottom-9 z-20 grid justify-items-end gap-1; }
+.toast { @apply flex max-w-[min(92vw,21rem)] items-center gap-1.5 rounded-lg border-2 border-l-6 border-ink bg-paper px-2 py-1 text-[11px] leading-tight text-ink shadow-[0_2px_0_#0006]; }
 
 .phone {
-  @apply m-auto h-[min(94dvh,640px)] w-[min(94vw,360px)] overflow-hidden rounded-[28px] border-4 border-[#0e0d14] bg-[#272431] p-0 text-ink shadow-2xl backdrop:bg-black/50;
+  @apply m-auto h-[min(92dvh,580px)] w-[min(94vw,360px)] overflow-hidden rounded-[26px] border-3 border-[#0e0d14] bg-[#272431] p-0 text-ink shadow-2xl backdrop:bg-black/50;
 }
 .phone[open] { @apply flex flex-col outline-none; animation: phone-up 220ms ease-out; }
 @keyframes phone-up { from { transform: translateY(60px) rotate(2deg); opacity: 0; } }
@@ -446,6 +438,9 @@ button.bill-row:not(:disabled) { @apply cursor-pointer hover:bg-graphite/15; }
 .enamel-button.is-strong { @apply border-[#1b2530] bg-amber py-2 text-[18px] hover:brightness-105 disabled:bg-[#c2cacf]; }
 @media (max-width: 760px) { .enamel[open] { @apply grid-cols-1 overflow-y-auto; } }
 @media (prefers-reduced-motion: reduce) { .enamel[open], .enamel-way { animation: none; } }
+
+/* The large papers and boards are drawn for a large screen, and leave some of the street in sight. */
+.bill, .enamel, .trunkleaf, .felt, .gym-sheet { zoom: 0.9; }
 
 /* The photo album: black card, white pencil, prints with a border. */
 .album { @apply min-h-full bg-[#2b302d] p-3 text-[#f2efe4]; }

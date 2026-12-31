@@ -10,10 +10,10 @@ import { FESTIVAL_ATLAS } from './show.ts';
 const along = (from: Point, to: Point, count: number): Point[] =>
   Array.from({ length: count }, (_, i) => ({ x: from.x + (to.x - from.x) * i / (count - 1), y: from.y + (to.y - from.y) * i / (count - 1) }));
 
-/** Down the inner lane, round the corner and along to Kanta's step, in the order in which he meets them. */
+/** Along the south wall from his gate to the turning, in the order in which he meets them. */
 const ROW: readonly Point[] = [
-  ...along({ x: 104, y: 176 }, { x: 150, y: 176 }, 2), ...along({ x: 226, y: 176 }, { x: 410, y: 176 }, 7),
-  ...along({ x: 434, y: 200 }, { x: 434, y: 326 }, 5), ...along({ x: 462, y: 378 }, { x: 536, y: 378 }, 4), ...along({ x: 630, y: 378 }, { x: 700, y: 378 }, 3),
+  ...along({ x: 104, y: 204 }, { x: 194, y: 204 }, 4), ...along({ x: 246, y: 204 }, { x: 316, y: 204 }, 3), ...along({ x: 394, y: 204 }, { x: 536, y: 204 }, 7),
+  ...along({ x: 564, y: 204 }, { x: 588, y: 204 }, 2), ...along({ x: 630, y: 204 }, { x: 704, y: 204 }, 4),
 ].map(place);
 
 const REACH = 15;

@@ -42,5 +42,5 @@ export const ROOMS: Record<RoomId, Room> = {
   marble: { width: 780, wall: 124, door: 390, seller: { x: 440, y: 196 }, desk: { x: 390, y: 172 }, stands: [stand('envoy', 150, 214, SOUTH_EAST), stand('comet', 560, 214, SOUTH_WEST), stand('salon', 688, 214, WEST)] },
 };
 
-/** Where a car waits for him: on the main road beside the mouth of the lane, past the two iron posts. */
-export const KERBSIDE = { x: 214, y: 320 } as const;
+/** Where a car waits for him: at the kerb on the other side of the mouth of the lane, since the stand is for two wheels. */
+export const KERBSIDE = { x: 58, y: 328 } as const;

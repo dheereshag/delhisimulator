@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { SCOOTER_START } from '../places.ts';
 import type { SimState } from '../types.ts';
 import { energyPrice, isElectric, modelOf, MODEL_IDS, PX_PER_100KM, type ModelId, type VehicleModel } from './garage/catalogue.ts';
 import { SITTER_IDS, type SitterId } from './garage/company.ts';
@@ -25,7 +26,7 @@ const ownedSchema = z.object({
   fuel: z.number().min(0).default(0),
   wear: z.number().min(0).max(100).default(0),
   damage: damageSchema.default({ belt: false, lamp: false, mirror: false }),
-  at: pointSchema.default({ x: 190, y: 330 }),
+  at: pointSchema.default({ ...SCOOTER_START }),
   heading: z.number().default(-0.5),
   /** On the clock, which a used one has already run up. */
   km: z.number().min(0).default(0),
@@ -41,7 +42,7 @@ const ownedSchema = z.object({
 });
 export type Owned = z.infer<typeof ownedSchema>;
 
-const newScooter = (): Owned => ownedSchema.parse({ key: OLD_SCOOTER, model: 'step', from: 'used', insured: 60 });
+const newScooter = (): Owned => ownedSchema.parse({ key: OLD_SCOOTER, model: 'step', from: 'used', insured: 60, at: SCOOTER_START, heading: Math.PI / 2 });
 
 export const garageSchema = z.object({
   owned: z.array(ownedSchema).default(() => [newScooter()]),

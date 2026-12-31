@@ -45,6 +45,7 @@ test('animals vary their routes, pause, and travel far without walking through s
       farthest = Math.max(farthest, Math.abs(start.x - image.x));
       assert.ok(image.x >= body.halfWidth && image.x <= WORLD_WIDTH - body.halfWidth);
       assert.ok(start.y < 380 ? image.y >= 316 && image.y <= 346 : image.y >= 421 && image.y <= 444);
+      if (image.texture.key === 'bull') assert.ok(image.x >= 330, 'it leaves the scooter stand alone');
       assert.equal(body.x, image.x);
       assert.equal(body.y, image.y - body.height / 2);
       assert.equal(overlapRect(body.x - body.halfWidth, image.y - body.height, body.width, body.height).length, 0);

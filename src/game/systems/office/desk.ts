@@ -1,4 +1,4 @@
-import { finishTicket, idle, overtime, skip } from '../../work.ts';
+import { finishTicket, idle, overtime, skip, waitForWork } from '../../work.ts';
 import { study } from '../../career.ts';
 import { companyFor, employed } from '../../companies.ts';
 import { applyEffects } from '../../life/effects.ts';
@@ -78,6 +78,10 @@ export class DeskWork {
 
   overtime(arg?: string): void {
     this.world.apply((state) => overtime(state, ...pair(arg))?.state ?? state);
+  }
+
+  wait(): void {
+    this.world.apply(waitForWork);
   }
 
   skip(): void {

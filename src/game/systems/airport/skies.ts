@@ -18,7 +18,7 @@ const HEIGHT = 46;
 const between = (low: number, high: number): number => low + Math.random() * (high - low);
 
 /** One that is on its way somewhere, high enough to be a shadow first and a sound afterwards. */
-interface Crossing { body: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; lamp: Phaser.GameObjects.Image; vx: number; vy: number; far: number }
+interface Crossing { body: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; lamp: Phaser.GameObjects.Image; vx: number; vy: number; far: number; reach: number }
 
 /** One that comes down behind the wall. */
 export interface Landing { id: PlaneId; body: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; lamp: Phaser.GameObjects.Image; clock: number; down: boolean }
@@ -64,11 +64,12 @@ export class Skies {
     const angle = (Math.random() < 0.5 ? 0 : Math.PI) + between(-0.45, 0.45);
     const aim = { x: x + between(-90, 90), y: y + between(-80, 60) };
     const [vx, vy] = [Math.cos(angle) * SPEED, Math.sin(angle) * SPEED];
-    const at = { x: aim.x - Math.cos(angle) * REACH, y: aim.y - Math.sin(angle) * REACH };
+    const reach = Math.max(REACH, world.scene.cameras.main.worldView.width / 2 + 180);
+    const at = { x: aim.x - Math.cos(angle) * reach, y: aim.y - Math.sin(angle) * reach };
     const body = prop(world, `fly-${this.next}`, at, DEPTH_AIR + 2).setOrigin(0.5).setRotation(angle);
     const shade = prop(world, 'fly-shadow', at, DEPTH_CEILING - 2).setOrigin(0.5).setRotation(angle);
     const lamp = prop(world, 'blink', at, DEPTH_AIR + 3).setOrigin(0.5);
-    this.crossing = { body, shade, lamp, vx, vy, far: 0 };
+    this.crossing = { body, shade, lamp, vx, vy, far: 0, reach };
     this.wait = EVERY.from + Math.random() * EVERY.spread;
     this.dim(this.crossing);
     world.audio.cue('plane', { volume: 0.1, rate: between(0.9, 1.1) });
@@ -85,7 +86,7 @@ export class Skies {
     one.body.setVisible(open);
     one.shade.setVisible(open);
     one.lamp.setPosition(x, y).setVisible(open && this.day < 0.6 && one.far % 130 < 26);
-    if (one.far < REACH * 2.1) return;
+    if (one.far < one.reach * 2.1) return;
     this.crossing = null;
     for (const image of [one.body, one.shade, one.lamp]) image.destroy();
   }

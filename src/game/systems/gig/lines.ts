@@ -95,7 +95,7 @@ export function idleLine(state: SimState): Tracked | null {
   const { online, doneToday, earnedOn, rating, nextAt } = state.life.gig;
   const { energy } = state.life.needs;
   if (!online) {
-    if (!isFirst(state) || !taught(state, 'road')) return null;
+    if (!isFirst(state) || !taught(state, 'ride')) return null;
     return { title: 'Zaldi · Press O to go online', detail: `First order pays about ₹${FARE.base + JOINING_BONUS + 40}`, icon: 'gig-app', order: 5, offer: true };
   }
   const done = earnedOn === state.day ? doneToday : 0;

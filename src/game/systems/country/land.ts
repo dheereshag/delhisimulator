@@ -27,6 +27,8 @@ export interface Part {
   light?(power: number): void;
   /** Whatever it has put on a road, on the map. */
   inTheWay?(): readonly Point[];
+  /** He has gone somewhere else. */
+  leave?(): void;
   destroy?(): void;
 }
 

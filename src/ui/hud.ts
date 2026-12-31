@@ -13,7 +13,7 @@ import { inCar, silent, tankOf } from '../game/life/garage.ts';
 import { rangeLeft } from '../game/life/garage/roadside.ts';
 import { moodOf } from '../game/life/needs.ts';
 import { STAGES, stageAt } from '../game/places.ts';
-import { iconUrl, resumeIfClear, rupees } from './dom.ts';
+import { iconUrl, inOneLine, resumeIfClear, rupees } from './dom.ts';
 import { Feed } from './feed.ts';
 import { Desk } from './office/pc.ts';
 import { callHim, named } from './name.ts';
@@ -23,6 +23,7 @@ import { BargainTable } from './bargain.ts';
 import { PriceSheet } from './pricesheet.ts';
 import { RouteMap } from './routeMap.ts';
 import { healthLimit, formatClock, isSunday, moodPay, qualifiesToday, unpaidBill } from '../game/simulation.ts';
+import { cameraRow, stepView } from './view.ts';
 import { gameOver, netSalary } from '../game/finance.ts';
 import { JOB, WORLD_HEIGHT, WORLD_WIDTH } from '../game/config.ts';
 import type { Anchors, Menu, Mood, SimSnapshot, SimState, StreetMap } from '../game/types.ts';
@@ -30,6 +31,12 @@ import type { Anchors, Menu, Mood, SimSnapshot, SimState, StreetMap } from '../g
 /** Litres, or what is left of the battery and how far that goes. */
 function fuelText(state: SimState): string {
   return silent(state) ? `${Math.round(state.petrolL / tankOf(state) * 100)}%, ${rangeLeft(state)} km` : `${state.petrolL.toFixed(2)} L`;
+}
+
+/** What it is, and after the first dot, quieter, what it costs and gives. */
+function optionLabel(label: string): HTMLElement {
+  const [name, ...rest] = label.split(' · ');
+  return inOneLine(name, rest.join(' · '));
 }
 
 function statColor(value: number): string {
@@ -40,9 +47,11 @@ function statColor(value: number): string {
 
 const MOODS: Record<Mood, string> = { happy: '😊 Happy', okay: '🙂 Okay', annoyed: '😤 Annoyed' };
 
-const BAR = 'h-1.5 min-w-8 flex-1 border border-black bg-black/60';
-const BUTTON = 'cursor-pointer rounded-lg border-2 border-ink px-3 py-1.5 hover:bg-amber focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
-const KEY = 'rounded border border-ink/40 bg-white px-1.5 py-0.5';
+const BAR = 'h-1 min-w-6 flex-1 bg-black/60';
+const BUTTON = 'cursor-pointer rounded-lg border-2 border-ink px-2.5 py-1 hover:bg-amber focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+const KEY = 'rounded border border-ink/40 bg-white px-1 text-[11px]';
+/** Days before the rent is due from which it stands on the screen. Until then it is in the settings. */
+const RENT_SOON = 5;
 const MINI_ZOOM = 4;
 
 const HUD_HTML = `
@@ -60,53 +69,43 @@ const HUD_HTML = `
   </button>
   <button class="phone-button" type="button" data-cmd="phone" data-hud="phone" aria-label="Open phone"><kbd class="text-amber">P</kbd> <span data-hud="phone-label">Phone</span><b data-hud="phone-badge" hidden></b></button>
   <section class="hud-panel left-2" data-hud="air" aria-label="Air quality">
-    <div class="hud-header">Air <span data-hud="aqi"></span><span class="ml-auto text-[11px]" data-hud="aqi-label"></span></div>
-    <div class="hud-info">
-      <div data-hud="place"></div>
-      <div class="text-[#ff9b6a]" data-hud="exposure">Smog is hurting you</div>
-    </div>
+    <span data-hud="place"></span><span>Air <span data-hud="aqi"></span> <span data-hud="aqi-label"></span></span>
   </section>
 
   <section class="hud-panel right-2" data-hud="status" aria-label="Character status">
-    <div class="flex items-center justify-end">
-      <div class="hud-header" data-hud="time">
-        <span class="text-amber" data-hud="weekday"></span>
-        <span data-hud="clock"></span>
-      </div>
-      <button class="cursor-pointer px-2 py-1 text-[11px] hover:text-amber" data-cmd="visibility" aria-pressed="true">Hide HUD</button>
+    <div class="hud-line">
+      <span data-hud="time"><span class="text-amber" data-hud="weekday"></span> <span data-hud="clock"></span></span>
+      <span class="font-hud text-sm leading-none font-normal" data-hud="money"></span>
+      <span data-hud="mood"></span>
+      <button class="ml-auto cursor-pointer text-amber hover:text-white" type="button" data-cmd="settings" aria-label="Settings">Esc</button>
+      <button class="cursor-pointer hover:text-amber" type="button" data-cmd="visibility" aria-label="Show the panels" aria-pressed="true">Hide</button>
     </div>
-    <div data-hud="details" class="hud-info grid gap-0.5">
-      <div class="flex items-center justify-between gap-1">
-        <div class="font-hud text-base leading-none font-normal" data-hud="money"></div>
-        <div data-hud="mood"></div>
-      </div>
-      <div class="flex items-center gap-1.5">
+    <div data-hud="details" class="grid gap-0.5">
+      <div class="hud-line">
         <span data-hud="hp"></span> <div class="${BAR}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="100" data-hud="health"><div class="h-full"></div></div>
-      </div>
-      <div class="flex items-center gap-1.5 text-[10px]">
         <span>Energy</span> <div class="${BAR}" role="meter" aria-label="Energy" data-hud="energy"><div class="h-full"></div></div>
         <span>Fun</span> <div class="${BAR}" role="meter" aria-label="Fun" data-hud="fun"><div class="h-full"></div></div>
       </div>
-      <div class="flex items-center gap-1.5 text-[10px]" data-hud="petrol" hidden>
+      <div class="hud-line" data-hud="petrol" hidden>
         <span data-hud="petrol-text"></span> <div class="${BAR}"><div class="h-full" data-hud="petrol-fill"></div></div>
       </div>
       <div data-hud="pantry" hidden></div>
-      <div class="text-white/80" data-hud="rent"></div>
+      <div data-hud="rent"></div>
     </div>
   </section>
 
-  <div class="absolute top-0 left-0 rounded-full bg-black/70 px-2.5 py-1 text-[11px] whitespace-nowrap" data-hud="prompt"></div>
+  <div class="absolute top-0 left-0 rounded-full bg-black/70 px-2 py-0.5 text-[11px] leading-tight whitespace-nowrap" data-hud="prompt"></div>
 
   <section class="absolute top-0 left-0" data-hud="popup" aria-live="polite">
-    <div class="relative max-w-[min(19rem,94vw)] rounded-xl border-[3px] border-ink bg-paper px-2.5 py-2 text-[13px] leading-tight text-ink shadow-[0_3px_0_#0005]" data-hud="bubble">
-      <span class="absolute -top-3 left-3 rounded-full border-2 border-ink bg-amber px-2 text-[10px] whitespace-nowrap" data-hud="speaker"></span>
-      <div data-hud="alarm" class="mb-2 flex items-center gap-3 rounded-lg bg-[#262434] px-3 py-2 text-amber" hidden>
+    <div class="bubble" data-hud="bubble">
+      <span class="absolute -top-2.5 left-2.5 rounded-full border-2 border-ink bg-amber px-1.5 text-[11px] leading-[13px] whitespace-nowrap" data-hud="speaker"></span>
+      <div data-hud="alarm" class="mb-1.5 flex items-center gap-2.5 rounded-lg bg-[#262434] px-2.5 py-1.5 text-amber" hidden>
         <div class="dial"><i data-hud="hour"></i><i data-hud="minute"></i></div>
-        <time class="font-mono text-xl tabular-nums" data-hud="digits"></time>
+        <time class="font-mono text-lg tabular-nums" data-hud="digits"></time>
       </div>
       <div data-hud="speech"></div>
-      <div class="pointer-events-auto mt-1 grid max-h-[55dvh] overflow-y-auto" data-hud="options"></div>
-      <i class="absolute size-3 rotate-45 border-ink bg-paper" data-hud="tail"></i>
+      <div class="pointer-events-auto mt-0.5 grid max-h-[55dvh] overflow-y-auto" data-hud="options"></div>
+      <i class="absolute size-2.5 rotate-45 border-ink bg-paper" data-hud="tail"></i>
     </div>
   </section>
 
@@ -135,40 +134,42 @@ const HUD_HTML = `
     </div>
     <button class="${BUTTON} mt-2 bg-amber text-xs" data-cmd="ambulance" data-hud="ambulance">Call ambulance · ₹${AMBULANCE} · 30 min</button>
   </dialog>
-  <dialog class="pointer-events-auto m-auto w-[min(94vw,480px)] max-h-[94dvh] overflow-y-auto rounded-2xl border-[3px] border-ink bg-paper p-3 text-[13px] text-ink backdrop:bg-black/50" data-hud="settings" aria-label="Settings">
-    <div class="grid gap-2">
-      <h2 class="text-lg">Settings</h2>
-      <section aria-label="Stats" class="rounded-xl bg-[#272431] p-3 text-paper">
-        <h3 class="mb-2 flex justify-between text-amber">Stats <span data-hud="date"></span></h3>
-        <dl data-hud="stats" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs"></dl>
-        <div class="mt-2 border-t border-white/20 pt-1 text-xs leading-snug">
-          <div class="text-amber" data-hud="shift"></div>
-          <div data-hud="pay"></div>
-          <div data-hud="review"></div>
-          <div class="text-white/70" data-hud="rules"></div>
-        </div>
-      </section>
-      <details class="rounded-xl border border-ink/30 p-3">
-        <summary class="cursor-pointer">Salary slips</summary>
-        <p class="mt-2 text-xs" data-hud="salary"></p>
-      </details>
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" class="${BUTTON}" data-cmd="mute" data-hud="mute"></button>
-        <button type="button" class="${BUTTON}" data-cmd="new-game" data-hud="new-game"></button>
+  <dialog class="settings" data-hud="settings" aria-label="Settings">
+    <header class="flex items-center justify-between">
+      <h2 class="text-base">Settings</h2>
+      <button type="button" class="${BUTTON}" data-cmd="close-settings">Back · Esc</button>
+    </header>
+    <section aria-label="Stats" class="rounded-xl bg-[#272431] px-3 py-2 text-paper">
+      <h3 class="mb-1 flex justify-between text-amber">Stats <span data-hud="date"></span></h3>
+      <dl data-hud="stats" class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-px"></dl>
+      <div class="mt-1 border-t border-white/20 pt-1">
+        <div class="text-amber" data-hud="shift"></div>
+        <div data-hud="pay"></div>
+        <div data-hud="review"></div>
+        <div class="text-white/75" data-hud="rules"></div>
       </div>
-      <dl class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[11px]">
-        <dt><kbd class="${KEY}">WASD</kbd></dt><dd>Move or ride · Arrow keys also work</dd>
-        <dt><kbd class="${KEY}">F</kbd></dt><dd>Get on, push or park</dd>
-        <dt><kbd class="${KEY}">E</kbd></dt><dd>Interact · E, Enter or Space to select an option, 1 to 9 to pick one at once</dd>
-        <dt><kbd class="${KEY}">Space</kbd></dt><dd>Brake while riding</dd>
-        <dt><kbd class="${KEY}">H</kbd></dt><dd>Horn</dd>
-        <dt><kbd class="${KEY}">J</kbd></dt><dd>Work: the file, leave and jobs</dd>
-        <dt><kbd class="${KEY}">P</kbd></dt><dd>Phone · Goals, deliveries, friends, shopping</dd>
-        <dt><kbd class="${KEY}">M</kbd></dt><dd>Street map</dd>
-        <dt><kbd class="${KEY}">Esc</kbd></dt><dd>Settings or back</dd>
-      </dl>
-      <button type="button" class="${BUTTON} bg-amber" data-cmd="close-settings">Back to the game</button>
+    </section>
+    <details class="rounded-lg border border-ink/30 px-2.5 py-1">
+      <summary class="cursor-pointer">Salary slips</summary>
+      <p class="mt-1" data-hud="salary"></p>
+    </details>
+    <div data-hud="camera"></div>
+    <div class="grid grid-cols-2 gap-1.5">
+      <button type="button" class="${BUTTON}" data-cmd="mute" data-hud="mute"></button>
+      <button type="button" class="${BUTTON}" data-cmd="new-game" data-hud="new-game"></button>
     </div>
+    <dl class="settings-keys">
+      <dt><kbd class="${KEY}">WASD</kbd></dt><dd>Move or ride, also the arrows</dd>
+      <dt><kbd class="${KEY}">E</kbd></dt><dd>Use, or choose what is marked</dd>
+      <dt><kbd class="${KEY}">1</kbd>–<kbd class="${KEY}">9</kbd></dt><dd>Choose from a menu at once</dd>
+      <dt><kbd class="${KEY}">F</kbd></dt><dd>Get on, push or park</dd>
+      <dt><kbd class="${KEY}">Space</kbd></dt><dd>Brake while riding</dd>
+      <dt><kbd class="${KEY}">H</kbd></dt><dd>Horn</dd>
+      <dt><kbd class="${KEY}">P</kbd></dt><dd>Phone</dd>
+      <dt><kbd class="${KEY}">M</kbd></dt><dd>Street map</dd>
+      <dt><kbd class="${KEY}">J</kbd></dt><dd>Work: the file, leave and jobs</dd>
+      <dt><kbd class="${KEY}">V</kbd></dt><dd>Camera closer or further away</dd>
+    </dl>
   </dialog>
 `;
 
@@ -224,14 +225,14 @@ class Hud {
         const button = document.createElement('button');
         button.type = 'button';
         button.className =
-          "flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-left hover:bg-amber/30 focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-45 data-[on=true]:bg-amber/60";
+          "flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-px text-left hover:bg-amber/30 focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-45 data-[on=true]:bg-amber/60";
         button.dataset.option = id;
         button.disabled = disabled ?? false;
         const image = document.createElement('img');
         image.src = iconUrl(optionIcon(id, icon));
         image.alt = '';
-        image.className = 'size-5 shrink-0 [image-rendering:pixelated]';
-        button.append(image, label);
+        image.className = 'size-4 shrink-0 [image-rendering:pixelated]';
+        button.append(image, optionLabel(label));
         return button;
       })
     );
@@ -256,9 +257,11 @@ class Hud {
     const state = this.state;
     const company = companyFor(state);
     this.el('date').textContent = `Day ${state.day} · ${this.el('weekday').textContent} · ${formatClock(state.minuteOfDay)}`;
+    const [career, nextStep] = careerSummary(state).split(' → ');
     const rows = [
-      ['Health', `${this.el('hp').textContent} · ${MOODS[moodOf(state)]}`],
-      ['Career', careerSummary(state)],
+      ['Health', `${Math.round(state.health)} of ${healthLimit(state)} · ${MOODS[moodOf(state)]}`],
+      ['Career', career],
+      ...nextStep ? [['Next step', nextStep]] : [],
       ['Workplace', `${company.name} · ${company.duty}`],
       ['Culture', company.culture],
       ['Hygiene', hygieneSummary(state)],
@@ -274,7 +277,8 @@ class Hud {
       const detail = document.createElement('dd');
       term.textContent = label;
       detail.textContent = value;
-      detail.className = 'text-right text-[#b3e6d8]';
+      detail.className = 'truncate text-right text-[#b3e6d8]';
+      detail.title = detail.textContent ?? '';
       return [term, detail];
     }));
     this.renderAttendance(state);
@@ -291,7 +295,7 @@ class Hud {
     const gross = workedToday * JOB.wageInrPerMin * careerPayMultiplier(state) * moodPay(state) + bonus + state.ticketBonus;
     this.el('pay').textContent = `${outsideMinutes} min missed · Today’s gross ₹${Math.round(gross)} · Pending salary deduction ₹${Math.round(state.pendingDeductionInr)}`;
     this.el('review').textContent = `This week · ${goodDays + Number(qualifiesToday(state))} qualifying · ${JOB.requiredDays} earn ₹${JOB.bonusInr}${lastBonus === null ? '' : ` · Last ₹${lastBonus}`}`;
-    this.el('rules').textContent = `Mon–Sat ${formatClock(startMinute)}–${formatClock(endMinute)} · Clock in by ${formatClock(lateMinute)} · Work ${targetMinutes / 60}h · No leaving early`;
+    this.el('rules').textContent = `Mon–Sat ${formatClock(startMinute)}–${formatClock(endMinute)} · Clock in by ${formatClock(lateMinute)} · Work ${targetMinutes / 60} hours`;
   };
 
   private renderJobless(): void {
@@ -304,7 +308,7 @@ class Hud {
   private renderHealth(state: SimSnapshot['state']): void {
     const hp = Math.round(state.health);
     const limit = healthLimit(state);
-    this.el('hp').textContent = `HP ${hp}/${limit}`;
+    this.el('hp').textContent = `HP ${hp}`;
     this.el('health').setAttribute('aria-valuemax', String(limit));
     this.el('health').setAttribute('aria-valuenow', String(hp));
     const fill = this.el('health').firstElementChild as HTMLElement;
@@ -336,7 +340,6 @@ class Hud {
     this.el('tail').hidden = jail;
     if (!jail) return;
     this.el('place').textContent = 'Uttam Nagar police lockup';
-    this.el('exposure').hidden = true;
     drawLockup(this.el('cell') as HTMLCanvasElement, figureOf(state), state.incident!, state.minuteOfDay);
   }
 
@@ -357,12 +360,20 @@ class Hud {
     this.el('speaker').textContent = state.speaker;
     this.el('speaker').hidden = !state.speaker;
     if (content && content !== this.shown) {
-      this.el('speech').textContent = named(state.menu?.title ?? state.speech ?? '');
-      this.renderOptions(state.menu);
+      this.write(named(state.menu?.title ?? state.speech ?? ''), state.menu);
       this.el('bubble').animate([{ transform: 'scale(0.5)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], 180);
     }
     this.shown = content;
     if (state.menu) this.highlightOption(state.menuIndex);
+  }
+
+  /** A menu is as wide as its longest line, so that each option keeps to one. What is asked wraps to that. */
+  private write(words: string, menu: Menu | null): void {
+    const bubble = this.el('bubble');
+    bubble.classList.toggle('is-menu', !!menu);
+    bubble.style.minWidth = menu ? `min(${words.length + 3}ch, 17rem)` : '';
+    this.el('speech').textContent = words;
+    this.renderOptions(menu);
   }
 
   private highlightOption(index: number): void {
@@ -377,10 +388,10 @@ class Hud {
 
   private renderEnvironment({ state, clockText, zoneLabel, aqiMeta, aqi, temperatureC }: SimSnapshot): void {
     this.el('aqi').textContent = String(aqi);
-    this.el('aqi').style.color = this.el('aqi-label').style.color = aqiMeta.color;
-    this.el('aqi-label').textContent = aqiMeta.label;
+    const hurts = aqi > 200 && !(state.riding && inCar(state));
+    this.el('aqi').style.color = this.el('aqi-label').style.color = hurts ? '#ff8a70' : aqiMeta.color;
+    this.el('aqi-label').textContent = hurts ? 'is hurting you' : aqiMeta.label;
     this.el('place').textContent = `${temperatureC}°C · ${zoneLabel.split(',')[0]}`;
-    this.el('exposure').hidden = aqi <= 200 || (state.riding && inCar(state));
 
     this.el('clock').textContent = clockText;
   }
@@ -402,7 +413,11 @@ class Hud {
     this.el('money').textContent = rupees(Math.trunc(state.balanceInr));
     this.el('money').style.color = state.balanceInr < 0 ? '#ff7a6e' : '#96e08b';
     this.el('rent').textContent = rentNote;
-    this.el('mood').textContent = MOODS[moodOf(state)];
+    this.el('rent').hidden = state.rentDueDay - state.day > RENT_SOON;
+    // The face alone: the word is among the statistics, and it pushed the buttons out of the panel.
+    const [face, ...word] = MOODS[moodOf(state)].split(' ');
+    this.el('mood').textContent = face;
+    this.el('mood').title = word.join(' ');
     this.renderHealth(state);
     this.renderNeeds(state);
     this.phone.update(snapshot);
@@ -448,8 +463,8 @@ class Hud {
       popup.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
       const tailY = Math.max(14, Math.min(h - 26, headY - top + 8));
       Object.assign(tail.style, {
-        left: fits > 0 ? '-8px' : 'auto', right: fits > 0 ? 'auto' : '-8px', top: `${tailY}px`, bottom: 'auto',
-        borderWidth: fits > 0 ? '0 0 3px 3px' : '3px 3px 0 0',
+        left: fits > 0 ? '-6px' : 'auto', right: fits > 0 ? 'auto' : '-6px', top: `${tailY}px`, bottom: 'auto',
+        borderWidth: fits > 0 ? '0 0 2px 2px' : '2px 2px 0 0',
       });
       this.el('bubble').style.transformOrigin = `${fits > 0 ? 'left' : 'right'} ${tailY}px`;
       return;
@@ -477,9 +492,9 @@ class Hud {
     const tailX = Math.max(16, Math.min(w - 28, x - left - 6));
     tail.style.right = 'auto';
     tail.style.left = `${tailX - 3}px`;
-    tail.style.top = below ? '-8px' : 'auto';
-    tail.style.bottom = below ? 'auto' : '-8px';
-    tail.style.borderWidth = below ? '3px 0 0 3px' : '0 3px 3px 0';
+    tail.style.top = below ? '-6px' : 'auto';
+    tail.style.bottom = below ? 'auto' : '-6px';
+    tail.style.borderWidth = below ? '2px 0 0 2px' : '0 2px 2px 0';
     this.el('bubble').style.transformOrigin = `${tailX}px ${below ? 'top' : 'bottom'}`;
   }
 
@@ -534,6 +549,17 @@ class Hud {
     this.map.showModal();
   }
 
+  private openSettings(): void {
+    this.renderStats();
+    this.el('camera').replaceChildren(cameraRow());
+    this.bridge.getCommands()!.setPaused(true);
+    this.settings.showModal();
+  }
+
+  private stepCamera(): void {
+    this.feed.handle({ type: 'toast', title: 'Camera', text: stepView(), icon: 'eye' });
+  }
+
   private togglePhone(app?: string): void {
     if (!this.phone.open && this.feed.ringing && this.bridge.getCommands()?.answer()) return;
     if (!this.phone.open && (this.state.incident || this.state.menu || this.state.phase !== 'exploring')) return;
@@ -560,12 +586,13 @@ class Hud {
     else if (cmd === 'restart') return commands.newGame();
     else if (cmd === 'visibility') {
       const hide = !this.el('air').hidden;
-      for (const name of ['air', 'time', 'details']) this.el(name).hidden = hide;
+      for (const name of ['air', 'time', 'money', 'mood', 'details']) this.el(name).hidden = hide;
       this.el('mini').hidden = this.el('phone').hidden = hide || this.state.incident !== null;
       this.feed.setHidden(hide);
-      target.textContent = hide ? 'Show HUD' : 'Hide HUD';
+      target.textContent = hide ? 'Show' : 'Hide';
       target.setAttribute('aria-pressed', String(!hide));
-    } else if (cmd === 'close-map') this.map.close();
+    } else if (cmd === 'settings') this.openSettings();
+    else if (cmd === 'close-map') this.map.close();
     else if (cmd === 'ambulance') {
       this.map.close();
       commands.ambulance();
@@ -616,9 +643,10 @@ class Hud {
       this.togglePhone();
     } else if (event.key === 'Escape' && !this.state.menu?.options.some(({ id }) => id === 'cancel')) {
       if (event.repeat) return;
-      this.renderStats();
-      commands.setPaused(true);
-      this.settings.showModal();
+      this.openSettings();
+    } else if (event.code === 'KeyV') {
+      if (event.repeat) return;
+      this.stepCamera();
     } else return;
     event.stopPropagation();
     event.preventDefault();
@@ -628,6 +656,8 @@ class Hud {
     const { container, settings, bridge, onClick, onKeyDown, onSettingsClose, place, render } = this;
     container.addEventListener('click', onClick);
     const unguard = guardWindows(container);
+    const below = new ResizeObserver(() => container.style.setProperty('--below-status', `${this.el('status').offsetHeight + 14}px`));
+    below.observe(this.el('status'));
     window.addEventListener('keydown', onKeyDown, true);
     this.map.addEventListener('close', onSettingsClose);
     settings.addEventListener('close', onSettingsClose);
@@ -636,6 +666,7 @@ class Hud {
     const unsubscribe = bridge.subscribe(render);
 
     return () => {
+      below.disconnect();
       unguard();
       container.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKeyDown, true);

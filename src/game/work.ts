@@ -2,6 +2,7 @@ import { interviewReminder, nextInterviewReminder } from './career.ts';
 import { companyFor, jobOn } from './companies.ts';
 import { gameOver } from './finance.ts';
 import { nextPart } from './life/office/day.ts';
+import { dayOff } from './life/office/leave.ts';
 import { teamShare } from './life/office/duties.ts';
 import { countForPlan, credit } from './life/office/standing.ts';
 import { happened, patchToday, tick, todayOf } from './life/office/state.ts';
@@ -101,6 +102,13 @@ export function skip(state: SimState, to = skipTo(state)): { state: SimState; me
   const later = idle(state, to - state.minuteOfDay);
   if (gameOver(later) || later.health <= 0) return { state: later, message: null };
   return { state: later, message: interviewReminder(later, state) };
+}
+
+/** Early, and at his desk: the clock may go on without him, until the system wakes up. */
+export function waitForWork(state: SimState): SimState {
+  const { startMinute } = companyFor(state);
+  const early = state.zone === 'office' && !state.incident && !gameOver(state) && !dayOff(state) && state.minuteOfDay < startMinute;
+  return early ? advanceMinutes(state, startMinute - state.minuteOfDay) : state;
 }
 
 /** The lights are half off. One more ticket, for the feeling and a little money. Once an evening. */

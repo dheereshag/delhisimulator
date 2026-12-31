@@ -63,7 +63,7 @@ const film: PieceSet = {
       for (const x of [6, 32]) p.rect(x, 42, 2, 12, '#6b4a34');
       p.box(1, 1, 38, 43, '#7a2f5a', '#b0608a', '#4a1a38');
       p.oval(15, 17, 8, 9, '#f0903a');
-      for (const [x, hair, shirt] of [[10, '#2a2220', '#e8e2d0'], [20, '#3a2520', '#3fa8a0']] as const) { p.rect(x, 12, 6, 7, '#a87048'); p.rect(x, 10, 6, 3, hair); p.rect(x - 1, 19, 8, 9, shirt); }
+      for (const [x, hair, shirt] of [[10, '#2a2220', '#e8e2d0'], [20, '#211b1a', '#3fa8a0']] as const) { p.rect(x, 12, 6, 7, '#a87048'); p.rect(x, 10, 6, 3, hair); p.rect(x - 1, 19, 8, 9, shirt); }
       p.rect(33, 20, 5, 3, '#b07a52');
       p.rect(36, 16, 2, 5, '#4a7ba8');
       label(p, 20, 31, 'LOVE AT', '#ffe9a8');

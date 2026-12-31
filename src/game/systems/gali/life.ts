@@ -17,7 +17,7 @@ import { Today } from './today.ts';
 
 /** More than this in one go is sleep or a bus, not a walk. */
 const JUMP = 8;
-const LEELAS_WINDOW = { x: 648, y: 350, reach: 90 } as const;
+const LEELAS_WINDOW = { x: 648, y: 154, reach: 90 } as const;
 const HORN = 72;
 
 /** Everything in the lane that is not a wall. */

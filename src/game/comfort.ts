@@ -1,4 +1,5 @@
 import { seasonOf, type SeasonId } from './calendar.ts';
+import { rainedOn } from './hygiene.ts';
 import { padding } from './life/body.ts';
 import { money } from './life/effects.ts';
 import { perk } from './life/flat.ts';
@@ -99,7 +100,7 @@ function drying(state: SimState): number {
 
 /** The moment he is wet through: yesterday's shower no longer counts, and tomorrow he may be sneezing. */
 function drench(state: SimState): SimState {
-  const hygiene = { ...state.hygiene, cleanUntil: Math.max(0, state.hygiene.cleanUntil - 4 * 60), scentUntil: 0 };
+  const hygiene = rainedOn(state);
   const chance = seasonOf(state.day).id === 'winter' ? 0.35 : 0.18;
   if (hasCold(state) || dayRoll(state.day, 40) > chance) return { ...state, hygiene };
   const from = now(state) + 10 * 60;
@@ -201,6 +202,10 @@ export function fireside(state: SimState): SimState {
 
 export interface Notice { title: string; text: string; icon: string }
 
+const smoggy = (day: number): boolean => weatherOn(day).aqi > 330;
+/** The first morning of it. After that he can see it for himself. */
+const smogArrives = (day: number): boolean => smoggy(day) && (day < 3 || !smoggy(day - 1));
+
 /** Only days that change something he might do before leaving the house. */
 export function morningNotice(state: SimState): Notice | null {
   const { kind, high, low, aqi } = weatherOn(state.day);
@@ -212,7 +217,7 @@ export function morningNotice(state: SimState): Notice | null {
   if (kind === 'dust') return { title: 'Dust storm by evening', text: 'Close your mouth when it comes.', icon: 'dust' };
   if (kind === 'fog') return { title: 'Dense fog until ten', text: 'Ride as if there is a bull just ahead. There is.', icon: 'fog' };
   if (high >= HOT) return { title: `${high}°C by afternoon`, text: 'The desert wind is up. It is really called the loo. Drink water.', icon: 'heat' };
-  if (aqi > 330 && state.day > 1) return { title: `Smog, air quality index ${aqi}`, text: mask > 0 ? 'Mask on. The sun is a rumour today.' : 'A mask is ₹60. Lungs are not sold separately.', icon: 'smog' };
+  if (smogArrives(state.day) && state.day > 1) return { title: `Smog, air quality index ${aqi}`, text: mask > 0 ? 'Mask on. The sun is a rumour today.' : 'A mask is ₹60. Lungs are not sold separately.', icon: 'smog' };
   if (low <= 9 && !blanket) return { title: `${low}°C at night`, text: 'You slept like a folded chair. Bablu sells quilts.', icon: 'cold' };
   return null;
 }

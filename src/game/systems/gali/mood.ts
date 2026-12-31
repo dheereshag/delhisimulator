@@ -14,23 +14,23 @@ type Image = Phaser.GameObjects.Image;
 interface Lamp { x: number; y: number; size: number; tint: number; from: number; to: number; oil?: boolean; needs?: string; season?: string }
 /** What people sit round when the electricity goes: candles, and one telephone. */
 const CANDLES: ReadonlyArray<readonly [x: number, y: number, tint: number]> = [
-  [204, 152, 0xffb04a], [308, 152, 0xffb04a], [388, 152, 0xffb04a], [529, 351, 0xffb04a], [566, 385, 0x9fd0ff], [610, 386, 0xffb04a], [656, 350, 0xffb04a], [786, 526, 0xffb04a],
+  [204, 152, 0xffb04a], [308, 152, 0xffb04a], [388, 152, 0xffb04a], [529, 155, 0xffb04a], [566, 189, 0x9fd0ff], [610, 190, 0xffb04a], [656, 154, 0xffb04a], [786, 154, 0xffb04a],
 ];
 
 const EVENING = 1110;
 const LAMPS: readonly Lamp[] = [
   { x: 118, y: 134, size: 0.42, tint: 0xffb65a, from: EVENING, to: 1500 }, { x: 192, y: 130, size: 0.62, tint: 0xffd08a, from: EVENING, to: 1290 },
   { x: 253, y: 130, size: 0.46, tint: 0xff9ad0, from: EVENING, to: 1260 }, { x: 376, y: 134, size: 0.42, tint: 0xffc06a, from: EVENING, to: 1380 },
-  { x: 443, y: 236, size: 0.95, tint: 0xffe0a0, from: EVENING, to: 1800, needs: 'bulb' },
-  { x: 471, y: 326, size: 0.52, tint: 0x8fd8ff, from: EVENING, to: 1290 }, { x: 594, y: 328, size: 0.4, tint: 0xffa03a, from: EVENING - 30, to: 1860, oil: true },
-  { x: 704, y: 330, size: 0.42, tint: 0xffc06a, from: EVENING, to: 1350 }, { x: 770, y: 505, size: 0.55, tint: 0xffc06a, from: EVENING, to: 1230 },
-  { x: 836, y: 502, size: 0.5, tint: 0xfff0c8, from: EVENING, to: 1260 }, { x: 957, y: 504, size: 0.62, tint: 0xffe0a0, from: EVENING, to: 1440 },
-  { x: 936, y: 541, size: 0.55, tint: 0xff8a3a, from: 1260, to: 1830, oil: true, season: 'winter' }, { x: 927, y: 606, size: 0.8, tint: 0xffd9a0, from: EVENING, to: 1860 },
+  { x: 414, y: 124, size: 0.95, tint: 0xffe0a0, from: EVENING, to: 1800, needs: 'bulb' },
+  { x: 471, y: 130, size: 0.52, tint: 0x8fd8ff, from: EVENING, to: 1290 }, { x: 594, y: 132, size: 0.4, tint: 0xffa03a, from: EVENING - 30, to: 1860, oil: true },
+  { x: 704, y: 134, size: 0.42, tint: 0xffc06a, from: EVENING, to: 1350 }, { x: 770, y: 133, size: 0.55, tint: 0xffc06a, from: EVENING, to: 1230 },
+  { x: 836, y: 130, size: 0.5, tint: 0xfff0c8, from: EVENING, to: 1260 }, { x: 957, y: 132, size: 0.62, tint: 0xffe0a0, from: EVENING, to: 1440 },
+  { x: 936, y: 169, size: 0.55, tint: 0xff8a3a, from: 1260, to: 1830, oil: true, season: 'winter' }, { x: 746, y: 242, size: 0.8, tint: 0xffd9a0, from: EVENING, to: 1860 },
 ];
 const PROUD = new Set(['diwali', 'gurpurab', 'eid', 'league']);
 
 /** Where the wires meet badly. */
-const JOINTS: readonly Point[] = [{ x: 132, y: 111 }, { x: 347, y: 106 }, { x: 495, y: 306 }, { x: 792, y: 526 }, { x: 936, y: 456 }];
+const JOINTS: readonly Point[] = [{ x: 132, y: 111 }, { x: 347, y: 106 }, { x: 495, y: 110 }, { x: 792, y: 154 }, { x: 936, y: 84 }];
 
 const [MUD, SHINE] = [0x5f5840, 0xc9d2c4];
 const RIPPLES = 90;
@@ -63,7 +63,7 @@ export class Mood {
     this.sun = scene.add.graphics().setDepth(2.7).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
     this.drawSun();
     this.spark = scene.add.image(0, 0, LANE_ATLAS, 'spark:0').setDepth(DEPTH_GLOW).setVisible(false);
-    const { x, y } = place({ x: 672, y: 316 });
+    const { x, y } = place({ x: 672, y: 120 });
     this.smoke = scene.add.particles(x, y, 'smog', {
       speedX: { min: -6, max: 2 }, speedY: { min: -14, max: -8 }, scale: { start: 0.4, end: 2.2 }, alpha: { start: 0.4, end: 0 },
       lifespan: 2600, frequency: 260, maxAliveParticles: 12, emitting: false,
@@ -93,11 +93,8 @@ export class Mood {
       sun.fillPoints([new Phaser.Math.Vector2(a.x, a.y), new Phaser.Math.Vector2(a.x + w, a.y), new Phaser.Math.Vector2(b.x + w, b.y), new Phaser.Math.Vector2(b.x, b.y)], true);
     };
     sun.fillStyle(0xffd890, 0.34);
-    for (const [x, w] of [[150, 26], [230, 12], [300, 34], [352, 9], [402, 20]] as const) strip(x, 153, w, 25, 12);
-    for (const [y, h] of [[222, 16], [250, 30], [310, 14]] as const) strip(434, y, 20, h, 3);
-    for (const [x, w] of [[466, 14], [500, 40], [560, 22], [650, 28], [700, 10]] as const) strip(x, 350, w, 30, 14);
-    for (const [y, h] of [[392, 14], [420, 10], [488, 22]] as const) strip(716, y, 24, h, 3);
-    for (const [x, w] of [[756, 30], [822, 12], [900, 40]] as const) strip(x, 526, w, 46, 20);
+    for (const [x, w] of [[150, 26], [230, 12], [300, 34], [352, 9], [402, 20], [470, 14], [508, 40], [566, 22], [656, 28], [700, 10], [766, 30], [832, 12], [900, 40]] as const) strip(x, 153, w, 55, 24);
+    strip(738, 214, 26, 60, 8);
   }
 
   /** Whenever the hour or the sky has moved on. */

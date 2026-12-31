@@ -5,7 +5,7 @@ import { Pix } from './art/pix.ts';
 
 test('option icons cover errands, disputes, fuel stops and new menu actions', () => {
   for (const id of ['pitch', 'notes', 'crates', 'orders', 'packing', 'kitchen', 'binding', 'pay', 'argue', 'hangup',
-    'bribe', 'wait', 'park', 'service', 'push', 'job', 'study', 'mail', 'shampoo', 'gel', 'perfume', 'toothpaste', 'brush']) {
+    'bribe', 'wait', 'park', 'service', 'push', 'job', 'study', 'mail', 'shampoo', 'gel', 'perfume', 'brush']) {
     assert.notEqual(optionIcon(id), 'next', id);
   }
   assert.equal(optionIcon('pay', 'power'), 'power');

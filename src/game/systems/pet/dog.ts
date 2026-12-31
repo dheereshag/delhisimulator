@@ -8,7 +8,7 @@ import type { Point, World } from '../world.ts';
 
 export type Doing = 'heel' | 'sniff' | 'rest' | 'sack' | 'wait';
 
-/** Pixels a second: at his heel, catching up, and flat out. The scooter does 400. */
+/** Pixels a second: at his heel, catching up, and flat out. The scooter does 230. */
 const PACE = { trot: 62, run: 112, dash: 178 } as const;
 const HEEL = 21;
 /** Past this she runs, and past that she runs as she never does for anybody else. */

@@ -24,3 +24,13 @@ export function listed<T extends Line>(lines: readonly T[]): T[] {
 
 /** The one that the arrow follows: something he has taken on or chosen, never an offer or a mere state of affairs. */
 export const leading = <T extends Line>(lines: readonly T[]): T | undefined => inOrder(lines).find(({ offer, standing }) => !offer && !standing);
+
+/** Letters that fit on one line of the list, next to the clock. */
+const ROOM = 64;
+
+/** What fits beside the title, in whole sentences. The rest of it is read under Goals. */
+export function briefly(title: string, detail: string): string {
+  const sentences = detail.split(/(?<=[.!?]) /);
+  while (sentences.length > 1 && title.length + 3 + sentences.join(' ').length > ROOM) sentences.pop();
+  return sentences.join(' ').replace(/(?<=[^.])\.$/, '');
+}

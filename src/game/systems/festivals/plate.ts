@@ -5,7 +5,7 @@ import type { FestivalId } from '../../calendar.ts';
 import type { Spot, World } from '../world.ts';
 
 /** On Kanta's step, under a steel lid. */
-const STEP = place({ x: 530, y: 362 });
+const STEP = place({ x: 530, y: 166 });
 
 const KEPT: Record<FestivalId, readonly [says: string, note: string]> = {
   diwali: ['"You missed the lamps. I put one by for you, and four sweets. There were six."', 'Diwali, from a plate. Kanta’s lamp burned on my step a day late, and three people stopped to ask.'],

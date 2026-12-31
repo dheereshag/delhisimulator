@@ -1,12 +1,10 @@
-import { HAIR_COLORS, SHIRTS, type FaceId, type HairId, type Look } from '../../life/look.ts';
+import { colorOfHair, SHIRTS, type FaceId, type HairId, type Look } from '../../life/look.ts';
 import { mix, ramp, type Paint, type Ring, type Solid, type Spot3 } from './solid.ts';
 
 /** Where his head is and which way it looks. */
 export interface Head { x: number; y: number; z: number; yaw: number; nod: number; skull: readonly Ring[] }
 
 export const HEAD_HEIGHT = 27;
-
-export const colorOfHair = ({ hairColor }: Look): string => HAIR_COLORS[hairColor].color;
 
 /** A place on the head turned to where it is now. */
 export function onHead({ x, y, z, yaw }: Head, at: Spot3): Spot3 {

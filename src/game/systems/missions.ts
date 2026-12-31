@@ -6,6 +6,7 @@ import { Hands } from './gali/hands.ts';
 import { declare, othersBusy } from './missions/busy.ts';
 import { Marks } from './missions/marks.ts';
 import { Phone } from './missions/phone.ts';
+import { inPicture } from '../view.ts';
 import { away, Run } from './missions/run.ts';
 import { SCRIPTS } from './missions/scenes.ts';
 import type { System, World } from './world.ts';
@@ -58,7 +59,7 @@ export function createMissions(world: World): System {
   /** People go home at night. They come back to exactly where he and they have left it. */
   function retire(): void {
     if (!run || run.talking || hands.busy || onMission(world.state) !== run.id || thereFrom(world.state, run.id) === null) return;
-    if (run.target && away(run.target, world.player) < OUT_OF_SIGHT) return;
+    if (run.target && (away(run.target, world.player) < OUT_OF_SIGHT || inPicture(world.scene.cameras.main.worldView, run.target, 160))) return;
     clear();
   }
 

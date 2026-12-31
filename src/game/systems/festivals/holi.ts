@@ -1,10 +1,11 @@
 import { place } from '../../art/gali/plan.ts';
+import { soil } from '../../hygiene.ts';
 import { patchFestivals, stainOn } from '../../life/festivals.ts';
 import { Colours, PLAYERS } from './colours.ts';
 import type { Planner } from './party.ts';
 
-const KANTA = place({ x: 521, y: 366 });
-const TAP = place({ x: 498, y: 360 });
+const KANTA = place({ x: 521, y: 170 });
+const TAP = place({ x: 498, y: 164 });
 const GROUND = { x: 640, y: 1330 } as const;
 const HOURS = [8, 14] as const;
 /** What a bucket and a stone can do on the first day. The rest is a matter of time. */
@@ -15,13 +16,13 @@ const NOTES = ['Eight people, five yeses. In the photograph nobody can tell who 
 export const holi: Planner = party => {
   const { world, since, today } = party;
   if (today) for (const [i, [x, y]] of [[562, 1332], [716, 1372], [640, 1262]].entries()) party.put('bucket', { x, y }, { frame: i });
-  if (since >= 0) for (const [i, [x, y]] of [[180, 170], [260, 168], [340, 172], [600, 372], [500, 370], [680, 366], [800, 548]].entries()) party.put('splat', place({ x, y }), { flat: true, frame: i });
+  if (since >= 0) for (const [i, [x, y]] of [[180, 170], [260, 168], [340, 172], [600, 176], [500, 174], [680, 170], [800, 176]].entries()) party.put('splat', place({ x, y }), { flat: true, frame: i });
   if (today) party.invite(PLAYERS.map(({ who, x, y, yes }) => ({ who, x, y, act: yes ? 'laugh' : 'stand', hours: HOURS })));
   const crowd = party.guests.slice(-PLAYERS.length);
-  if (since < 0) party.invite([{ who: 'schoolboy', x: 206, y: 330, act: 'stand', hours: [15, 20], name: 'A boy with a plan', says: ['On Sunday, wear white. I am only saying. As a friend.', 'I have forty balloons. I am not allowed to say where. They are in the water tank.'] }]);
+  if (since < 0) party.invite([{ who: 'schoolboy', x: 104, y: 330, act: 'stand', hours: [15, 20], name: 'A boy with a plan', says: ['On Sunday, wear white. I am only saying. As a friend.', 'I have forty balloons. I am not allowed to say where. They are in the water tank.'] }]);
 
   function play(): void {
-    world.apply(state => patchFestivals(state, { stained: { day: state.day, share: Math.max(0.35, stainOn(state)) } }));
+    world.apply(state => patchFestivals(soil(state, 'colours'), { stained: { day: state.day, share: Math.max(0.35, stainOn(state)) } }));
     world.speak('Flower powder and water. The rule is the same for everybody: ask first.', 3200);
     party.play(new Colours(party, crowd, hits => {
       party.cheer();

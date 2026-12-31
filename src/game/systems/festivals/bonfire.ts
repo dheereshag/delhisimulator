@@ -22,8 +22,8 @@ const OWNERS = { harbans: 'Harbans', baldev: 'Baldev', ashok: 'Ashok' } as const
 interface Plank { id: string; frame: string; at: Point; title: string; name: string; owner: keyof typeof OWNERS; says: string }
 /** What the lane is willing to burn this year. */
 const WOOD: readonly Plank[] = [
-  { id: 'chair', frame: 'wood-chair', at: place({ x: 566, y: 366 }), title: 'Firewood: an old chair', name: 'the three-legged chair', owner: 'harbans', says: 'It has thrown me off four times. Tell it that I said goodbye.' },
-  { id: 'door', frame: 'wood-door', at: place({ x: 748, y: 530 }), title: 'Firewood: a spare door', name: 'the door without a house', owner: 'baldev', says: 'Nobody has ever come to ask for it. A door like that has had its chance.' },
+  { id: 'chair', frame: 'wood-chair', at: place({ x: 566, y: 170 }), title: 'Firewood: an old chair', name: 'the three-legged chair', owner: 'harbans', says: 'It has thrown me off four times. Tell it that I said goodbye.' },
+  { id: 'door', frame: 'wood-door', at: place({ x: 748, y: 158 }), title: 'Firewood: a spare door', name: 'the door without a house', owner: 'baldev', says: 'Nobody has ever come to ask for it. A door like that has had its chance.' },
   { id: 'crate', frame: 'wood-crate', at: place({ x: 300, y: 158 }), title: 'Firewood: a mango crate', name: 'the mango crate', owner: 'ashok', says: 'My brother says that it is his crate. So burn it well.' },
 ];
 

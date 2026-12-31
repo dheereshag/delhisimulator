@@ -3,8 +3,8 @@ import type { Point } from '../../world.ts';
 import { hop, lane } from '../kit.ts';
 import type { Run, Script } from '../run.ts';
 
-const SCALE = lane(642, 376);
-const LEELA = lane(668, 372);
+const SCALE = lane(642, 180);
+const LEELA = lane(668, 176);
 /** Thirty kilos of other people’s love. */
 const THINGS = [
   { name: 'winter coat', kilos: 3.6, love: 5, words: 'It is minus ten there. I looked it up, and then I put the phone in a drawer.' },
@@ -66,7 +66,7 @@ function pack(run: Run): void {
 
 function parcel(run: Run): void {
   run.frame('bag', 'bag', 0);
-  const from = lane(727, 420);
+  const from = lane(746, 220);
   run.enter('stranger', 'stranger', from, 'A man with a parcel').walk({ x: LEELA.x + 30, y: LEELA.y }, 46);
   run.after(2, () => run.put('sealed', 'sealed', { x: LEELA.x + 34, y: LEELA.y - 8 }, { over: true }));
   run.decide('Settle the matter of the parcel', { x: SCALE.x, y: SCALE.y + 8 }, () => {

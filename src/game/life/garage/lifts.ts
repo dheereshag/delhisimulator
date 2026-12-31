@@ -193,4 +193,4 @@ export function tripOf({ trips }: Passenger, taken: number): Trip {
 }
 
 /** Pixels a second at which a passenger has an opinion. */
-export const FAST = 270;
+export const FAST = 175;

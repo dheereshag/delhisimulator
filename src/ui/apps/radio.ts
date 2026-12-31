@@ -17,8 +17,10 @@ function volume({ state, run }: AppContext): HTMLElement {
 function station(id: StationId, { state, run }: AppContext): HTMLElement {
   const { name, frequency, blurb } = STATIONS[id];
   const on = state.life.radio.station === id;
-  return row('radio', `${frequency} · ${name}`, blurb,
+  const line = row('radio', name, blurb,
     button(on ? 'Stop' : 'Play', () => run('radio:tune', on ? undefined : id), { primary: on }));
+  line.title = `${frequency} FM`;
+  return line;
 }
 
 export const radioApp: PhoneApp = {

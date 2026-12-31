@@ -134,7 +134,7 @@ export const NEIGHBOURS: Partial<Record<NeighbourId, Neighbour>> = {
     lines: [
       { say: 'Twenty-six years I kept the lights on in a mill. Now there is no mill, and I still look up.' },
       { say: 'Four wires here are live, nine are somebody’s, and one I put there myself so that I would know.' },
-      { say: 'That lamp in the narrow part has been dead since the winter. I have the bulb. I do not have the ladder.', when: ({ dark }) => dark },
+      { say: 'That lamp by the barber has been dead since the winter. I have the bulb. I do not have the ladder.', when: ({ dark }) => dark },
       { say: 'Everything that has ever gone wrong in this lane went wrong at ten past three.' },
       { say: 'Go and sleep. I am paid to be the one who cannot.', when: ({ dark }) => dark },
     ],

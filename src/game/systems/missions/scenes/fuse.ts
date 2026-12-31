@@ -2,16 +2,16 @@ import { lane, spread } from '../kit.ts';
 import { torch } from '../dark.ts';
 import { away, type Run, type Script } from '../run.ts';
 
-const POLE = lane(690, 372);
-const LEELA = lane(664, 370);
+const POLE = lane(690, 176);
+const LEELA = lane(664, 174);
 /** Where fuses go to retire, and what else is there. */
 const PLACES = [
-  { at: lane(486, 366), where: 'under the phone shop', words: 'Seven chargers, tied in a knot. They have grown together.' },
-  { at: lane(530, 366), where: 'behind the crates', words: 'A cat. She would like me to turn that off.' },
-  { at: lane(582, 398), where: 'on the temple step', words: 'One shoe. It has been here longer than the step.' },
-  { at: lane(624, 366), where: 'in the paint tin', words: 'Paint. Of course it is paint.' },
-  { at: lane(727, 440), where: 'in the meter cupboard', words: 'Four meters, and all of them say zero. That is the first honest reading.' },
-  { at: lane(560, 398), where: 'among the flowerpots', words: 'A key with a label: “Not this one.”' },
+  { at: lane(486, 170), where: 'under the phone shop', words: 'Seven chargers, tied in a knot. They have grown together.' },
+  { at: lane(530, 170), where: 'behind the crates', words: 'A cat. She would like me to turn that off.' },
+  { at: lane(582, 202), where: 'on the temple step', words: 'One shoe. It has been here longer than the step.' },
+  { at: lane(624, 170), where: 'in the paint tin', words: 'Paint. Of course it is paint.' },
+  { at: lane(728, 166), where: 'in the meter cupboard', words: 'Four meters, and all of them say zero. That is the first honest reading.' },
+  { at: lane(560, 202), where: 'among the flowerpots', words: 'A key with a label: “Not this one.”' },
 ] as const;
 const GLINT = 34;
 
@@ -112,7 +112,7 @@ export const fuse: Script = {
   },
   beats: [
     { goal: 'Somebody is waiting in the dark lane', detail: 'By the pole, with a torch', at: LEELA, begin: meet },
-    { goal: 'Find the old fuse', detail: 'Sweep the torch along the lane', at: lane(560, 366), begin: search },
+    { goal: 'Find the old fuse', detail: 'Sweep the torch along the lane', at: lane(560, 170), begin: search },
     { goal: 'Fit the fuse', detail: 'The box is on the pole', at: POLE, begin: climbPole },
     { goal: 'One fuse, two switches', at: POLE, begin: sides },
   ],

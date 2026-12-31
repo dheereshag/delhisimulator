@@ -9,6 +9,7 @@ import { advanceMinutes } from '../../simulation.ts';
 import type { MenuOption } from '../../types.ts';
 import { dayRoll } from '../../weather.ts';
 import { strangers } from '../bystanders.ts';
+import { inPicture } from '../../view.ts';
 import { Actor, type Look } from '../encounters/actor.ts';
 import type { Point, Spot, World } from '../world.ts';
 import { inSight, lane, tracker } from './kit.ts';
@@ -244,7 +245,7 @@ export class Follower {
 
   private begin(claim: Claim): void {
     const { world, world: { player } } = this;
-    const from = Object.values(NODES).filter(at => away(at, player) > 235).sort((a, b) => away(a, player) - away(b, player))[0];
+    const from = Object.values(NODES).filter(at => away(at, player) > 235 && !inPicture(world.scene.cameras.main.worldView, at, 30)).sort((a, b) => away(a, player) - away(b, player))[0];
     world.apply(chased);
     const look: Claim = claim.look === 'aunty' ? { ...claim, look: 'friend', who: 'A nephew of the landlady' } : claim;
     this.hunter = new Hunter(world, look, from);

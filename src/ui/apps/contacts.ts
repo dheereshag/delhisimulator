@@ -33,8 +33,8 @@ function entry(context: AppContext, id: FriendId): HTMLElement {
   const { state } = context;
   const { met } = friendOf(state, id);
   const sign = sceneOf(state, id) ? 'soc-letter' : isBirthday(id, state.day) ? 'birthday' : null;
-  return tile(FRIENDS[id], () => open({ at: 'person', id }, context), face(id),
-    el('span', 'min-w-0 flex-1 leading-tight', el('b', 'block text-[13px]', FRIENDS[id]), el('span', 'block text-[11px] text-ink/80', met && !isFamily(id) ? saysWhere(id, state) : PEOPLE[id].about)),
+  return tile(FRIENDS[id], () => open({ at: 'person', id }, context), face(id, 'size-9'),
+    el('span', 'min-w-0 flex-1 leading-tight', el('b', 'block text-xs', FRIENDS[id]), el('span', 'block truncate text-[11px] text-ink/80', met && !isFamily(id) ? saysWhere(id, state) : PEOPLE[id].about)),
     sign && icon(sign, 'size-6'),
     el('span', 'flex items-center gap-0.5 text-xs font-bold tabular-nums', icon(met ? 'heart' : 'heart-empty', 'size-4'), String(hearts(state, id))));
 }
@@ -45,7 +45,7 @@ function people(context: AppContext): HTMLElement[] {
   const strangers = FRIEND_IDS.filter(id => !friendOf(state, id).met);
   return [
     tabs(context), caption('Home'), ...FRIEND_IDS.filter(isFamily).map(id => entry(context, id)),
-    ...knownDog(state) ? [tile(dogName(state), () => open({ at: 'dog' }, context), face('dog'), el('b', 'flex-1 text-[13px]', dogName(state)), icon('paw', 'size-6'))] : [],
+    ...knownDog(state) ? [tile(dogName(state), () => open({ at: 'dog' }, context), face('dog', 'size-9'), el('b', 'flex-1 text-xs', dogName(state)), icon('paw', 'size-6'))] : [],
     ...known.length ? [caption('Friends'), ...known.map(id => entry(context, id))] : [],
     ...strangers.length ? [caption('Not met yet'), ...strangers.map(id => entry(context, id))] : [],
   ];

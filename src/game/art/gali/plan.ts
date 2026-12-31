@@ -1,40 +1,39 @@
 import type { Rect } from '../../map.ts';
 import { PLACES, STAGES, stageAt } from '../../places.ts';
 
-/** Lane No. 9 as three runs and two cuts, like stairs. Everything in this folder is measured from the lane's own corner. */
+/** Lane No. 9: one straight run past every door, and one turning to the main road. Everything in this folder is measured from the lane's own corner. */
 export const LANE = { w: STAGES.gali.rect[2], h: STAGES.gali.rect[3] } as const;
 
-export const YARD: Rect = [20, 144, 70, 36];
-export const INNER: Rect = [90, 148, 366, 30];
-export const FIRST_CUT: Rect = [430, 178, 26, 166];
-export const MIDDLE: Rect = [430, 344, 312, 36];
-/** The one place where four people can stand and disagree. */
-export const COURT: Rect = [540, 380, 84, 24];
-export const SECOND_CUT: Rect = [712, 380, 30, 140];
-export const FRONT: Rect = [712, 520, 252, 52];
-export const MOUTH: Rect = [906, 572, 42, 48];
+export const YARD: Rect = [20, 144, 70, 64];
+export const RUN: Rect = [90, 148, 874, 60];
+/** The part of it where four people can stand and disagree. */
+export const COURT: Rect = [540, 184, 84, 24];
+/** Down to the main road's own footpath. */
+export const MOUTH: Rect = [712, 208, 68, 84];
 
-export const FLOORS: readonly Rect[] = [YARD, INNER, FIRST_CUT, MIDDLE, COURT, SECOND_CUT, FRONT, MOUTH];
+export const FLOORS: readonly Rect[] = [YARD, RUN, MOUTH];
 
-/** Ground lines: whatever stands against the houses has its feet here. */
-export const INNER_WALL = INNER[1];
-export const MIDDLE_WALL = MIDDLE[1];
-export const FRONT_WALL = FRONT[1];
+/** Ground line: whatever stands against the houses has its feet here. */
+export const WALL = RUN[1];
+/** The same line by the names it has near his gate and by the tap. */
+export const [INNER_WALL, MIDDLE_WALL] = [WALL, WALL];
+/** Where the main road begins, which is only a picture from in here. */
+export const PAVEMENT = 274;
 
 /** Middle of each doorway, on its ground line. */
 export const DOORS = {
-  aman: { x: 118, y: INNER_WALL }, tailor: { x: 192, y: INNER_WALL }, parlour: { x: 262, y: INNER_WALL }, ashok: { x: 322, y: INNER_WALL }, alok: { x: 376, y: INNER_WALL },
-  phones: { x: 474, y: MIDDLE_WALL }, kanta: { x: 516, y: MIDDLE_WALL }, pinky: { x: 664, y: MIDDLE_WALL },
-  scrap: { x: 770, y: FRONT_WALL }, mill: { x: 836, y: FRONT_WALL }, hostel: { x: 892, y: FRONT_WALL },
+  aman: { x: 118, y: WALL }, tailor: { x: 192, y: WALL }, parlour: { x: 262, y: WALL }, ashok: { x: 322, y: WALL }, alok: { x: 376, y: WALL },
+  phones: { x: 474, y: WALL }, kanta: { x: 516, y: WALL }, pinky: { x: 664, y: WALL },
+  scrap: { x: 770, y: WALL }, mill: { x: 836, y: WALL }, hostel: { x: 892, y: WALL },
 } as const;
 export type DoorId = keyof typeof DOORS;
 
-/** Iron posts across the front lane. A rickshaw fits between them and a car never has. */
-export const POSTS: ReadonlyArray<{ x: number; y: number }> = [{ x: 884, y: 535 }, { x: 884, y: 560 }];
+/** Iron posts across the turning. A rickshaw fits between them and a car never has. */
+export const POSTS: ReadonlyArray<{ x: number; y: number }> = [{ x: 725, y: 232 }, { x: 767, y: 232 }];
 
 /** Where he steps out of the house, and where he comes in from the road. */
-export const GATE = { x: DOORS.aman.x, y: INNER_WALL + 15 };
-export const ROAD_END = { x: MOUTH[0] + MOUTH[2] / 2, y: MOUTH[1] + 24 };
+export const GATE = { x: DOORS.aman.x, y: WALL + 15 };
+export const ROAD_END = { x: MOUTH[0] + MOUTH[2] / 2, y: PAVEMENT - 14 };
 
 const [LEFT, TOP] = STAGES.gali.rect;
 
@@ -60,7 +59,7 @@ export function wallsAround(floors: readonly Rect[], [left, top, w, h]: Rect): R
 }
 
 /** The lane is drawn far below the city. On a map of the city it folds up between his room and the road. */
-const FOLD = { x: 11, y: 316, across: 0.135, up: 0.42 } as const;
+const FOLD = { x: 11, y: 316, across: 0.1676, up: 0.6 } as const;
 /** Orchid Enclave is drawn far below as well, and takes up its own plot at the end of the ring. */
 function shrunk({ x, y }: { x: number; y: number }): { x: number; y: number } {
   const [left, top, w, h] = PLACES.enclave.rect;
@@ -83,33 +82,32 @@ export function onCityMap(at: { x: number; y: number }): { x: number; y: number 
 
 type Spot = Readonly<{ x: number; y: number }>;
 
+/** The middle of the lane, where people walk. */
+const MIDDLE = 180;
 /** Down the middle of everything, from the buffalo to the main road. */
-export const SPINE: readonly Spot[] = [{ x: 60, y: 164 }, { x: 443, y: 164 }, { x: 443, y: 362 }, { x: 727, y: 362 }, { x: 727, y: 545 }, { x: 927, y: 545 }, { x: 927, y: 612 }];
+export const SPINE: readonly Spot[] = [{ x: 60, y: MIDDLE }, { x: ROAD_END.x, y: MIDDLE }, { x: ROAD_END.x, y: MOUTH[1] + MOUTH[3] - 8 }];
 
-/** The nearest point of the middle of the lane, and how far along the lane that is, in whole legs and a share of one. */
-function onSpine({ x, y }: Spot): Spot & { along: number } {
-  const found = SPINE.slice(1).map((b, i) => {
-    const a = SPINE[i];
-    const t = Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2)));
-    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, along: i + t };
-  });
-  const away = (p: Spot): number => Math.hypot(p.x - x, p.y - y);
-  return found.reduce((best, p) => away(p) < away(best) ? p : best);
-}
+/** Below the houses on the south side, there is only the turning. */
+const turned = ({ y }: Spot): boolean => y > MOUTH[1];
+const clamp = (value: number, from: number, to: number): number => Math.max(from, Math.min(to, value));
+/** The nearest point of the middle of the lane, or of the turning. */
+const onSpine = (at: Spot): Spot => turned(at) ? { x: ROAD_END.x, y: at.y } : { x: clamp(at.x, SPINE[0].x, RUN[0] + RUN[2] - 14), y: MIDDLE };
 
 /** Which way the road is, for somebody pushing a scooter towards it. */
-export function wayOut(at: Spot): '→' | '↓' {
-  const leg = Math.min(SPINE.length - 2, Math.floor(onSpine(at).along));
-  return SPINE[leg + 1].x > SPINE[leg].x ? '→' : '↓';
+export function wayOut(at: Spot): '→' | '←' | '↓' {
+  const across = ROAD_END.x - at.x;
+  if (turned(at) || Math.abs(across) < 20) return '↓';
+  return across > 0 ? '→' : '←';
 }
 
-/** The way anybody walks from one place in the lane to another: to the middle, round the corners, and out to the side again. */
+/** The way anybody walks from one place in the lane to another: to the middle, round the turning, and out to the side again. */
 export function route(from: Spot, to: Spot): Spot[] {
-  const [a, b] = [onSpine(from), onSpine(to)];
-  const step = b.along >= a.along ? 1 : -1;
-  const corners = SPINE.filter((_, i) => step > 0 ? i > a.along && i < b.along : i < a.along && i > b.along);
-  return [a, ...(step > 0 ? corners : corners.reverse()), b, to].map(({ x, y }) => ({ x, y }));
+  const corner = turned(from) === turned(to) ? [] : [{ x: ROAD_END.x, y: MIDDLE }];
+  return [onSpine(from), ...corner, onSpine(to), { x: to.x, y: to.y }];
 }
+
+/** Pixels to walk from his gate to the main road. */
+export const LENGTH = ROAD_END.x - GATE.x + ROAD_END.y - GATE.y;
 
 /** How far he will shift over for a corner, and how much room has to open up behind it. */
 const [ASIDE, AHEAD] = [14, 4];

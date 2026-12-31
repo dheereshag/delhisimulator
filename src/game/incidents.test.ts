@@ -36,7 +36,7 @@ test('a bull charges on foot, with a chance of a fracture and a smashed phone', 
 
 test('speed increases the fall chance and a helmet reduces damage', () => {
   const rider = street({ riding: true });
-  assert.equal(impact(rider, 'crash', 140, () => 0.5).incident?.fell, false);
+  assert.equal(impact(rider, 'crash', 110, () => 0.5).incident?.fell, false);
   const fall = impact(rider, 'crash', -220, () => 0.5);
   assert.ok(fall.incident?.fell && fall.brokenMirror);
   assert.ok(fall.health > impact({ ...rider, helmet: false }, 'crash', 220, () => 0.5).health);
@@ -44,10 +44,10 @@ test('speed increases the fall chance and a helmet reduces damage', () => {
 
 test('a harder crash hurts more, and the good helmet takes half of it', () => {
   const rider = street({ riding: true });
-  const [slow, fast] = [220, 390].map(speed => impact(rider, 'crash', speed, () => 0.5).incident!.damage);
+  const [slow, fast] = [150, 225].map(speed => impact(rider, 'crash', speed, () => 0.5).incident!.damage);
   assert.ok(fast > slow);
   const visor = { ...rider, life: { ...rider.life, flat: { ...rider.life.flat, owned: ['helmet'] } } };
-  assert.ok(Math.abs(impact(visor, 'crash', 390, () => 0.5).incident!.damage - fast / 2) <= 1);
+  assert.ok(Math.abs(impact(visor, 'crash', 225, () => 0.5).incident!.damage - fast / 2) <= 1);
   assert.deepEqual([30, 80, 180, 300].map(knockOf), ['graze', 'bump', 'thump', 'fall']);
 });
 

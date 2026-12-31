@@ -12,7 +12,7 @@ const MIDDLE = place(FOUNTAIN);
 const ORBIT = 170;
 const [NEAR, STOPPED] = [60, 10];
 /** Pixels a second at which soup leaves a bowl, and how much of it does. */
-const SMOOTH = 125;
+const SMOOTH = 90;
 const SPILL = { fast: 0.14, jolt: 0.22, crash: 0.4 } as const;
 const FULL_TURN = Math.PI * 2;
 

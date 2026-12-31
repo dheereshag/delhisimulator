@@ -19,8 +19,10 @@ const TRAVEL: readonly Feature[] = ['fly', 'abroad'];
 test('the first steps come one at a time, and in any order he likes', () => {
   assert.equal(stepNow(when(at()))!.id, 'hello');
   const out = learn(when(at(), 'lane'));
-  assert.equal(stepNow(when(out, 'lane'))!.id, 'ride');
-  const riding = learn(when(at(), 'city'));
+  assert.equal(stepNow(when(out, 'lane'))!.id, 'road');
+  const onFoot = learn(when(at(), 'city'));
+  assert.equal(stepNow(when(onFoot, 'city'))!.id, 'ride', 'the scooter is at the stand by the road');
+  const riding = learn(when({ ...at(), riding: true }, 'city'));
   assert.equal(stepNow(when(riding, 'city'))!.id, 'order');
   assert.equal(taught(riding, 'road'), true);
   assert.ok(STEPS.every(({ silent, icon }) => silent || icon in icons));

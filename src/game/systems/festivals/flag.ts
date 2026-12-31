@@ -8,7 +8,7 @@ import type { Planner } from './party.ts';
 import { puff } from './sparks.ts';
 import { talk, type Line } from './talk.ts';
 
-const POLE = place({ x: 550, y: 402 });
+const POLE = place({ x: 550, y: 206 });
 /** How far up the pole the cloth can go. */
 const CLIMB = 62;
 const [ROOF_LEFT, ROOF_TOP] = STAGES.terrace.rect;
@@ -21,9 +21,9 @@ const PETALS = [0xf58a1f, 0xfff3d6, 0x3fae5a];
 interface Taker { name: string; where: string; at: { x: number; y: number }; says: string }
 const TAKERS: readonly Taker[] = [
   { name: 'Ramphal', where: 'by the buffalo', at: place({ x: 82, y: 172 }), says: 'One for me, one for the buffalo. She was born here too.' },
-  { name: 'Shabnam', where: 'phone shop', at: place({ x: 475, y: 366 }), says: 'Today every phone that comes in here has a small flag on it. I am not going to repair that.' },
-  { name: 'Leela', where: 'by the stairs', at: place({ x: 652, y: 366 }), says: 'I am on the night shift. Then I shall take two, one for whoever is awake.' },
-  { name: 'Baldev', where: 'paper and iron', at: place({ x: 780, y: 540 }), says: 'I weigh everything. This is forty grams. It feels like more.' },
+  { name: 'Shabnam', where: 'phone shop', at: place({ x: 475, y: 170 }), says: 'Today every phone that comes in here has a small flag on it. I am not going to repair that.' },
+  { name: 'Leela', where: 'by the stairs', at: place({ x: 652, y: 170 }), says: 'I am on the night shift. Then I shall take two, one for whoever is awake.' },
+  { name: 'Baldev', where: 'paper and iron', at: place({ x: 780, y: 168 }), says: 'I weigh everything. This is forty grams. It feels like more.' },
 ];
 
 const DUSK: ReadonlyArray<readonly Line[]> = [
@@ -37,11 +37,11 @@ export const flag: Planner = party => {
   if (since >= -1 && since <= 0) party.put('pole', POLE, { solid: 6 });
   const hung = party.did('raise');
   const cloth = today ? party.put('flag', { x: POLE.x + 17, y: POLE.y - 24 - (hung ? CLIMB : 0) }, { shadow: false, depth: POLE.y + 1 }).setVisible(hung) : null;
-  const strings = [466, 566, 676].map(x => party.put('bunting', place({ x, y: 330 }), { shadow: false, depth: DEPTH_CEILING + 1 }).setVisible(party.did('hang')));
+  const strings = [466, 566, 676].map(x => party.put('bunting', place({ x, y: 134 }), { shadow: false, depth: DEPTH_CEILING + 1 }).setVisible(party.did('hang')));
   const furled = today && !hung ? party.put('furled', { x: POLE.x + 6, y: POLE.y - 3 }) : null;
   if (today) party.invite([
-    { who: 'schoolgirl', x: place({ x: 566, y: 0 }).x, y: place({ x: 0, y: 390 }).y, act: 'still', hours: [7.5, 9] }, { who: 'schoolboy', x: place({ x: 580, y: 0 }).x, y: place({ x: 0, y: 392 }).y, act: 'still', hours: [7.5, 9] },
-    { who: 'sareeCardigan', x: place({ x: 528, y: 0 }).x, y: place({ x: 0, y: 374 }).y, act: 'still', hours: [7.5, 11], name: 'The oldest aunt', says: ['I was six. We stood on a roof, and nobody slept. My father did not say anything. He only held my hand very hard.', 'Stand straight. Not for me. For the ones who could not stand here.'] },
+    { who: 'schoolgirl', x: place({ x: 566, y: 0 }).x, y: place({ x: 0, y: 194 }).y, act: 'still', hours: [7.5, 9] }, { who: 'schoolboy', x: place({ x: 580, y: 0 }).x, y: place({ x: 0, y: 196 }).y, act: 'still', hours: [7.5, 9] },
+    { who: 'sareeCardigan', x: place({ x: 528, y: 0 }).x, y: place({ x: 0, y: 178 }).y, act: 'still', hours: [7.5, 11], name: 'The oldest aunt', says: ['I was six. We stood on a roof, and nobody slept. My father did not say anything. He only held my hand very hard.', 'Stand straight. Not for me. For the ones who could not stand here.'] },
   ]);
   let clock = 0;
 
@@ -65,7 +65,7 @@ export const flag: Planner = party => {
 
   // --- Sweets for the whole lane ---
 
-  const tray = party.put('tray', place({ x: 600, y: 362 }), { shadow: false });
+  const tray = party.put('tray', place({ x: 600, y: 166 }), { shadow: false });
   const served = new Set<string>();
   const nextTaker = (): Taker => TAKERS.find(({ name }) => !served.has(name)) ?? TAKERS[0];
   const round = { get x() { return nextTaker().at.x; }, get y() { return nextTaker().at.y + 12; } };
@@ -96,7 +96,7 @@ export const flag: Planner = party => {
 
   return {
     moments: [
-      { id: 'hang', when: [-3, 0], hours: [8, 20], title: 'Paper flags for the lane', icon: 'fest-flag', needs: 'flags', at: place({ x: 566, y: 372 }), prompt: 'Hang up the paper flags', start: hang },
+      { id: 'hang', when: [-3, 0], hours: [8, 20], title: 'Paper flags for the lane', icon: 'fest-flag', needs: 'flags', at: place({ x: 566, y: 176 }), prompt: 'Hang up the paper flags', start: hang },
       { id: 'raise', when: [0, 0], hours: [7.5, 12], title: 'Raise the flag in the lane', icon: 'fest-flag', at: { x: POLE.x - 6, y: POLE.y - 2 }, prompt: 'Raise the flag', start: raise },
       { id: 'sweets', when: [0, 0], hours: [8, 20], title: 'Round sweets for the lane', detail: () => `Next: ${nextTaker().name}, ${nextTaker().where}`, icon: 'fest-box', needs: 'laddoos', at: round },
       { id: 'kites', when: [0, 0], hours: [11, 18.8], title: 'The kite cup, on the roof', icon: 'kite', at: ROOF, radius: 40, dry: true, prompt: 'Fly in the Independence Day cup', start: fly },

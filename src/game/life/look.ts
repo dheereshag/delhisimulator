@@ -16,14 +16,8 @@ export const HAIR = {
   long: 'Long', tied: 'Tied up', receding: 'Receding', bald: 'Bald', turban: 'Turban',
 } as const;
 
-export const HAIR_COLORS = [
-  { label: 'Black', color: '#211b1a' },
-  { label: 'Dark brown', color: '#3f281f' },
-  { label: 'Brown', color: '#694629' },
-  { label: 'Henna', color: '#93401f' },
-  { label: 'Bleached', color: '#c79a55' },
-  { label: 'Grey', color: '#a19b96' },
-] as const;
+/** Hair in Delhi is black until it is grey. */
+export const [BLACK, GREY] = ['#211b1a', '#a19b96'];
 
 /** In the order they grow, except for the moustaches. */
 export const FACES = {
@@ -62,12 +56,14 @@ export const lookSchema = z.object({
   skin: index(SKINS).default(5),
   height: index(HEIGHTS).default(1),
   hair: z.enum(ids(HAIR)).default('side'),
-  hairColor: index(HAIR_COLORS).default(0),
   face: z.enum(ids(FACES)).default('clean'),
   glasses: z.enum(ids(GLASSES)).default('none'),
   shirt: index(SHIRTS).default(0),
 });
-export type Look = z.infer<typeof lookSchema>;
+/** Only other people are `grey`. */
+export type Look = z.infer<typeof lookSchema> & { grey?: boolean };
+
+export const colorOfHair = ({ grey }: Look): string => grey ? GREY : BLACK;
 
 export const initialLook = (): Look => lookSchema.parse({});
 

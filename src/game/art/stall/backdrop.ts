@@ -243,7 +243,7 @@ function goer(p: Pix, { shirt, low, hair, long, umbrella }: Goer, frame: number)
 const GOERS: Record<string, Goer> = {
   clerk: { shirt: '#e8e2d2', low: '#4a5068', hair: '#2a2326' },
   shopper: { shirt: '#c25a72', low: '#8a3a52', hair: '#2a2326', long: true },
-  pupil: { shirt: '#7f9fc4', low: '#5a5a6a', hair: '#3a2a26' },
+  pupil: { shirt: '#7f9fc4', low: '#5a5a6a', hair: '#211b1a' },
   walker: { shirt: '#e8b83a', low: '#5a4a4a', hair: '#8a8088', long: true },
 };
 const UMBRELLAS = ['#3a5a8a', '#c43c33', '#3a3f4a', '#6f9a5a'] as const;

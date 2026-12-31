@@ -206,23 +206,6 @@ const shrines = lamplit(156, 122, s => {
 
 // --- In the open ---
 
-const well: Piece = {
-  w: 48, h: 52, outline: true, shade: 44, solid: [[-20, -20, 40, 18]],
-  draw: p => {
-    p.oval(24, 37, 21, 12, '#8f8474');
-    p.oval(24, 35, 20, 11, '#b9ae95');
-    p.oval(24, 35, 15, 8, '#4a4238');
-    p.oval(24, 37, 13, 5, '#1f2a30');
-    p.rect(17, 38, 8, 1, '#5f8a94');
-    for (const x of [6, 39]) p.box(x, 4, 3, 32, '#8d6244', '#c79a6c', '#5f3f2a');
-    p.rect(4, 4, 40, 3, '#a87a4a');
-    p.oval(24, 10, 4, 4, '#6b4a34');
-    p.oval(24, 10, 2, 2, '#a87a4a');
-    p.rect(24, 13, 1, 19, '#e4d4a8');
-    p.box(21, 30, 7, 6, '#7a8a92', '#c4ccd2', '#4a555c');
-  },
-};
-
 /** Frames: handle up, handle down with water. */
 const handPump: Piece = {
   w: 34, h: 36, frames: 2, outline: true, shade: 26, solid: [[-8, -8, 14, 6]],
@@ -353,6 +336,6 @@ const chalkRing: Piece = {
 };
 
 export const village: PieceSet = {
-  accountant, council, school, grocery, tower, dairy, 'milk-can': milkCan, shrines, well, 'hand-pump': handPump, press, haystack, fuel,
+  accountant, council, school, grocery, tower, dairy, 'milk-can': milkCan, shrines, 'hand-pump': handPump, press, haystack, fuel,
   'project-board': projectBoard, 'lamp-post': lampPost, trough, scarecrow, stone, peg, sapling, 'chalk-ring': chalkRing,
 };

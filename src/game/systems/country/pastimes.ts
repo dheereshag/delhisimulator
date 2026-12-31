@@ -11,11 +11,6 @@ const JUICE = 20;
 /** What Pooja borrowed for the bus to the state trials. */
 const FARE = 400;
 const TELLS = { sky: 'He looks at the sky', toes: 'He counts his toes' } as const;
-/** The well gives everything back, a little edited. */
-const ECHOES = [
-  ['Hello', 'Hello. Hello. Oh, it is you.'], ['Monday', 'Monday. Monday. No.'], ['Will it be all right?', 'All right. All right. Right.'], ['Promotion', 'Motion. Ocean. Shun.'], ['Rent', 'Rent. Rent. Rent. Rent.'],
-] as const;
-
 /** What he says when the cards are turned over, or are not. */
 function shown(now: Deal, move: Move, won: number): string {
   const his = cardName(now.his);
@@ -60,14 +55,6 @@ export function pastimes(land: Land): Part {
   }
 
   // --- Water ---
-
-  spot(land, 'well', { x: SPOTS.well.x, y: SPOTS.well.y + 12 }, 24, 'Look into the well', () => {
-    world.menu({ title: 'Cool air, a round piece of sky, and me in the middle of it. What do I shout?', options: ECHOES.map(([word], i) => ({ id: String(i), label: word, icon: 'next' as const })) }, id => {
-      treat('well', 3, { fun: 7 });
-      const [, answer] = ECHOES[Number(id)];
-      world.shout(answer, { x: world.player.x, y: world.player.y - 6 }, 'The well', 3800);
-    }, { cancel: 'Nothing. Only look' });
-  });
 
   spot(land, 'hand-pump', { x: SPOTS.handPump.x, y: SPOTS.handPump.y + 6 }, 22, 'Pump some water', () => hands.start({
     work: { verb: 'turns', count: 8 },

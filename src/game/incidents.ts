@@ -28,7 +28,7 @@ export const HOSPITAL = { fast: 500, slow: 220 } as const;
 export const AMBULANCE = 160;
 
 /** Pixels a second into something solid: a rattle, a bounce that costs some paint, or a fall. */
-const KNOCK = { felt: 60, hard: 125, fall: 215 } as const;
+const KNOCK = { felt: 60, hard: 115, fall: 200 } as const;
 export type Knock = 'graze' | 'bump' | 'thump' | 'fall';
 
 export function knockOf(closing: number): Knock {
@@ -39,7 +39,7 @@ export function knockOf(closing: number): Knock {
 function severity(state: SimState, kind: Incident['kind'], speed: number, fell: boolean): number {
   if (!fell) return 5;
   if (kind === 'bull') return state.riding && !state.helmet ? 32 : 19;
-  const pace = 0.7 + 0.5 * Math.min(1, Math.abs(speed) / 396);
+  const pace = 0.7 + 0.5 * Math.min(1, Math.abs(speed) / 230);
   const armour = state.riding && state.helmet ? 1 - perk(state, 'armour') : 1;
   return Math.round((state.riding && !state.helmet ? 32 : 19) * pace * armour);
 }
@@ -47,7 +47,7 @@ function severity(state: SimState, kind: Incident['kind'], speed: number, fell: 
 export function impact(state: SimState, kind: Incident['kind'], speed: number, roll = Math.random): SimState {
   if (state.incident) return state;
   if (kind === 'pedestrian') state = track(state, 'knocks');
-  const fast = Math.abs(speed) >= 180;
+  const fast = Math.abs(speed) >= 140;
   const boxed = state.riding && inCar(state);
   const fell = !boxed && (kind === 'bull' || roll() < (fast ? 0.8 : 0.35));
   const damage = Math.max(0, Math.min(Math.floor(state.health) - 1, severity(state, kind, speed, fell)));

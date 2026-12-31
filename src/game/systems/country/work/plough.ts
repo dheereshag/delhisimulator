@@ -1,8 +1,10 @@
 import type Phaser from 'phaser';
-import { place, STRIP, STRIPS } from '../../../art/country/plan.ts';
+import { PLACES } from '../../../art/country/acres.ts';
+import { place, STRIP } from '../../../art/country/plan.ts';
 import { headingFrame } from '../../../art/voxel.ts';
+import { soil } from '../../../hygiene.ts';
 import { applyEffects } from '../../../life/effects.ts';
-import { did, farmOf, SAMPLES } from '../../../life/farm.ts';
+import { did, SAMPLES, stripOf } from '../../../life/farm.ts';
 import { plough, straightness } from '../../../life/farm/crops.ts';
 import type { World } from '../../world.ts';
 import type { Fields } from '../fields.ts';
@@ -21,17 +23,18 @@ const TURN = 1.1;
 /** Two passes with Queenie: there, and back. Every bend stays in the field until the harvest. */
 export function ploughing(world: World, fields: Fields, index: number, done: () => void): Task {
   const { scene, player } = world;
+  const { x: left, y: top } = PLACES[index];
   const image: Phaser.GameObjects.Image = scene.add.image(0, 0, 'country-queenie', 0);
-  let [pass, along, offset, drift, clock, turning] = [farmOf(world.state).strips[index].furrows.length % 2, 0, 0, 0, 0, 0];
+  let [pass, along, offset, drift, clock, turning] = [stripOf(world.state, index).furrows.length % 2, 0, 0, 0, 0, 0];
   let furrow: number[] = [];
   player.setVisible(false);
   world.audio.play('engineStart');
 
   const way = (): 1 | -1 => pass === 0 ? -1 : 1;
-  const x = (): number => way() < 0 ? STRIP.x + STRIP.w - along : STRIP.x + along;
+  const x = (): number => way() < 0 ? left + STRIP.w - along : left + along;
 
   function draw(): void {
-    const y = STRIPS[index] + LINE[pass] + offset;
+    const y = top + LINE[pass] + offset;
     const at = place({ x: x(), y });
     const heading = (way() < 0 ? Math.PI : 0) + Math.max(-0.3, Math.min(0.3, drift / 60)) * way();
     image.setTexture('country-queenie', headingFrame(heading, HEADINGS)).setPosition(at.x, at.y + 4 - Math.floor(clock * 12) % 2).setDepth(at.y + 6);
@@ -76,12 +79,12 @@ export function ploughing(world: World, fields: Fields, index: number, done: () 
     end(finished) {
       image.destroy();
       player.setVisible(true);
-      stand(world, { x: STRIP.x + STRIP.w + 8, y: STRIPS[index] + 24 });
+      stand(world, { x: left + STRIP.w + 8, y: top + 24 });
       fields.refresh();
       done();
       if (!finished) return;
-      const straight = straightness(farmOf(world.state).strips[index]);
-      world.apply(state => applyEffects(state, { energy: -5, fun: 5, xp: { fitness: 6 } }));
+      const straight = straightness(stripOf(world.state, index));
+      world.apply(state => soil(applyEffects(state, { energy: -5, fun: 5, xp: { fitness: 6 } }), 'field'));
       world.speak(straight > 0.86 ? 'A ruler could lie down in that.' : straight > 0.7 ? 'Mostly straight. The bends have character.' : 'From above it probably spells something.', 3600);
     },
   };

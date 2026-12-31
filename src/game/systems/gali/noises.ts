@@ -7,12 +7,12 @@ interface Noise { cue: Cue; x: number; y: number; from: number; to: number; ever
 /** Work that can be heard before it can be seen. */
 const NOISES: readonly Noise[] = [
   { cue: 'tick', x: 192, y: 150, from: 540, to: 780, every: 2.2, volume: 0.05, rate: 1.9, reach: 90 }, { cue: 'tick', x: 192, y: 150, from: 960, to: 1260, every: 2.2, volume: 0.05, rate: 1.9, reach: 90 },
-  { cue: 'sizzle', x: 634, y: 352, from: 480, to: 1140, every: 6, volume: 0.05, rate: 0.8, reach: 90 }, { cue: 'tick', x: 440, y: 160, from: 480, to: 1200, every: 1.3, volume: 0.035, rate: 2.5, reach: 70 },
-  { cue: 'clank', x: 770, y: 530, from: 540, to: 1200, every: 5, volume: 0.07, rate: 0.9, reach: 120 }, { cue: 'tick', x: 951, y: 540, from: 1260, to: 1440, every: 7, volume: 0.09, rate: 0.6, reach: 260 },
-  { cue: 'tick', x: 951, y: 540, from: 0, to: 330, every: 7, volume: 0.09, rate: 0.6, reach: 260 },
+  { cue: 'sizzle', x: 634, y: 156, from: 480, to: 1140, every: 6, volume: 0.05, rate: 0.8, reach: 90 }, { cue: 'tick', x: 440, y: 160, from: 480, to: 1200, every: 1.3, volume: 0.035, rate: 2.5, reach: 70 },
+  { cue: 'clank', x: 770, y: 158, from: 540, to: 1200, every: 5, volume: 0.07, rate: 0.9, reach: 120 }, { cue: 'tick', x: 951, y: 168, from: 1260, to: 1440, every: 7, volume: 0.09, rate: 0.6, reach: 260 },
+  { cue: 'tick', x: 951, y: 168, from: 0, to: 330, every: 7, volume: 0.09, rate: 0.6, reach: 260 },
 ];
-const PUMP = { x: 433, y: 277, reach: 210, volume: 0.016 } as const;
-const TAP = { x: 502, y: 354, reach: 80 } as const;
+const PUMP = { x: 420, y: 204, reach: 210, volume: 0.016 } as const;
+const TAP = { x: 502, y: 158, reach: 80 } as const;
 const [SPLASH_EVERY, POUR_EVERY] = [0.42, 1.6];
 
 /** Small sounds with a place of their own. The big ones belong to the whole city. */

@@ -26,11 +26,11 @@ export const BOSSES: Record<CompanyId, Boss> = {
   sector: { name: 'Ms. Rathore', taste: { exact: 2, honest: 2, bold: 0, funny: -1, smooth: -2 }, tip: 'Short sentences. Already on time', look: { shirt: '#ffb22e', pants: '#313544', longHair: true, skin: '#7d4e33' } },
   bharat: { name: 'Wasim', taste: { funny: 2, honest: 2, bold: 1, exact: -1, smooth: -1 }, tip: 'Ask what is for dinner', look: { shirt: '#8c3a34', pants: '#3b3a40', moustache: true, skin: '#cb9a72' } },
   kettle: { name: 'Mr. D’Souza', taste: { smooth: 2, funny: 1, exact: 0, honest: 1, bold: -2 }, tip: 'He has never been in a hurry. Neither are you', look: { shirt: '#e9dfc4', pants: '#5b5244', jacket: '#7b6a4c', tie: '#3f6b4f', hair: '#c9c4bd', glasses: true, skin: '#643d29' } },
-  northgate: { name: 'Mr. Chaudhry', taste: { exact: 2, smooth: 1, honest: 0, bold: -1, funny: -2 }, tip: 'Never joke about interest', look: { shirt: '#f1efe8', pants: '#1f2430', jacket: '#1f2430', tie: '#8a6b2c', hair: '#5a5552', skin: '#b97f56' } },
+  northgate: { name: 'Mr. Chaudhry', taste: { exact: 2, smooth: 1, honest: 0, bold: -1, funny: -2 }, tip: 'Never joke about interest', look: { shirt: '#f1efe8', pants: '#1f2430', jacket: '#1f2430', tie: '#8a6b2c', hair: '#211b1a', skin: '#b97f56' } },
   limitless: { name: 'Ricky', taste: { bold: 2, smooth: 2, funny: 1, honest: -2, exact: -2 }, tip: 'Say “vision”. Do not say “invoice”', look: { shirt: '#ff7ab0', pants: '#e8e6df', jacket: '#fbfbf6', glasses: true, skin: '#dcb491' } },
-  papaya: { name: 'Kabir', taste: { funny: 2, bold: 1, honest: 1, exact: 0, smooth: -2 }, tip: 'Lose to him at table football. Barely', look: { shirt: '#3fae8c', pants: '#37314f', hair: '#694629', skin: '#4a2d20' } },
+  papaya: { name: 'Kabir', taste: { funny: 2, bold: 1, honest: 1, exact: 0, smooth: -2 }, tip: 'Lose to him at table football. Barely', look: { shirt: '#3fae8c', pants: '#37314f', hair: '#211b1a', skin: '#4a2d20' } },
   atlas: { name: 'Ms. Iyer', taste: { exact: 2, bold: 2, smooth: 0, honest: 0, funny: -1 }, tip: 'Three points. Never two, never four', look: { shirt: '#f1efe8', pants: '#2a2f45', jacket: '#39436a', longHair: true, glasses: true, skin: '#643d29' } },
-  sunrise: { name: 'Farida', taste: { honest: 2, exact: 1, funny: 1, bold: 0, smooth: -2 }, tip: 'Tell her what went wrong before she finds it', look: { shirt: '#e2c04c', pants: '#59493a', longHair: true, hair: '#3f281f', skin: '#cb9a72' } },
+  sunrise: { name: 'Farida', taste: { honest: 2, exact: 1, funny: 1, bold: 0, smooth: -2 }, tip: 'Tell her what went wrong before she finds it', look: { shirt: '#e2c04c', pants: '#59493a', longHair: true, hair: '#211b1a', skin: '#cb9a72' } },
   evening: { name: 'Gloria', taste: { funny: 1, honest: 2, smooth: 1, exact: 0, bold: -1 }, tip: 'Good evening, whatever the time is', look: { shirt: '#6a5aa8', pants: '#26242f', longHair: true, skin: '#96623e' } },
 };
 
@@ -59,7 +59,7 @@ export const COLLEAGUES: Record<Exclude<CompanyId, 'base'>, readonly Colleague[]
     c('dev', 'Dev', 'deliveries', { shirt: '#5a86b0', pants: '#3a3a42', glasses: true, skin: '#96623e' },
       ['Launch is Friday. It has been Friday since March.', 'My plant died of stand-ups.'],
       ['I have a twin. He works for the competition. We share a bathroom.', 'We agreed never to talk about work. It is very quiet at home.', 'Both companies launched the same button on the same day. Nobody said anything. We had cake.']),
-    c('zoya', 'Zoya', 'design', { shirt: '#7f64a8', pants: '#34507a', longHair: true, hair: '#93401f', skin: '#dcb491' },
+    c('zoya', 'Zoya', 'design', { shirt: '#7f64a8', pants: '#34507a', longHair: true, hair: '#211b1a', skin: '#dcb491' },
       ['It is not orange. It is “morning”.', 'He asked me to make the logo bigger. I made everything else smaller.'],
       ['I draw the people who drink our tea. From the bus. They do not know they are famous.', 'A gallery wrote back. They want twelve. I have nine and a photograph of you.', 'You are number twelve. You are holding a cup and looking late. Somebody bought you.']),
   ],
@@ -119,7 +119,7 @@ export const COLLEAGUES: Record<Exclude<CompanyId, 'base'>, readonly Colleague[]
       ['A prince writes to me every month. The same one. We talk about cricket now.', 'He is a student, two streets from here. Eighteen. He spells better than our lawyers.', 'He starts on Monday. On our side. He found four holes before lunch.']),
   ],
   limitless: [
-    c('skye', 'Skye', 'chief of vibes', { shirt: '#9be0d0', pants: '#f1efe8', longHair: true, hair: '#c79a55', skin: '#cb9a72' },
+    c('skye', 'Skye', 'chief of vibes', { shirt: '#9be0d0', pants: '#f1efe8', longHair: true, hair: '#211b1a', skin: '#cb9a72' },
       ['We do not have a printer. We have a feeling.', 'Did you get paid? Just asking. In general.'],
       ['Before this I ran a real shop. It had a till.', 'The coffee machine went back today. Ricky says it is on a journey.', 'Two men came to measure the slide. I kept the till, you know. In my mother’s garage. Just in case.']),
     c('neel', 'Neel', 'growth', { shirt: '#e8743b', pants: '#2f3540', skin: '#96623e' },

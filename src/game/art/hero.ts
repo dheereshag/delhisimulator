@@ -1,6 +1,6 @@
 import { OUTFITS } from '../config.ts';
 import type { BuildId, Figure } from '../life/body.ts';
-import { HAIR_COLORS, HEIGHTS, SHIRTS, SKINS, type FaceId, type HairId } from '../life/look.ts';
+import { colorOfHair, HEIGHTS, SHIRTS, SKINS, type FaceId, type HairId } from '../life/look.ts';
 import type { OutfitId } from '../types.ts';
 import { deep, EYE_WHITE, tone } from './people.ts';
 import type { Pix, Sprite } from './pix.ts';
@@ -122,7 +122,7 @@ function stanceOf(figure: Figure, frame: number): Stance {
   const crown = 6 - lift + Number(step === 0);
   return {
     figure, seated, crown, shape: SHAPES[build], cut: CUTS[outfit] ?? {},
-    colors: { ...clothesOf(figure), skin: SKINS[look.skin], hair: HAIR_COLORS[look.hairColor].color },
+    colors: { ...clothesOf(figure), skin: SKINS[look.skin], hair: colorOfHair(look) },
     dir: seated ? 1 : Math.floor(frame / 3), swing: step === 1 ? 1 : step === 2 ? -1 : 0,
     top: crown + 7, waist: FEET - 7 - lift,
   };
@@ -147,10 +147,11 @@ function legs(p: Pix, { shape: { leg, gap = 0 }, colors: { pants }, waist, swing
 /** Half the width of the trunk where an arm hangs beside it: arms go round a belly but not into a waist. */
 const beside = (front: readonly number[], row: number): number => Math.max(...front.slice(0, row + 1)) / 2;
 
-function arms(p: Pix, { shape: { front, arm }, cut, colors: { shirt, skin }, top, waist, swing, seated }: Stance): void {
+function arms(p: Pix, { shape: { front, arm }, cut, colors: { shirt, skin }, top, waist, swing, seated }: Stance, hanging: readonly number[] = [-1, 1]): void {
   const rows = waist - top + Number(!seated);
   const sleeve = cut.short ? 3 : rows - 1;
   for (const [side, up] of [[-1, swing < 0], [1, swing > 0]] as const) {
+    if (!hanging.includes(side)) continue;
     const [cloth, bare] = side < 0 ? [shirt, skin] : [tone(shirt, 0.8), tone(skin, 0.8)];
     for (let row = 0; row < rows - Number(up); row++) {
       const out = beside(front, Math.min(row, TRUNK - 1));
@@ -409,14 +410,53 @@ function draw(p: Pix, frame: number, figure: Figure, unladen = false): void {
 /** Unladen he has left his bag at home, which is how one goes dancing. */
 export const heroSprite = (figure: Figure, unladen = false): Sprite => ({ ...HERO, outline: true, draw: (p, frame) => draw(p, frame, figure, unladen) });
 
+/** At the basin, seen from behind: his elbow goes to and fro, and once he bends down to it. */
+function atBasin(p: Pix, figure: Figure, frame: number): void {
+  const upright = stanceOf(figure, 3);
+  const bend = frame === 2 ? 3 : 0;
+  const stance = { ...upright, crown: upright.crown + bend + 1, top: upright.top + bend };
+  const { shape: { front, arm }, colors: { shirt, skin }, top } = stance;
+  legs(p, stance);
+  arms(p, stance, bend ? [-1, 1] : [-1]);
+  trunk(p, stance);
+  if (!bend) {
+    const x = MIDDLE + front[0] / 2;
+    p.rect(x, top + 1, arm + 1, 2, tone(shirt, 0.8));
+    p.rect(x + 1 + frame, top + 2 - frame, 2, 2, tone(skin, 0.85));
+    p.rect(x + frame - 1, top - 1 - frame, 2, 2, skin);
+  }
+  head(p, stance);
+}
+
+/** Over the top of a curtain: his head, his bare shoulders and whichever arm is up. */
+function inBath(p: Pix, figure: Figure, frame: number): void {
+  const stance = stanceOf(bathing(figure), 0);
+  const { shape: { front, arm }, colors: { skin }, crown, top } = stance;
+  const width = front[0];
+  p.rect(MIDDLE - width / 2, top, width, 4, skin);
+  p.rect(MIDDLE + width / 2 - 2, top, 2, 4, tone(skin, 0.8));
+  head(p, stance);
+  if (frame > 3) p.rect(MIDDLE - width / 2 - arm, crown, arm, top - crown + 2, skin);
+  if (frame > 4) p.rect(MIDDLE + width / 2, crown, arm, top - crown + 2, tone(skin, 0.8));
+  if (frame === 4) p.box(MIDDLE - width / 2 - arm - 1, crown - 3, 4, 3, '#d2453a', '#f0786a', '#8d2f27');
+}
+
+/** Nobody washes in his glasses, and what is under a turban is tied up. */
+export const bathing = (figure: Figure): Figure =>
+  ({ ...figure, look: { ...figure.look, glasses: 'none', hair: figure.look.hair === 'turban' ? 'tied' : figure.look.hair } });
+
+/** Him in the washroom: brushing, brushing, bent over the basin, then under water with no arm up, with the mug, and with both hands in his hair. */
+export const washingSprite = (figure: Figure): Sprite =>
+  ({ ...HERO, frames: 6, outline: true, draw: (p, frame) => frame < 3 ? atBasin(p, figure, frame) : inBath(p, figure, frame) });
+
 /** Changes whenever any picture of him has to be drawn again. */
 export function signature({ look, build, tight }: Figure): string {
-  return [look.skin, look.height, look.hair, look.hairColor, look.face, look.glasses, look.shirt, build, Number(tight)].join('.');
+  return [look.skin, look.height, look.hair, look.face, look.glasses, look.shirt, build, Number(tight)].join('.');
 }
 
 /** The bed with him in it: his own face on the pillow, and his turban on its hook. */
 export function sleeper(bed: Sprite, { look }: Figure, { x, y }: { x: number; y: number }): Sprite {
-  const [skin, hair] = [SKINS[look.skin], HAIR_COLORS[look.hairColor].color];
+  const [skin, hair] = [SKINS[look.skin], colorOfHair(look)];
   const draw = (p: Pix, frame: number): void => {
     bed.draw(p, frame);
     if (frame !== 1) return;
@@ -432,7 +472,7 @@ export function sleeper(bed: Sprite, { look }: Figure, { x, y }: { x: number; y:
 
 /** The same on the cot upstairs, where his head is on the left. */
 export function napper(cot: Sprite, { look }: Figure): Sprite {
-  const [skin, hair] = [SKINS[look.skin], HAIR_COLORS[look.hairColor].color];
+  const [skin, hair] = [SKINS[look.skin], colorOfHair(look)];
   const draw = (p: Pix, frame: number): void => {
     cot.draw(p, frame);
     if (frame !== 2) return;

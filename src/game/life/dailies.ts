@@ -1,4 +1,5 @@
 import { rupees } from '../format.ts';
+import { bathed } from '../hygiene.ts';
 import { isSunday } from '../simulation.ts';
 import type { SimState } from '../types.ts';
 import { dayRoll, rainOn } from '../weather.ts';
@@ -71,7 +72,7 @@ export const TASKS: readonly Task[] = [
   { id: 'reps', kind: 'play', text: 'Do twenty clean repetitions', icon: 'gym', of: 20, have: counts('gymReps'), when: s => s.life.gym.lastVisit > 0, cash: 40, skill: 'fitness' },
   { id: 'song', kind: 'play', text: 'Play one song on the guitar', icon: 'guitar', of: 1, have: counts('songs'), when: s => owns(s, 'guitar'), cash: 30, skill: 'charm' },
   // Home
-  { id: 'wash', kind: 'home', text: 'Have a proper wash', icon: 'shower', of: 1, have: counts('showers'), cash: 20, skill: 'fitness' },
+  { id: 'wash', kind: 'home', text: 'Have a proper wash', icon: 'shower', of: 1, have: counts('showers'), when: s => !bathed(s), cash: 20, skill: 'fitness' },
   { id: 'thing', kind: 'home', text: 'Unpack something for the room', icon: 'parcel', of: 1, have: thingsFor('room'), when: s => s.life.flat.boxes.length > 0 || s.life.flat.orders.some(({ day }) => day <= s.day), cash: 30, skill: 'cooking' },
   { id: 'send', kind: 'home', text: 'Send ₹200 home', icon: 'cash', of: 200, have: counts('sentHome'), when: s => s.balanceInr > 4000, cash: 30, skill: 'charm' },
   // The city

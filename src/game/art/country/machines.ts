@@ -73,6 +73,17 @@ function roller(): Model {
   return m;
 }
 
+/** White once, with a flag, a ladder on the roof, and a plate that makes hooks fall off wires. */
+function jeep(): Model {
+  const m = new Model(42, 22, 27);
+  m.box(1, 2, 5, 40, 18, 9, '#e4e2d6').box(1, 2, 13, 40, 18, 1, '#f8f6ec').pair(1, 1, 8, 40, 1, 2, '#2f6f4a');
+  m.box(3, 3, 14, 24, 16, 7, '#33404a').box(2, 2, 21, 26, 18, 2, '#e4e2d6').box(2, 2, 23, 26, 18, 1, '#f8f6ec').pair(3, 2, 14, 2, 1, 7, '#e4e2d6').pair(14, 2, 14, 2, 1, 7, '#e4e2d6');
+  m.pair(40, 3, 9, 2, 3, 3, '#fff3b0').box(41, 7, 6, 1, 8, 4, '#33363f').box(39, 1, 4, 3, 20, 2, '#6d6a66').box(0, 8, 8, 1, 6, 3, '#c43c33');
+  m.pair(0, 6, 24, 34, 1, 2, '#d9a441');
+  for (let x = 2; x < 34; x += 5) m.box(x, 7, 24, 1, 8, 1, '#b8842f');
+  return m.wheel(8, 4, 4).wheel(33, 4, 4);
+}
+
 const HEADINGS = 32;
 const one = (model: Model): Turntable => turntable([{ model }], HEADINGS);
 
@@ -86,8 +97,9 @@ export const machines: Record<string, () => Turntable> = {
   'country-sacks': () => one(trolley('sacks')),
   'country-tanker': () => one(tanker()),
   'country-roller': () => one(roller()),
+  'country-jeep': () => one(jeep()),
 };
 /** Length and width in blocks, for whoever has to keep clear of them. */
 export const SIZES: Record<string, readonly [length: number, width: number]> = {
-  'country-queenie': [44, 25], 'country-tractor': [44, 25], 'country-trolley': [62, 27], 'country-cane': [62, 27], 'country-sacks': [62, 27], 'country-tanker': [76, 27], 'country-roller': [48, 25],
+  'country-queenie': [44, 25], 'country-tractor': [44, 25], 'country-trolley': [62, 27], 'country-cane': [62, 27], 'country-sacks': [62, 27], 'country-tanker': [76, 27], 'country-roller': [48, 25], 'country-jeep': [42, 22],
 };

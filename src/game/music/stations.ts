@@ -152,10 +152,10 @@ function waltzSong(_mood: Mood, random: Random): Song {
 }
 
 export const STATIONS = {
-  akash: { name: 'Radio Raga', frequency: '98.3', blurb: 'The right raga for the hour. The hour is never right.', compose: ragaSong },
-  dhol: { name: 'Big Drum FM', frequency: '92.7', blurb: 'For weddings, tractors and shortcuts.', compose: dholSong },
-  lofi: { name: 'Chai and Lo-fi', frequency: '104.0', blurb: 'Beats to stare at spreadsheets to.', compose: lofiSong },
-  geet: { name: 'Old Gold', frequency: '100.1', blurb: 'Songs your landlady knows all the words to.', compose: waltzSong },
+  akash: { name: 'Radio Raga', frequency: '98.3', blurb: 'Right raga, wrong hour', compose: ragaSong },
+  dhol: { name: 'Big Drum FM', frequency: '92.7', blurb: 'Weddings and tractors', compose: dholSong },
+  lofi: { name: 'Chai and Lo-fi', frequency: '104.0', blurb: 'Beats for spreadsheets', compose: lofiSong },
+  geet: { name: 'Old Gold', frequency: '100.1', blurb: 'Your landlady sings along', compose: waltzSong },
 } as const satisfies Record<string, { name: string; frequency: string; blurb: string; compose: (mood: Mood, random: Random) => Song }>;
 
 export type StationId = keyof typeof STATIONS;

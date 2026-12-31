@@ -6,7 +6,7 @@ import type { Vec } from './field.ts';
 
 interface Watcher { actor: Actor; idle: Act; at: Vec; phase: number }
 
-const MRS_KHANNA: Kit = { shirt: '#b03a5a', pants: '#8a2f4a', skin: '#b97f56', hair: '#4a4346', longHair: true, wear: 'kurta', trim: '#e8c34a', wide: 1.1 };
+const MRS_KHANNA: Kit = { shirt: '#b03a5a', pants: '#8a2f4a', skin: '#b97f56', hair: '#211b1a', longHair: true, wear: 'kurta', trim: '#e8c34a', wide: 1.1 };
 const UPSTAIRS: Kit = { shirt: '#3f8f7a', pants: '#2f6a5a', skin: '#a8734c', hair: '#8d8a88', longHair: true, wear: 'kurta', glasses: true };
 
 /** Where the usual people watch from: what they wear, what they do and where. */

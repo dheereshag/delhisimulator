@@ -24,7 +24,7 @@ import { dwelling } from './shell.ts';
 const TRUCK = 'vehicle-truck-1';
 const DRIVER = 'Chotu, van and opinions';
 /** Pixels a second, and how far he may fall behind before Chotu stops for a glass of tea. */
-const PACE = 92;
+const PACE = 78;
 const FAR = 330;
 /** What one carton on the road is worth to the rest of them. */
 const DROPPED = 0.12;

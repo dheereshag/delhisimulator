@@ -1,5 +1,5 @@
 import type { RidePose } from './art/rider.ts';
-import { KMH, SPEED } from './config.ts';
+import { SPEED, WHEELS_KMH } from './config.ts';
 import { load } from './life/body.ts';
 import { perk } from './life/flat.ts';
 import { currentOwned, wheelsOf } from './life/garage.ts';
@@ -43,19 +43,24 @@ export interface Machine {
 }
 export interface Ground { surface: Surface; roads: readonly Road[] }
 
-export const TOP_SPEED = SPEED.scooter * KMH;
+/** The old scooter, flat out. */
+export const TOP_SPEED = SPEED.scooter * WHEELS_KMH;
+/** The catalogue counts pull as if everything ran at its real speed. */
+const EAGER = 0.5;
 /** Slow enough to put a foot down and turn on the spot. */
-export const WALKING_PACE = 45;
+export const WALKING_PACE = 40;
 /** Faster than this sideways and the tail is sliding. */
-const SLIDE = 42;
+const SLIDE = 30;
 const GRIP = 1500;
-const FRONT_BRAKE = 780;
-const REAR_BRAKE = 360;
+const FRONT_BRAKE = 640;
+const REAR_BRAKE = 400;
 /** Share of sideways grip left with the back wheel locked, when only the front one still steers. */
 const LOCKED = 0.34;
+/** Share of the grip that he asks for in a bend. Only the back brake asks for more than there is. */
+const CAREFUL = 0.8;
 const GRAVITY = 520;
 /** Slower than this he can steer onto the footpath at any angle. */
-const KERB_PACE = 150;
+const KERB_PACE = 110;
 /** No key is further than this from one of its neighbours' middle. */
 const NEXT_KEY = 0.42;
 /** Turned further than this from where he is going, the key means stop. */
@@ -63,11 +68,11 @@ const ABOUT_TURN = 2.1;
 
 const HANDLING: Record<Surface, { grip: number; top: number; drag: number; soak: number }> = {
   road: { grip: 1, top: 1, drag: 0, soak: 0.45 },
-  paving: { grip: 0.95, top: 0.62, drag: 60, soak: 0.45 },
-  track: { grip: 0.6, top: 0.85, drag: 40, soak: 0.35 },
-  grass: { grip: 0.52, top: 0.62, drag: 120, soak: 0.4 },
+  paving: { grip: 0.95, top: 0.65, drag: 35, soak: 0.45 },
+  track: { grip: 0.7, top: 0.85, drag: 25, soak: 0.35 },
+  grass: { grip: 0.6, top: 0.65, drag: 70, soak: 0.4 },
   /** Walking pace with an engine: there is somebody’s aunt round every corner. */
-  lane: { grip: 0.95, top: 0.17, drag: 40, soak: 0.3 },
+  lane: { grip: 0.95, top: 0.34, drag: 25, soak: 0.3 },
 };
 
 const clamp = (value: number, limit: number): number => Math.max(-limit, Math.min(limit, value));
@@ -94,8 +99,8 @@ export function machineOf(state: SimState): Machine {
   const own = !state.life.garage.trial;
   const car = model.wheels === 4;
   return ailing({
-    top: model.top * KMH * speed * (1 + part('speed') + 0.06 * skill) * (own && flat ? FLAT : 1),
-    pull: model.pull * torque * (1 + part('pull')) * (car ? 1 : load(state)),
+    top: model.top * WHEELS_KMH * speed * (1 + part('speed') + 0.06 * skill) * (own && flat ? FLAT : 1),
+    pull: model.pull * EAGER * torque * (1 + part('pull')) * (car ? 1 : load(state)),
     grip: model.grip + part('grip') + 0.25 * skill,
     wet: Math.max(wetness(state.day, state.minuteOfDay), 0.6 * puddles(state.day, state.minuteOfDay)),
     ...(car && { turn: 0.74, stop: 0.86 }),
@@ -110,8 +115,8 @@ function follow({ along, across }: Road, want: number): { ahead: number; off: nu
 }
 
 /**
- * Eight keys, any direction. On a road the key nearest to its direction follows the bend, and the ones either side
- * change lanes, more gently the faster he goes. At speed they stop at the kerb: only turning right into it crosses it.
+ * Eight keys, and he goes where they point. On a road the key nearest to its direction follows the bend, and the ones
+ * either side change lanes. At speed they stop at the kerb and run along it: only turning right into it crosses it.
  */
 export function aim({ x, y }: Controls, heading: number, speed: number, roads: readonly Road[]): number | null {
   if (!x && !y) return null;
@@ -120,12 +125,17 @@ export function aim({ x, y }: Controls, heading: number, speed: number, roads: r
   const [{ ahead, off, right }] = roads.map(road => follow(road, want)).sort((a, b) => Math.abs(a.off) - Math.abs(b.off));
   const along = Math.abs(off) < NEXT_KEY;
   if (!along && (roads.length > 1 || Math.abs(off) > 1.2)) return want;
-  // Over the line he is steered back in.
-  const room = speed < KERB_PACE ? 1 : Math.max(-0.6, Math.min(1, (ROAD.half - 5 - Math.sign(off) * right) / 24));
-  return ahead + off * room * (along ? mix(0.6, 0.25, speed / 260) : mix(1, 0.52, (speed - 110) / 200));
+  const room = speed < KERB_PACE ? 1 : Math.max(0, Math.min(1, (ROAD.half - 5 - Math.sign(off) * right) / 16));
+  return ahead + off * room * (along ? mix(0.5, 0.25, speed / 180) : mix(1, 0.8, (speed - KERB_PACE) / 120));
 }
 
-const steering = (speed: number): number => speed < WALKING_PACE ? 13 : mix(8.5, 3.3, (speed - WALKING_PACE) / 330);
+/** How quickly the handlebar comes round, in radians a second. He leans no further than the tyres can hold. */
+function steering(speed: number, hold: number): number {
+  return speed < WALKING_PACE ? 12 : Math.min(mix(9, 4.6, (speed - WALKING_PACE) / 260), CAREFUL * hold / speed);
+}
+
+/** With the back wheel locked he throws it round as far as it will go. */
+const thrown = (speed: number): number => 1.75 * mix(8.5, 4.6, (speed - WALKING_PACE) / 200);
 
 /** Grip for the surface, in pixels a second squared. */
 function tyres(machine: Machine, surface: Surface): number {
@@ -138,11 +148,11 @@ function alongRoad(forward: number, m: Motion, turn: number, machine: Machine, s
   const limit = machine.top * top;
   const { stop = 1 } = machine;
   const speed = Math.abs(forward);
-  let by = -(130 + 0.35 * speed);
+  let by = -(80 + 0.35 * speed);
   if (m.brake === 'front') by = -FRONT_BRAKE * hold * stop;
   else if (m.brake === 'rear') by = -REAR_BRAKE * hold * stop;
   else if (m.throttle && speed <= limit) return Math.min(limit, forward + Math.max(0, Math.cos(turn)) * machine.pull * (1.06 - speed / limit) * dt);
-  if (speed > limit) by -= 260;
+  if (speed > limit) by -= 160;
   return Math.sign(forward) * Math.max(0, speed + (by - drag) * dt);
 }
 
@@ -165,7 +175,8 @@ export function ride(m: Motion, controls: Controls, machine: Machine, { surface,
   const stopping = want !== null && speed > WALKING_PACE && Math.abs(turnTo(travel, want)) > ABOUT_TURN;
   const brake = stopping ? 'front' : controls.brake ? 'rear' : null;
   const off = want === null || stopping ? 0 : turnTo(m.heading, want);
-  const turned = clamp(off, steering(speed) * (machine.turn ?? 1) * (brake ? 1.75 : 1) * dt);
+  const bars = brake ? thrown(speed) : steering(speed, tyres(machine, surface));
+  const turned = clamp(off, bars * (machine.turn ?? 1) * dt);
   const next: Motion = { ...m, heading: m.heading + turned, brake, throttle: want !== null && !brake };
   return settle(grips(next, off, machine, surface, dt), turned / Math.max(dt, 0.001), speed, dt);
 }
@@ -189,8 +200,8 @@ function settle(m: Motion, turnRate: number, before: number, dt: number): Motion
   const quick = Math.min(1, dt * 11);
   const speed = speedOf(m);
   // Out of line, he leans against the slide to keep it up.
-  const lean = Math.max(-1, Math.min(1, turnRate * speed / 900 + m.slip / 420));
-  const launch = m.throttle && speed > before && speed < 170 ? 1 - speed / 260 : 0;
+  const lean = Math.max(-1, Math.min(1, turnRate * speed / 1100 + m.slip / 260));
+  const launch = m.throttle && speed > before && speed < 100 ? 0.4 - speed / 250 : 0;
   const pitch = m.brake && speed > WALKING_PACE ? (m.brake === 'front' ? -1 : -0.45) : launch;
   const sliding = Math.abs(m.slip) > SLIDE ? m.sliding + dt : 0;
   return { ...m, lean: m.lean + (lean - m.lean) * quick, pitch: m.pitch + (pitch - m.pitch) * quick, sliding };
@@ -212,9 +223,9 @@ export type Bump = 'pothole' | 'kerb' | 'breaker';
 
 /** From which speed each one is felt, how high it throws him, and the share of speed it leaves. */
 const BUMPS: Record<Bump, { from: number; hop: number; keeps: number; force: number }> = {
-  pothole: { from: 65, hop: 0.17, keeps: 0.62, force: 1.15 },
-  kerb: { from: 110, hop: 0.13, keeps: 0.88, force: 0.6 },
-  breaker: { from: 95, hop: 0.27, keeps: 0.94, force: 0.9 },
+  pothole: { from: 50, hop: 0.24, keeps: 0.62, force: 1.15 },
+  kerb: { from: 90, hop: 0.16, keeps: 0.88, force: 0.6 },
+  breaker: { from: 65, hop: 0.37, keeps: 0.94, force: 0.9 },
 };
 
 /** Hits a hole, a kerb or a speed breaker. `jolt` is 0 to 1, and 0 when he took it slowly enough. */
@@ -231,7 +242,17 @@ export function slid(m: Motion, nx: number, ny: number, closing: number): Motion
   return { ...m, vx: m.vx + nx * closing, vy: m.vy + ny * closing };
 }
 
-const SPRING = 0.38;
+/** Less of his way than this straight into something, and he runs along it instead. */
+const HEAD_ON = 0.82;
+
+/** What is left when he meets a wall at an angle: the way along it, and a front wheel that has seen it. Null when he meets it head on. */
+export function glanced(m: Motion, nx: number, ny: number, closing: number): Motion | null {
+  if (closing > speedOf(m) * HEAD_ON) return null;
+  const { vx, vy, ...rest } = slid(m, nx, ny, closing);
+  return { ...rest, vx: vx * 0.94, vy: vy * 0.94, heading: m.heading + turnTo(m.heading, Math.atan2(vy, vx)) * 0.5, slip: 0, sliding: 0 };
+}
+
+const SPRING = 0.3;
 
 /** Bounces off something that pushes back along (nx, ny). `closing` is how fast they met. */
 export function bounced(m: Motion, nx: number, ny: number, closing: number): Motion {

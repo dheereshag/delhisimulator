@@ -18,9 +18,9 @@ const official = (look: Partial<Look>, build: BuildId = 'regular', outfit: Outfi
 
 /** The people who have a price, from as close as their window allows. */
 export const OFFICIALS = {
-  tuteja: official({ skin: 5, hair: 'receding', hairColor: 5, face: 'moustache', glasses: 'square', height: 1 }, 'soft'),
-  dahiya: official({ skin: 4, hair: 'crop', hairColor: 5, face: 'handlebar', height: 2 }, 'sturdy', 'kurta'),
-  vohra: official({ skin: 5, hair: 'receding', hairColor: 5, height: 0 }, 'lean'),
-  yadunath: official({ skin: 4, hair: 'long', hairColor: 5, face: 'full', glasses: 'round', height: 1 }, 'lean', 'kurta'),
+  tuteja: official({ skin: 5, hair: 'receding', grey: true, face: 'moustache', glasses: 'square', height: 1 }, 'soft'),
+  dahiya: official({ skin: 4, hair: 'crop', grey: true, face: 'handlebar', height: 2 }, 'sturdy', 'kurta'),
+  vohra: official({ skin: 5, hair: 'receding', grey: true, height: 0 }, 'lean'),
+  yadunath: official({ skin: 4, hair: 'long', grey: true, face: 'full', glasses: 'round', height: 1 }, 'lean', 'kurta'),
 } satisfies Record<string, Figure>;
 export type OfficialId = keyof typeof OFFICIALS;

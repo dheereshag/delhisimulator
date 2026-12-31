@@ -2,7 +2,7 @@
  * Two Cups. The app is a paper napkin: blue print, a dotted edge, and tea. How two people stand is not a number but
  * how far apart their cups are.
  */
-.cups { --napkin: #eef3f4; --print: #24344a; --tea: #9a5a26; display: grid; align-content: start; gap: 10px; min-height: 100%; padding: 12px; background: var(--napkin); color: var(--print); font-size: 13px; line-height: 1.4; font-weight: 500; }
+.cups { --napkin: #eef3f4; --print: #24344a; --tea: #9a5a26; display: grid; align-content: start; gap: 10px; min-height: 100%; padding: 12px; background: var(--napkin); color: var(--print); font-size: 12px; line-height: 1.4; font-weight: 500; }
 .cups button { cursor: pointer; text-align: left; }
 .cups button:disabled { cursor: default; opacity: 0.6; }
 .cups button:focus-visible { outline: 3px solid var(--print); outline-offset: 2px; }

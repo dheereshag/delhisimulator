@@ -17,7 +17,7 @@ const carton = (w: number, h: number, word: string): Sprite => ({
   },
 });
 
-const BITTU: Look = { shirt: '#e8c33a', pants: '#7a3f5a', jacket: '#4a3a5c', tie: '#d2453a', moustache: true, skin: '#a87048', hair: '#2a1d18' };
+const BITTU: Look = { shirt: '#e8c33a', pants: '#7a3f5a', jacket: '#4a3a5c', tie: '#d2453a', moustache: true, skin: '#a87048', hair: '#211b1a' };
 
 /** A yellow shirt, a purple jacket, and a pair of sunglasses for indoors. */
 const bittu: Sprite = {

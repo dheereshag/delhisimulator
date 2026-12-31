@@ -6,8 +6,10 @@ export const WORLD_HEIGHT = 2208;
 
 export const MS_PER_GAME_MINUTE = 1000;
 
-/** Pixels a second for every km/h, so that everything that moves keeps its real speed next to a person walking. */
+/** Pixels a second for every km/h on foot. */
 export const KMH = 11;
+/** And on wheels. At its real speed next to a person walking, a scooter is past a thing before anybody has seen it. */
+export const WHEELS_KMH = 6.4;
 
 /** Everyday Delhi speeds in km/h. */
 export const SPEED = {
@@ -78,11 +80,11 @@ export const SCOOTER = {
   xp95InrPerL: 103,
   serviceInr: 160,
   serviceMinutes: 45,
-  serviceIntervalPx: 60000,
-  firstKickChance: 0.3,
-  maxKicks: 5,
+  serviceIntervalPx: 150000,
+  firstKickChance: 0.45,
+  maxKicks: 3,
   /** A parked engine stays warm, and easy, for this long. */
-  warmMinutes: 60,
+  warmMinutes: 180,
 } as const;
 
 export const POLICE = {

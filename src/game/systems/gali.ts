@@ -3,7 +3,9 @@ import { skyAt } from '../weather.ts';
 import { Doors } from './gali/doors.ts';
 import { Home } from './gali/home.ts';
 import { Life } from './gali/life.ts';
+import { PassingBy } from './gali/passing.ts';
 import { Stage } from './gali/stage.ts';
+import { buildStand } from './gali/stand.ts';
 import { easeRound } from './gali/wanted.ts';
 import type { System, World } from './world.ts';
 
@@ -17,6 +19,8 @@ export function createGali(world: World): System {
   let life: Life;
   let doors: Doors;
   let home: Home;
+  let passing: PassingBy;
+  let dark = 0;
 
   const inside = (): boolean => {
     const { x, y } = world.player;
@@ -30,6 +34,8 @@ export function createGali(world: World): System {
       world.apply(state => ({ ...state, devices: { ...state.devices, mainGateOpen: false } }));
       home = new Home(world);
       stage = new Stage(world);
+      buildStand(world);
+      passing = new PassingBy(world);
       life = new Life(world, stage);
       doors = new Doors(world, () => stage.finish());
     },
@@ -43,10 +49,12 @@ export function createGali(world: World): System {
       stage.update(dt, here, Math.abs(skyAt(day, minuteOfDay).wind) / GALE);
       if (!here) return life.leave();
       life.update(dt);
+      passing.update(dt, dark);
       easeRound(world, dt);
     },
     time: before => life.time(before),
     light(day) {
+      dark = 1 - day;
       home?.light(day);
       life?.light(day);
     },

@@ -1,7 +1,7 @@
 import { firstDraft, type Figure } from '../../life/body.ts';
 import type { FaceMood } from '../../life/dating/script.ts';
 import type { WomanId } from '../../life/dating/state.ts';
-import { HAIR_COLORS, type Look } from '../../life/look.ts';
+import { BLACK, type Look } from '../../life/look.ts';
 import { hair, HEAD_HEIGHT, onHead, turned, type Head } from '../figure/hair.ts';
 import { paintFigure, sitterOf, STILL } from '../figure/portrait.ts';
 import { mix, ramp, Solid, type Ring, type Spot3 } from '../figure/solid.ts';
@@ -86,8 +86,8 @@ const BROWS: Readonly<Record<FaceMood, readonly [inner: number, outer: number]>>
 const SHUT: readonly FaceMood[] = ['laugh'];
 const LOW: readonly FaceMood[] = ['down'];
 
-function eyes(solid: Solid, at: Head, { skin, hairColor }: Appearance, { face, blink }: Pose): void {
-  const [lash, brow, lid] = ['#1c1420', mix(HAIR_COLORS[hairColor].color, skin, 0.1), mix(skin, '#1f1a3a', 0.22)];
+function eyes(solid: Solid, at: Head, { skin }: Appearance, { face, blink }: Pose): void {
+  const [lash, brow, lid] = ['#1c1420', mix(BLACK, skin, 0.1), mix(skin, '#1f1a3a', 0.22)];
   const [inner, outer] = BROWS[face];
   for (const side of [-1, 1]) feature(at, side * 4.6, 14, 9.4, ({ x, y, z }, width) => {
     const wide = Math.max(2, Math.round(4 * width));
@@ -127,8 +127,8 @@ function face(solid: Solid, at: Head, who: Appearance, pose: Pose): void {
   });
 }
 
-function ornaments(solid: Solid, at: Head, { braid, hairColor }: Appearance, clothes: Clothes, pose: Pose): void {
-  const hairs = ramp(HAIR_COLORS[hairColor].color);
+function ornaments(solid: Solid, at: Head, { braid }: Appearance, clothes: Clothes, pose: Pose): void {
+  const hairs = ramp(BLACK);
   if (braid) for (let i = 0; i < 15; i++) solid.ball(body(pose, { x: 8 + (i % 2) * 0.9, y: -7 + i * 2.1, z: 5 + Math.min(i / 2, 3) }), i === 14 ? 1.2 : 2.7 - i * 0.07, i === 13 ? ramp('#e8604f') : hairs, 0.8);
   if (clothes.earrings) for (const side of [-1, 1]) solid.ball(onHead(at, { x: side * 10.4, y: 19, z: 1 }), 1.5, ramp(clothes.earrings));
   if (clothes.hat !== 'helmet') return;
@@ -136,7 +136,7 @@ function ornaments(solid: Solid, at: Head, { braid, hairColor }: Appearance, clo
   turned(solid, at, rings, (x, y) => Math.abs(x) < 1.6 && y < 6 ? ramp('#fff3c8') : ramp('#f2c230'));
 }
 
-const lookOf = ({ hair: style, hairColor }: Appearance): Look => ({ ...firstDraft().look, hair: style, hairColor });
+const lookOf = ({ hair: style }: Appearance): Look => ({ ...firstDraft().look, hair: style });
 
 /** Head and shoulders of one of the six, with her chin at a fixed height so that heads line up along a table. */
 export function paintWoman(p: Pix, x: number, y: number, id: WomanId, clothes: Clothes, pose: Pose): void {

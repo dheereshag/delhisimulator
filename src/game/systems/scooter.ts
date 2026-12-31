@@ -61,13 +61,13 @@ export function createScooter(world: World): System {
     const speed = speedOf(motion);
     if (airborne(motion)) return;
     const surface = surfaceAt(player.x, player.y);
-    const pulling = motion.throttle && speed < 200;
+    const pulling = motion.throttle && speed < 115;
     if (!silent(state) && chance((pulling ? 26 : 3) + state.wear / 12, dt)) puff('smoke', 1, inCar(state) ? -24 : -12);
     if (speed < 60) return;
     const loose = surface === 'track' || surface === 'grass';
     if (wet > 0.15 && !loose) {
-      if (chance(speed * wet / 9, dt)) puff('spray', 1 + Math.round(speed / 200));
-    } else if (chance(loose ? speed / 9 : motion.sliding > 0 ? 34 : 0, dt)) puff(loose ? 'dust' : 'smoke', 1);
+      if (chance(speed * wet / 5, dt)) puff('spray', 1 + Math.round(speed / 115));
+    } else if (chance(loose ? speed / 5 : motion.sliding > 0 ? 34 : 0, dt)) puff(loose ? 'dust' : 'smoke', 1);
   }
 
   /** Streaks of air past his ears near top speed. */
@@ -97,11 +97,11 @@ export function createScooter(world: World): System {
     const { motion } = world;
     skidIn -= dt;
     if (motion.sliding > 0) {
-      const strength = Math.min(1, Math.abs(motion.slip) / 220);
+      const strength = Math.min(1, Math.abs(motion.slip) / 130);
       slide = motion.sliding;
       if (skidIn <= 0) squeal(strength);
     } else if (slide > 0) endSlide();
-    else if (motion.brake && speedOf(motion) > 230 && skidIn <= 0) squeal(0.4);
+    else if (motion.brake && speedOf(motion) > 140 && skidIn <= 0) squeal(0.4);
   }
 
   function squeal(strength: number): void {

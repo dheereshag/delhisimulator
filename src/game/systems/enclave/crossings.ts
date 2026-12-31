@@ -15,10 +15,10 @@ import { sewsForHim } from './stories/label.ts';
 import type { Talk } from './talk.ts';
 
 const PITCH = { x: 1260, y: 820 } as const;
-const PLAY = { from: 960, to: 1110, at: inLane({ x: 598, y: 400 }) } as const;
+const PLAY = { from: 960, to: 1110, at: inLane({ x: 598, y: 204 }) } as const;
 /** Close enough to see a drain coming. */
-const WATCH = inLane({ x: 622, y: 404 });
-const STEP = inLane({ x: 534, y: 353 });
+const WATCH = inLane({ x: 622, y: 208 });
+const STEP = inLane({ x: 534, y: 157 });
 const WINDOW = inLane({ x: 214, y: 160 });
 const HOME = inLane({ x: 180, y: 170 });
 const NOTICE = 60;

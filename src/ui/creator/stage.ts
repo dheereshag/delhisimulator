@@ -7,7 +7,7 @@ import type { Field } from './landlady.ts';
 
 /** How he answers a change, and how far down he looks while he does it. */
 const ANSWERS: Partial<Record<Field, { gesture: Gesture; look: number; nod: number }>> = {
-  hair: { gesture: 'hair', look: 0.12, nod: 0 }, hairColor: { gesture: 'hair', look: -0.12, nod: 0 }, face: { gesture: 'chin', look: 0.16, nod: -0.6 },
+  hair: { gesture: 'hair', look: 0.12, nod: 0 }, face: { gesture: 'chin', look: 0.16, nod: -0.6 },
   glasses: { gesture: 'glasses', look: 0, nod: -2 }, build: { gesture: 'strap', look: 0, nod: 0.6 }, shirt: { gesture: 'shirt', look: 0, nod: 2 },
   skin: { gesture: 'none', look: -0.4, nod: 0 }, height: { gesture: 'none', look: 0.3, nod: -1 },
 };

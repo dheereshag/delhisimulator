@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DOORS, FLOORS, GATE, INNER, inLane, LANE, local, place, ROAD_END, route, sidestep, wallsAround, wayOut } from './plan.ts';
+import { DOORS, FLOORS, GATE, inLane, LANE, LENGTH, local, onCityMap, place, ROAD_END, route, RUN, sidestep, wallsAround, wayOut } from './plan.ts';
 
 const reached = (): Set<string> => {
   const walls = wallsAround(FLOORS, [0, 0, LANE.w, LANE.h]);
@@ -27,21 +27,27 @@ test('walls fill everything that is not floor, and nothing that is', () => {
   assert.ok(walls.length < 40);
 });
 
-test('the arrow for a pushed scooter turns with the lane', () => {
-  assert.deepEqual([{ x: 150, y: 170 }, { x: 443, y: 250 }, { x: 600, y: 366 }, { x: 727, y: 450 }, { x: 820, y: 545 }, { x: 927, y: 580 }].map(wayOut), ['→', '↓', '→', '↓', '→', '↓']);
+test('the arrow for a pushed scooter points to the turning, from either side', () => {
+  assert.deepEqual([{ x: 150, y: 170 }, { x: 600, y: 166 }, { x: 746, y: 180 }, { x: 900, y: 173 }, { x: 740, y: 230 }].map(wayOut), ['→', '→', '↓', '←', '↓']);
+});
+
+test('one turning, wide enough for two people and a scooter, and not far', () => {
+  assert.ok(RUN[3] >= 56);
+  assert.ok(FLOORS.every(([, , w]) => w >= 56));
+  assert.equal(route(GATE, ROAD_END).length, 4);
+  assert.ok(LENGTH < 760, String(LENGTH));
 });
 
 test('a corner he presses against lets him round, and a wall does not', () => {
   const walls = wallsAround(FLOORS, [0, 0, LANE.w, LANE.h]);
   const side = (x: number, y: number, dx: number, dy: number, solids = walls) => sidestep([x - 8, y - 9, 16, 8], { x: dx, y: dy }, solids);
-  assert.deepEqual(side(719, 379, 0, 1), { x: 1, y: 0 });
-  assert.deepEqual(side(452, 354, 0, -1), { x: -1, y: 0 });
-  assert.deepEqual(side(727, 379, 0, 1), { x: 0, y: 0 });
-  assert.deepEqual(side(448, 342, 1, 0), { x: 0, y: 1 });
-  assert.deepEqual(side(300, 177, 0, 1), { x: 0, y: 0 });
-  assert.deepEqual(side(719, 379, 1, 1), { x: 0, y: 0 });
-  const board = [...walls, [618, 349, 31, 6]] as const;
-  assert.deepEqual(side(610, 362, 1, 0, [...board]), { x: 0, y: 1 }, 'round the ironing board');
+  assert.deepEqual(side(716, 207, 0, 1), { x: 1, y: 0 });
+  assert.deepEqual(side(776, 207, 0, 1), { x: -1, y: 0 });
+  assert.deepEqual(side(746, 207, 0, 1), { x: 0, y: 0 });
+  assert.deepEqual(side(300, 207, 0, 1), { x: 0, y: 0 });
+  assert.deepEqual(side(716, 207, 1, 1), { x: 0, y: 0 });
+  const board = [...walls, [618, 149, 31, 10]] as const;
+  assert.deepEqual(side(610, 166, 1, 0, [...board]), { x: 0, y: 1 }, 'round the ironing board');
 });
 
 test('he can walk from his gate to the main road', () => {
@@ -64,5 +70,6 @@ test('everybody walks inside the lane, corners included', () => {
 
 test('the plan and the map agree', () => {
   assert.deepEqual(local(place({ x: 12, y: 34 })), { x: 12, y: 34 });
-  assert.equal(INNER[3], 30);
+  const mouth = onCityMap(place(ROAD_END));
+  assert.ok(Math.abs(mouth.x - 136) < 2 && Math.abs(mouth.y - 316) < 2);
 });

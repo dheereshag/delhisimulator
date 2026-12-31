@@ -2,7 +2,7 @@ import { currentOwned, inCar, wheelsOf } from '../../life/garage.ts';
 import { paintOf } from '../../life/garage/catalogue.ts';
 import { SITTERS } from '../../life/garage/company.ts';
 import { figureOf, type Figure } from '../../life/body.ts';
-import { HAIR_COLORS, SKINS } from '../../life/look.ts';
+import { colorOfHair, SKINS } from '../../life/look.ts';
 import type { SimState } from '../../types.ts';
 import { clothesOf, signature } from '../hero.ts';
 import { mountedSheet, RIDE_POSES, RIDER_HEADINGS, shovedSheet, standingSheet, type Gear, type RidePose } from '../rider.ts';
@@ -25,7 +25,7 @@ export function poseFrame(state: SimState, pose: RidePose, heading: number): num
 
 export function sitterOf(figure: Figure): Sitter {
   const { look } = figure;
-  return { skin: SKINS[look.skin], hair: HAIR_COLORS[look.hairColor].color, shirt: clothesOf(figure).shirt };
+  return { skin: SKINS[look.skin], hair: colorOfHair(look), shirt: clothesOf(figure).shirt };
 }
 
 function lookOf(state: SimState, use: Use): CarLook {

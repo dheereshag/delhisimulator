@@ -48,12 +48,12 @@ export type WayId = keyof typeof WAYS;
 /** What drives out here: which picture, what it counts as in a collision, and its hurry in pixels a second. */
 export interface Rolling { texture: string; kind: KindId; pace: number; tows?: string; share: number; local: number; driver?: string }
 export const ROLLING: readonly Rolling[] = [
-  { texture: 'vehicle-truck-0', kind: 'truck', pace: 175, share: 5, local: 0 }, { texture: 'vehicle-truck-1', kind: 'truck', pace: 160, share: 5, local: 1, driver: 'Balli' },
-  { texture: 'vehicle-car-0', kind: 'car', pace: 290, share: 3, local: 0 }, { texture: 'vehicle-car-1', kind: 'car', pace: 310, share: 2, local: 1 }, { texture: 'vehicle-car-2', kind: 'car', pace: 270, share: 2, local: 0 }, { texture: 'vehicle-car-3', kind: 'car', pace: 330, share: 2, local: 0 },
-  { texture: 'vehicle-bus-1', kind: 'bus', pace: 190, share: 3, local: 0 },
-  { texture: 'vehicle-motorbike-0', kind: 'motorbike', pace: 240, share: 3, local: 4 }, { texture: 'vehicle-motorbike-1', kind: 'motorbike', pace: 210, share: 2, local: 3 },
+  { texture: 'vehicle-truck-0', kind: 'truck', pace: 105, share: 5, local: 0 }, { texture: 'vehicle-truck-1', kind: 'truck', pace: 95, share: 5, local: 1, driver: 'Balli' },
+  { texture: 'vehicle-car-0', kind: 'car', pace: 175, share: 3, local: 0 }, { texture: 'vehicle-car-1', kind: 'car', pace: 185, share: 2, local: 1 }, { texture: 'vehicle-car-2', kind: 'car', pace: 160, share: 2, local: 0 }, { texture: 'vehicle-car-3', kind: 'car', pace: 200, share: 2, local: 0 },
+  { texture: 'vehicle-bus-1', kind: 'bus', pace: 115, share: 3, local: 0 },
+  { texture: 'vehicle-motorbike-0', kind: 'motorbike', pace: 145, share: 3, local: 4 }, { texture: 'vehicle-motorbike-1', kind: 'motorbike', pace: 125, share: 2, local: 3 },
   { texture: 'country-tractor', kind: 'car', pace: 78, tows: 'country-cane', share: 3, local: 3, driver: 'A man on a tractor' }, { texture: 'country-tractor', kind: 'car', pace: 84, tows: 'country-trolley', share: 1, local: 2, driver: 'A man on a tractor' },
-  { texture: 'country-tanker', kind: 'truck', pace: 165, share: 2, local: 0, driver: 'The milk tanker' },
+  { texture: 'country-tanker', kind: 'truck', pace: 100, share: 2, local: 0, driver: 'The milk tanker' },
   { texture: 'vehicle-bicycle-0', kind: 'bicycle', pace: 62, share: 0, local: 5 },
 ];
 
@@ -77,7 +77,7 @@ export interface Mover {
 export const HITCH = 56;
 const tail = ({ what }: Mover): number => what.tows ? HITCH + 31 : KINDS[what.kind].length / 2;
 const nose = ({ what }: Mover): number => KINDS[what.kind].length / 2;
-const [PULL, BRAKE, GAP] = [90, 420, 16];
+const [PULL, BRAKE, GAP] = [62, 270, 16];
 /** A bus takes this long to let somebody off with a goat. */
 const [BOARDING, TOLL_STOP] = [3.6, 1.3];
 
@@ -96,8 +96,8 @@ const inDiggings = ({ x, way }: Mover): boolean => (way.id === 'east' || way.id 
 /** How fast this driver would like to go here. */
 function wish(mover: Mover): number {
   const { pace } = mover.what;
-  if (inDiggings(mover)) return Math.min(pace, 74);
-  return mover.way.id === 'in' || mover.way.id === 'out' ? Math.min(pace, 105) : pace;
+  if (inDiggings(mover)) return Math.min(pace, 56);
+  return mover.way.id === 'in' || mover.way.id === 'out' ? Math.min(pace, 72) : pace;
 }
 
 /** Distance to the next place where it has to stand. */
@@ -145,5 +145,5 @@ let made = 0;
 export function enter(way: Way, what: Rolling, s: number): Mover {
   made++;
   const paid = way.id === 'east' ? s > TOLL.x : s > way.length - TOLL.x - OFF * 2;
-  return { id: made, what, way, s, speed: Math.min(what.pace, 90), waits: 0, stopAt: s + 200 + (made * 131) % 500, paid, ...way.at(s) };
+  return { id: made, what, way, s, speed: Math.min(what.pace, 62), waits: 0, stopAt: s + 200 + (made * 131) % 500, paid, ...way.at(s) };
 }

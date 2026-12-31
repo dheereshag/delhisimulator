@@ -7,7 +7,7 @@ import { Staff } from './staff.ts';
 /** From another department. They never sit down, and nobody has asked what they do. */
 const PEOPLE: readonly { id: string; name: string; look: Look }[] = [
   { id: 'errand-files', name: 'Somebody from accounts', look: { skin: '#c18a63', hair: '#2a2024', shirt: '#7c93b8', pants: '#3b3c4e' } },
-  { id: 'errand-tea', name: 'Somebody from legal', look: { skin: '#a8714e', hair: '#3a2b26', shirt: '#b96f5c', pants: '#2f3340', longHair: true } },
+  { id: 'errand-tea', name: 'Somebody from legal', look: { skin: '#a8714e', hair: '#211b1a', shirt: '#b96f5c', pants: '#2f3340', longHair: true } },
 ];
 /** The walk along the wall that has no furniture in it: the lift, the pantry, the cooler, the printer. */
 const AISLE = 108;

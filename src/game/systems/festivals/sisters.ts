@@ -17,7 +17,7 @@ interface Sight { id: string; at: { x: number; y: number }; near: number; lines:
 /** What he has, when somebody asks him what he has got here. */
 const SIGHTS: ReadonlyArray<Sight & { title: string }> = [
   { id: 'tea', title: 'Guddi: tea at Two Cups', at: { x: 746, y: 338 }, near: 40, lines: ['Two cups painted on the sign, and he sells it by the glass. I have never been so happy.', 'He knew how you take it. He did not ask. You LIVE here.'] },
-  { id: 'lane', title: 'Show Guddi the lane', at: place({ x: 566, y: 366 }), near: 100, lines: ['PINKY TUITION. Somebody has painted that by hand, with a ruler, and then run out of wall. I am going to cry.', 'Everybody here has asked me if you eat. What have you TOLD them?'] },
+  { id: 'lane', title: 'Show Guddi the lane', at: place({ x: 566, y: 170 }), near: 100, lines: ['PINKY TUITION. Somebody has painted that by hand, with a ruler, and then run out of wall. I am going to cry.', 'Everybody here has asked me if you eat. What have you TOLD them?'] },
   { id: 'food', title: 'Show Guddi Food Street', at: { x: 930, y: 1300 }, near: 90, lines: ['Eleven signs. Nine fonts. One of them is only letters that fell off the others. Can we have dinner here for ever?', 'I dreamed about this street. In the dream the dumplings were bigger. No. They are exactly right.'] },
 ];
 
@@ -67,7 +67,7 @@ export const sisters: Planner = party => {
   /** She has come, and has not gone yet. */
   const around = (): boolean => met() && !party.did('bye');
   const seen = (from: readonly Sight[]): number => from.filter(({ id }) => party.did('see-' + id)).length;
-  if (party.since < 0) party.invite([{ who: 'girl', x: 206, y: 330, act: 'stand', hours: [9, 20], name: 'A girl with four brothers', says: ['Four threads, four presents. It is the only day on which there are enough of them.', 'My brother says that he will always protect me. He is seven. I carry him over puddles.'] }]);
+  if (party.since < 0) party.invite([{ who: 'girl', x: 104, y: 330, act: 'stand', hours: [9, 20], name: 'A girl with four brothers', says: ['Four threads, four presents. It is the only day on which there are enough of them.', 'My brother says that he will always protect me. He is seven. I carry him over puddles.'] }]);
   if (sister && around()) {
     sister.here = true;
     sister.follow();

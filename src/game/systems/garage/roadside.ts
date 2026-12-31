@@ -2,6 +2,7 @@ import { rupees } from '../../format.ts';
 import { certificatePrice, certify, charge, currentOwned, needsCertificate, patchOwned, silent, tankOf, wheelsOf } from '../../life/garage.ts';
 import { chargePrice, getHelp, plugIn, rescue } from '../../life/garage/roadside.ts';
 import { SCOOTER_START } from '../../places.ts';
+import { KERBSIDE } from '../../life/garage/rooms.ts';
 import { absoluteMinute, type PushDestination } from '../../simulation.ts';
 import type { SimState } from '../../types.ts';
 import type { Point, World } from '../world.ts';
@@ -10,8 +11,8 @@ import type { Point, World } from '../world.ts';
 const SOCKETS: readonly { at: Point; whose: string; radius: number }[] = [
   { at: { x: 1624, y: 1540 }, whose: 'the charger that works', radius: 48 },
   { at: { x: 1778, y: 1512 }, whose: 'a long lead from The Socket', radius: 44 },
-  { at: SCOOTER_START, whose: 'Raghu’s tea stall', radius: 60 },
-  { at: { x: 214, y: 320 }, whose: 'a wire from the tailor’s window', radius: 40 },
+  { at: SCOOTER_START, whose: 'a wire from the betel leaf shop', radius: 44 },
+  { at: KERBSIDE, whose: 'a wire from the typing shop', radius: 40 },
   { at: { x: 895, y: 1712 }, whose: 'the watchman’s socket', radius: 48 },
 ];
 

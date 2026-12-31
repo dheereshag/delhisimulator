@@ -22,7 +22,7 @@ type Image = Phaser.GameObjects.Image;
 
 const REACH = 42;
 /** Too fast to say good morning. */
-const HURRY = 130;
+const HURRY = 90;
 /** From the footpath to the middle of the road. */
 const LANE = 52;
 /** A long wait passes behind a fade. */

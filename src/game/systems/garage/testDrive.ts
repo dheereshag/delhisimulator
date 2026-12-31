@@ -9,7 +9,7 @@ import { SELLERS } from './people.ts';
 import type { Errand } from './showroom.ts';
 
 /** Seconds he is given, and seconds after which they come and fetch it. */
-const [ALLOWED, FETCHED] = [100, 150];
+const [ALLOWED, FETCHED] = [140, 200];
 const EVERY = 11;
 const BACK = 52;
 
@@ -104,7 +104,7 @@ export class TestDrive {
   private verdict(): string {
     if (this.hits > 2) return 'I have aged. It has aged. You have not aged at all, I notice.';
     if (this.hits) return 'That noise was the kerb. The kerb is fine.';
-    if (this.best < 120) return 'Very careful. My grandfather would like you. He is ninety.';
+    if (this.best < 80) return 'Very careful. My grandfather would like you. He is ninety.';
     return 'I saw your face. Do not hide it now, it is too late, I have seen it.';
   }
 

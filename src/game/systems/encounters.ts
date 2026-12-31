@@ -65,7 +65,7 @@ export function createEncounters(world: World): System {
   function set(id: EncounterId, at: Point): void {
     clear();
     playing = { id, stage: new Stage(world, hands, id, SCENES[id], at), met: false, unseen: 0 };
-    world.track('encounter', { title: 'Something is going on', detail: PLANS[id].rumour, icon: 'eye', target: { x: at.x, y: at.y }, order: 9, offer: true });
+    world.track('encounter', { title: 'Something is going on', detail: PLANS[id].rumour, icon: 'eye', target: { x: at.x, y: at.y }, order: 14, offer: true });
   }
 
   function clear(): void {

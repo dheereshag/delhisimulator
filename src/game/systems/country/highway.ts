@@ -8,6 +8,7 @@ import { inCar } from '../../life/garage.ts';
 import { showOff } from '../../life/stunts.ts';
 import { speedOf } from '../../riding.ts';
 import { brushedLine, driverName, hitLine, HORNS } from '../../roadTalk.ts';
+import { inPicture } from '../../view.ts';
 import { DEPTH_GLOW } from '../depth.ts';
 import type { Point, World } from '../world.ts';
 import { drive, enter, pick, trailer, WAYS, type Mover, type Way, type WayId } from './convoy.ts';
@@ -25,7 +26,7 @@ const ROOM = 260;
 const CROWD: Record<WayId, number> = { east: 9, west: 9, in: 2, out: 2 };
 /** Half the width of a lane as a driver sees it. */
 const LANE_HALF = 17;
-const [SHAVE, SHAVE_SPEED] = [10, 130];
+const [SHAVE, SHAVE_SPEED] = [10, 90];
 export const TOLL_FEE = 45;
 /** Seconds of standing at the bar before somebody looks up. */
 const LOOKS_UP = 0.8;
@@ -271,13 +272,13 @@ export class Highway {
   }
 
   private draw(): void {
-    const { centerX, centerY } = this.world.scene.cameras.main.worldView;
+    const { worldView } = this.world.scene.cameras.main;
     const { textures } = this.world.scene;
     let used = 0;
     for (const mover of this.movers) {
       const at = place(mover);
       const { texture, kind, tows } = mover.what;
-      if (Math.abs(at.x - centerX) > VIEW + 60 || Math.abs(at.y - centerY) > 250 || !textures.exists(texture)) continue;
+      if (!inPicture(worldView, at, 100) || !textures.exists(texture)) continue;
       this.put(used++, texture, kind, mover, kind !== 'bicycle', mover.speed);
       if (tows) this.put(used++, tows, 'truck', trailer(mover), false, mover.speed);
     }

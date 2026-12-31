@@ -124,11 +124,16 @@ export class FoodStreet {
 
   // --- With both hands ---
 
+  /** Every plate of his life, so that two queues in one evening are not the same queue. */
+  private get plates(): number {
+    return Object.values(treatsOf(this.world.state).visits).reduce((sum, visits) => sum + (visits ?? 0), 0);
+  }
+
   private eat(wanted: Order): void {
     const { world } = this;
     const { dish, spice = 0 } = wanted;
     const { stall } = dishOf(dish);
-    if (queueAt(world.state, stall) > 3) world.speak(pick(WAITING, world.state.day), 2600);
+    if (queueAt(world.state, stall) > 3) world.speak(pick(WAITING, world.state.day + this.plates), 2600);
     else world.speak('', 1);
     world.occupy(true);
     this.plateful = new Plateful(world, dish, dishOf(dish).spicy ? burn(world.state, spice) : 0, () => {

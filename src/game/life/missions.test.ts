@@ -132,3 +132,10 @@ test('people go home at night, and say when they will be back', () => {
 test('the nurse does not leave the country before he has met her', () => {
   assert.ok(planOf('kilos').after?.includes('fuse'));
 });
+
+test('every choice that is weighed has an echo of its own', () => {
+  for (const id of MISSION_IDS) {
+    const { lean, echo: { lines } } = planOf(id);
+    for (const choice of Object.keys(lean ?? {})) assert.ok(choice in lines || 'any' in lines, `${id}: ${choice}`);
+  }
+});

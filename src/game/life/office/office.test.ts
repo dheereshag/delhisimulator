@@ -121,6 +121,19 @@ test('a refusal can be argued with twice, or ignored for a mark', () => {
   assert.equal(points(midnight({ ...anyway, day: 9 })), 10);
 });
 
+test('arguing cannot win days that he has already, or does not have', () => {
+  const proof = (state: SimState, id: number) => movesFor(state, state.life.office.requests.find((one) => one.id === id)!, null).find((one) => one.id === 'proof')!;
+  const refused = requestLeave(at(), ask(15, { days: 2, reason: 'personal', tone: 'bold', inPerson: true }), 0.999);
+  const [{ id }] = refused.life.office.requests;
+  assert.equal(proof(refused, id).problem, undefined);
+  const both = requestLeave(refused, ask(15, { days: 2, inPerson: true }), 0);
+  assert.equal(both.life.office.requests[0].answer, 'approved');
+  assert.match(proof(both, id).problem!, /already a request/);
+  assert.equal(counter(both, id, proof(both, id), 0), both);
+  const spent = patchOffice(refused, { leave: { ...refused.life.office.leave, casual: 1 } });
+  assert.match(proof(spent, id).problem!, /Not enough/);
+});
+
 test('the days left do not tell the answer before it is there', () => {
   const [no, yes] = [0.999, 0].map((roll) => requestLeave(at(), ask(10, { reason: 'personal', tone: 'bold' }), roll));
   assert.notEqual(no.life.office.requests[0].answer, yes.life.office.requests[0].answer);

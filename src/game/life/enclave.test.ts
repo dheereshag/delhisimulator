@@ -7,9 +7,9 @@ import { admit, ADDRESSES, didIt, dropParcel, enclaveOf, isAuctionDay, isCharity
 import { apply, CLUB_FEE, elected, join, mayInterview, placeInQueue, QUESTIONS, REFEREES, vouch } from './enclave/club.ts';
 import { A_NIGHT, buyback, LOTS, lotsOn, sellLot, winLot } from './enclave/lots.ts';
 import { advance, finished, rested, STORIES } from './enclave/stories.ts';
-import { beginSuit, buyCopy, buyInParts, buyPiece, copiesWorn, copyPrice, dressedUp, fit, hasPiece, own, PIECES, PIECE_IDS, polish, SCENT_DAYS, wardrobe } from './enclave/wardrobe.ts';
+import { assetOf, beginSuit, buyCopy, buyInParts, buyPiece, copiesWorn, copyPrice, dressedUp, fit, forSale, hasPiece, own, PIECES, PIECE_IDS, polish, SCENT_DAYS, wardrobe, type PieceId } from './enclave/wardrobe.ts';
 import { presence } from './impression.ts';
-import { quotes, settleLoans } from './loans.ts';
+import { patchLoans, quotes, settleLoans } from './loans.ts';
 
 const clean = (state: SimState): SimState => ({ ...state, hygiene: { ...state.hygiene, cleanUntil: 1e9, breathUntil: 1e9, scentUntil: 1e9 } });
 const start = (change: Partial<Enclave> = {}, more: Partial<SimState> = {}): SimState => patchEnclave({ ...clean(createInitialState()), day: 1, minuteOfDay: 720, ...more }, change);
@@ -148,4 +148,19 @@ test('it all survives a save', () => {
 
 test('nobody lives on selling things back to Nina', () => {
   for (const [id, { worth }] of Object.entries(LOTS)) assert.ok(buyback(id as keyof typeof LOTS) <= worth * 0.81, id);
+});
+
+test('what was auctioned can be bought again, and what the bank only holds cannot', () => {
+  const auctioned = (id: PieceId): SimState => patchLoans(own(start({}, { balanceInr: 100_000 }), id, 'real'), { lost: [assetOf(id)] });
+  assert.equal(hasPiece(auctioned('watch'), 'watch'), null);
+  assert.equal(hasPiece(buyPiece(auctioned('watch'), 'watch'), 'watch'), 'real');
+  let suit = beginSuit(auctioned('suit'), 'lane');
+  assert.equal(hasPiece(suit, 'suit'), null, 'not before the third fitting');
+  for (const day of [1, 2, 3]) suit = fit({ ...suit, day });
+  assert.equal(hasPiece(suit, 'suit'), 'real');
+  const employed = start({}, { phase: 'exploring', day: 22, balanceInr: 30_000, salarySlips: [7000, 7000, 7000] });
+  const signed = buyInParts(employed, 'linen', quotes(employed, 'goods', PIECES.linen.price).find(({ refusal }) => !refusal)!.weeks);
+  const seized = patchLoans(signed, { active: signed.life.loans.active.map(loan => ({ ...loan, auctionDay: 30 })) });
+  assert.equal(buyCopy(seized, 'linen'), seized);
+  assert.deepEqual([forSale(employed, 'linen'), forSale(signed, 'linen'), forSale(seized, 'linen')], [true, false, false]);
 });

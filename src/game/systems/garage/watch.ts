@@ -1,7 +1,7 @@
 import { rupees } from '../../format.ts';
 import { currentOwned, did, everDid, fallBack, garageOf, ownedBy, PARKING, patchOwned, payWatchman, robbed, stash, usable, type Owned } from '../../life/garage.ts';
 import { modelOf } from '../../life/garage/catalogue.ts';
-import { arrears, deferInstalment, holding, payArrears, type Loan, type Loans } from '../../life/loans.ts';
+import { arrears, deferInstalment, holding, payArrears, TERMS, type Loan, type Loans } from '../../life/loans.ts';
 import { kerbBeside } from '../../life/garage/kerb.ts';
 import { PLACES, stageAt } from '../../places.ts';
 import type { SimState } from '../../types.ts';
@@ -13,6 +13,8 @@ import { Clutter } from './props.ts';
 const POST = { x: 252, y: 328 } as const;
 const TEA = [{ x: 736, y: 334 }, { x: 806, y: 336 }] as const;
 const NEAR = 420;
+/** The missed week on which they take the thing. */
+const NTH: Record<number, string> = { 3: 'third', 4: 'fourth', 6: 'sixth' };
 const COLLECTORS = { from: 10 * 60, to: 19 * 60 } as const;
 
 /** Mithun, who watches parked cars and calls it traffic consultancy, and the two men who watch Mithun. */
@@ -105,8 +107,9 @@ export class Watch {
     const loan = this.overdue;
     if (!loan) return;
     const owed = arrears(loan);
+    const tool = loan.kind === 'home' ? 'the new lock' : 'the truck';
     world.menu({
-      title: `"Please, sit. We are not that kind. He has a daughter in class nine, I have a bad back. It is only that the ${loan.label} is ${loan.late} ${loan.late === 1 ? 'week' : 'weeks'} behind, and on the fourth we have to come with the truck, and nobody enjoys the truck."`,
+      title: `"Please, sit. We are not that kind. He has a daughter in class nine, I have a bad back. It is only that the file says “${loan.label}”, ${loan.late} weeks behind, and on the ${NTH[TERMS[loan.kind].patience]} we have to come with ${tool}, and nobody enjoys ${tool}."`,
       options: [
         { id: 'pay', label: `Pay what is overdue, ${rupees(owed)}`, icon: 'bank', disabled: world.state.balanceInr < owed },
         { id: 'ask', label: loan.paused ? 'You have used your one week' : 'Ask for one week, once', icon: 'bank', disabled: loan.paused },

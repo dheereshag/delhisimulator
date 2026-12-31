@@ -41,7 +41,8 @@ export function wayside(land: Land): Part {
         world.apply(now => applyEffects(now, effects));
         return eaten();
       }
-      world.pass(now => applyEffects(advanceMinutes(now, minutes), effects), eaten);
+      // Paid first: a bill that comes at midnight finds the money already gone.
+      world.pass(now => advanceMinutes(applyEffects(now, effects), minutes), eaten);
     });
   }
 

@@ -3,16 +3,16 @@ import { dwellingOf, frontOf } from '../../art/homes/plan.ts';
 import { vehicles } from '../../art/vehicles.ts';
 import { headingFrame } from '../../art/voxel.ts';
 import { rupees } from '../../format.ts';
-import { affords, applyEffects } from '../../life/effects.ts';
+import { affords } from '../../life/effects.ts';
 import { caseBack, traceNews } from '../../life/flights/arrival.ts';
 import { uncovered } from '../../life/flights/fares.ts';
 import { CAB, cabTime, mayEnter } from '../../life/flights/hall.ts';
 import { closeBags, decode, encode, mayCheck, misplaced, packedByHabit, pileFor, pocket } from '../../life/flights/packing.ts';
-import { at, flightsOf, note, once, patchFlights, ticketOf } from '../../life/flights/state.ts';
+import { at, flightsOf, note, once, patchFlights, ticketOf, unnote } from '../../life/flights/state.ts';
 import { abroadIn, caseLost, onTrip } from '../../life/journey.ts';
 import { WAKE_POS } from '../../map.ts';
 import { stageAt } from '../../places.ts';
-import { advanceMinutes } from '../../simulation.ts';
+import { advanceMinutes, takeTime } from '../../simulation.ts';
 import { registerTurntable } from '../../textures.ts';
 import type { SimState } from '../../types.ts';
 import { DEPTH_GLOW } from '../depth.ts';
@@ -95,6 +95,11 @@ export class HomeSide {
     return closeBags(state, kept.length ? pocket(kept, 'papers') : packedByHabit(state));
   }
 
+  /** Bags in hand. A scooter that he parked there for a plane he missed has long come home. */
+  private setOff(state: SimState): SimState {
+    return this.grab(unnote(state, RODE));
+  }
+
   // --- The cab ---
 
   private showCab(): void {
@@ -140,7 +145,7 @@ export class HomeSide {
     world.dismount();
     world.play('runway', { skin: 'road' }, ({ extra = {}, score }) => {
       world.audio.play('cash');
-      world.apply(state => patchFlights(applyEffects(advanceMinutes(this.grab(state), extra.minutes ?? CAB.minutes), { cash: -CAB.price }), { jolts: extra.jolts ?? 0 }));
+      world.apply(state => patchFlights(takeTime(this.setOff(state), extra.minutes ?? CAB.minutes, { cash: -CAB.price }), { jolts: extra.jolts ?? 0 }));
       this.go();
       world.toast(score > 70 ? 'Mr Gill is awake' : 'We are there', { text: extra.jolts > 2 ? 'The suitcase has made friends with every hole on the way.' : '“You should do this for money,” he says. I have just paid him.', icon: 'fly-cab' });
     });
@@ -148,7 +153,7 @@ export class HomeSide {
 
   private bus(): void {
     this.world.dismount();
-    this.world.apply(state => patchFlights(applyEffects(advanceMinutes(this.grab(state), BUS.minutes), { cash: -busFare(state), energy: -4 }), { jolts: 2 }));
+    this.world.apply(state => patchFlights(takeTime(this.setOff(state), BUS.minutes, { cash: -busFare(state), energy: -4 }), { jolts: 2 }));
     this.go();
     this.world.speak('The night bus stopped at every tree. My suitcase had a seat. I did not.', 4200);
   }
@@ -163,14 +168,14 @@ export class HomeSide {
     if (!affords(world.state, { cash: -cost })) return world.speak(`The parking alone is ${rupees(cost)}. My scooter would live better than I do.`);
     world.dismount();
     world.audio.play('cash');
-    world.apply(state => note(patchFlights(applyEffects(advanceMinutes(this.grab(state), ON_FOOT), { cash: -cost }), { jolts: 4 }), RODE));
+    world.apply(state => note(patchFlights(takeTime(this.setOff(state), ON_FOOT, { cash: -cost }), { jolts: 4 }), RODE));
     this.go();
     world.speak('With a suitcase between my knees. Two policemen saluted. I think that they meant it.', 4000);
   }
 
   private onFoot(): void {
     const { world } = this;
-    world.apply(state => patchFlights(advanceMinutes(this.grab(state), ON_FOOT), { jolts: 0 }));
+    world.apply(state => patchFlights(advanceMinutes(this.setOff(state), ON_FOOT), { jolts: 0 }));
     this.go();
     world.speak('I arrived on foot. The road was not made for that, and it said so with every horn it has.', 4000);
   }

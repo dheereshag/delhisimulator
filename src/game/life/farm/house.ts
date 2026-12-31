@@ -5,6 +5,7 @@ import { buyOnLoan, quotes, type Quote } from '../loans.ts';
 import type { FriendId } from '../social.ts';
 import { FRIENDS, hearts } from '../social.ts';
 import { FARM_ASSET, farmOf, knownOf, mine, patchFarm, patchPart } from '../farm.ts';
+import { PLOT_PRICE } from './plot.ts';
 
 export interface Stage { id: string; name: string; price: number; days: number; brings: string; job: string; bricks?: boolean }
 
@@ -51,23 +52,27 @@ export const stageQuotes = (state: SimState): Quote[] => {
   return stage ? quotes(state, 'home', stage.price) : [];
 };
 
+/** What the bank would take: the land, and everything on it once this stage stands. */
+const secured = (state: SimState): number =>
+  HOUSE_STAGES.slice(0, farmOf(state).house.built + 1).reduce((sum, { price }) => sum + price, PLOT_PRICE);
+
 export function orderOnLoan(state: SimState, weeks: number): SimState {
   const stage = nextStage(state);
   if (!stage || cannotBuild(state)) return state;
-  const signed = buyOnLoan(state, { kind: 'home', price: stage.price, weeks, label: `Farmhouse: ${stage.name.toLowerCase()}`, asset: FARM_ASSET });
+  const signed = buyOnLoan(state, { kind: 'home', price: stage.price, weeks, label: `Farmhouse: ${stage.name.toLowerCase()}`, asset: FARM_ASSET, worth: secured(state) });
   return signed === state ? state : begin(signed);
 }
 
 export const canHelp = (state: SimState): boolean => {
   const { work } = farmOf(state).house;
-  return !!work && work.helped < MOST_HELP && work.helpedOn !== state.day && work.readyOn > state.day;
+  return !!work && work.helped < MOST_HELP && work.helpedOn !== state.day && work.readyOn > state.day + 1;
 };
 
-/** An hour of his own hands takes a day off the bill of days. */
+/** His own hands take a day off the bill of days. */
 export function help(state: SimState): SimState {
   const { work } = farmOf(state).house;
   if (!work || !canHelp(state)) return state;
-  return patchPart(state, 'house', { work: { ...work, helped: work.helped + 1, helpedOn: state.day, readyOn: Math.max(state.day + 1, work.readyOn - 1) } });
+  return patchPart(state, 'house', { work: { ...work, helped: work.helped + 1, helpedOn: state.day, readyOn: work.readyOn - 1 } });
 }
 
 export const coverUp = (state: SimState): SimState =>

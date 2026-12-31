@@ -3,7 +3,7 @@ import type { RuleId } from '../minigames/cricket/rules.ts';
 import { festivalOn } from '../calendar.ts';
 import { SIDES } from '../minigames/cricket/teams.ts';
 import type { MinigameResult } from '../minigames/base.ts';
-import { advanceMinutes, isSunday } from '../simulation.ts';
+import { advanceMinutes, atMost, isSunday } from '../simulation.ts';
 import type { SimState } from '../types.ts';
 import { skyAt } from '../weather.ts';
 import { applyEffects, money, type Effects } from './effects.ts';
@@ -109,7 +109,7 @@ export function settleGame(before: SimState, fixture: Fixture, { finished, won, 
   const first = !playedToday(before, 'cricket') && played;
   const prize = won ? prizeFor(before, fixture) : 0;
   let state = applyEffects(advanceMinutes(before, played ? KINDS[mode].minutes : balls), leftBehind(before, fixture, played, won, first));
-  const chai = bet ? won ? CHAI : -CHAI : 0;
+  const chai = bet ? won ? CHAI : -atMost(state, CHAI) : 0;
   const glass = rules.includes('window') ? Math.min((extra.windows ?? 0) * WINDOW, Math.max(0, state.balanceInr + prize + chai)) : 0;
   state = money(state, prize + chai - glass);
   if (played && mode !== 'practice') state = applyEffects(state, { stats: { cricketMatches: 1, cricketWins: won ? 1 : 0, cricketRuns: score, sixes: extra.sixes ?? 0 } });

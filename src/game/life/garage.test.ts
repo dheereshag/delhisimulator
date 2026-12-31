@@ -11,6 +11,7 @@ import {
 } from './garage.ts';
 import { MODEL_IDS, modelOf, type ModelId } from './garage/catalogue.ts';
 import { ailing, FAULTS, faultOf, type FaultId } from './garage/faults.ts';
+import { plugIn } from './garage/roadside.ts';
 import { answer, beginClosing, call, openHaggle, point, priceOf, shares, SIPS, type Haggle } from './garage/haggle.ts';
 import { onRoad, printedLines, salesSheet, split, total, TRICKS } from './garage/sheet.ts';
 import { passengerOn, tripOf } from './garage/lifts.ts';
@@ -276,4 +277,12 @@ test('everything new waits at the kerb by its shop, out of the traffic and parke
     assert.ok((parkedNeatly(heading, roadsUnder(x, y)) ?? 0) > 0.9, place);
     assert.ok(Math.hypot(door.x - x, door.y - y) < Math.hypot(door.x - curb.x, door.y - curb.y), place);
   }
+});
+
+test('nobody pays for charging something that he is only trying out', () => {
+  const trying = { ...startTrial(rich, 'hush', 0, HERE), petrolL: 0.1 };
+  assert.equal(plugIn(trying), trying);
+  const mine = bought('hush');
+  const his = switchTo(mine, mine.life.garage.owned.at(-1)!.key, HERE);
+  assert.equal(currentOwned(plugIn({ ...his, petrolL: 0.1 })).charging, true);
 });

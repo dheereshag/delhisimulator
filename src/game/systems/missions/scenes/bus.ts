@@ -62,7 +62,13 @@ function doors(run: Run): void {
   if (run.recall('ladder')) ladder(run);
 }
 
+/** His first month is paid, so nobody has to ask about it again. */
+function early(run: Run): void {
+  run.talk([['young', 'You are paying for me to go first. All right. But I will tell everybody that I was sixth.']], () => end(run, 'without'));
+}
+
 function fifth(run: Run): void {
+  if (run.recall('young')) return early(run);
   const { balanceInr } = run.world.state;
   run.ask('host', 'Four names, and two old fools with one ladder. What do we do?', [
     { id: 'mended', label: 'Carry the ladder home, with both of them watching', run: () => {
@@ -72,7 +78,7 @@ function fifth(run: Run): void {
     } },
     { id: 'without', label: 'Pay the student’s first month, so that he signs early · ₹250', disabled: balanceInr < 250, run: () => run.spend(3, () => {
       sign(run, 'young');
-      run.talk([['young', 'You are paying for me to go first. All right. But I will tell everybody that I was sixth.']], () => end(run, 'without'));
+      early(run);
     }, { cash: -250 }) },
     { id: 'alone', label: 'Write down your own family, who left', run: () => run.talk([
       ['me', 'We had a house here once, with a blue door. I write the name. It takes longer than a name should.'],

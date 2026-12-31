@@ -188,3 +188,13 @@ test('clay forgives short presses and punishes long ones', () => {
   assert.equal(good.rings.length, RINGS);
   assert.ok(good.quality > 0.5, String(good.quality));
 });
+
+test('a bump is blamed on what was hit, not on the pigeons before it', () => {
+  const lane = new Lane(dice());
+  lane.things.splice(0, lane.things.length, { kind: 'cow', lane: 0, x: 20, hit: false, aside: 0 }, { kind: 'pigeons', lane: 1, x: 20, hit: false, aside: 0 });
+  assert.deepEqual(lane.step(DT, 0), ['flutter']);
+  assert.equal(lane.struck, null);
+  lane.steer(-1);
+  assert.deepEqual(lane.step(DT, 0), ['bump']);
+  assert.equal(lane.struck?.kind, 'cow');
+});

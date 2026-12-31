@@ -50,7 +50,7 @@ export const farmIcons = {
     p.oval(11, 12, 2, 2, '#26242a'); p.rect(12, 8, 3, 3, '#f0c03a');
   },
   birds: p => {
-    p.oval(8, 8, 4, 3, '#2c2a33'); p.rect(11, 5, 3, 3, '#2c2a33'); p.dot(13, 6, '#fff'); p.rect(14, 7, 2, 1, '#f0a83a');
+    p.oval(8, 8, 4, 3, '#2c2a33'); p.rect(11, 5, 3, 3, '#2c2a33'); p.dot(13, 6, '#ffffff'); p.rect(14, 7, 2, 1, '#f0a83a');
     p.line(4, 8, 1, 11, '#2c2a33'); p.rect(5, 6, 5, 1, '#5b5866'); p.rect(7, 11, 1, 3, '#f0a83a'); p.rect(9, 11, 1, 3, '#f0a83a');
   },
   scarecrow: p => {
@@ -67,7 +67,7 @@ export const farmIcons = {
   },
   buffalo: p => {
     p.oval(8, 9, 5, 5, '#54474a'); p.rect(5, 11, 6, 4, '#8a7674'); p.line(3, 5, 1, 2, '#cbbf9e'); p.line(13, 5, 15, 2, '#cbbf9e');
-    p.dot(5, 8, '#fff'); p.dot(10, 8, '#fff'); p.dot(6, 13, '#2c2427'); p.dot(9, 13, '#2c2427');
+    p.dot(5, 8, '#ffffff'); p.dot(10, 8, '#ffffff'); p.dot(6, 13, '#2c2427'); p.dot(9, 13, '#2c2427');
   },
   hen: p => {
     p.oval(7, 9, 5, 4, '#e8e2d0'); p.rect(10, 3, 3, 5, '#e8e2d0'); p.rect(10, 1, 3, 2, '#d8432f'); p.rect(13, 5, 2, 1, '#f0a83a'); p.dot(12, 4, '#1d1719');

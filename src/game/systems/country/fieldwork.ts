@@ -86,11 +86,12 @@ export function fieldwork(land: Land, tractor: Tractor): Part {
       { id: 'sickle', label: `Cut it by hand · up to ${best} sacks` },
       { id: 'machine', label: `Hire the machine · ₹${MACHINE.price} · 30 min · ${sacksFrom(now, state.day, MACHINE.hands)} sacks`, disabled: state.balanceInr < MACHINE.price },
     ];
-    if (!didToday(state, 'birds') && !farmOf(state).scarecrow) options.unshift({ id: 'birds', label: 'Chase the crows first · a bit of the crop saved' });
+    if (!didToday(state, 'birds') && !farmOf(state).scarecrow) options.unshift({ id: 'birds', label: 'Chase the crows first · none come tonight' });
     world.menu({ title: `${CROPS[now.crop!].name}, ready to cut`, options }, id => {
       if (id === 'birds') return works.start(scaring(world, i));
       if (id === 'sickle') return works.start(harvesting(world, fields, i));
-      world.pass(next => did(harvest(applyEffects(advanceMinutes(next, MACHINE.minutes), { cash: -MACHINE.price, fun: 2 }), i, MACHINE.hands), 'harvest'), () => world.speak('It took twelve minutes, and it did not look up once.', 3200));
+      // Paid first: a bill that comes at midnight finds the money already gone.
+      world.pass(next => advanceMinutes(did(harvest(applyEffects(next, { cash: -MACHINE.price, fun: 2 }), i, MACHINE.hands), 'harvest'), MACHINE.minutes), () => world.speak('It took twelve minutes, and it did not look up once.', 3200));
     });
   }
 

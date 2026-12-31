@@ -6,6 +6,7 @@ import { meet, pass } from './days.ts';
 import { chat, meeting, smallTalk, verdicts } from './evening.ts';
 import { atHome, athome, hisTurn, homeLine, maySpend, PASTIME_IDS, settleHome, washUp } from './home.ts';
 import { patchProperty } from '../property.ts';
+import { mayGoAlone } from './single.ts';
 import { spotOf } from '../stories/spots.ts';
 import { hygienePenalty } from '../../hygiene.ts';
 import { booked, patchTrip } from '../journey.ts';
@@ -240,4 +241,20 @@ test('at home she has something else to say every evening of the week, and once 
     assert.equal(new Set(week.map(state => homeLine(state, id))).size, 7);
     assert.ok(week.every(state => homeLine(state, id) !== homeLine(state, id, true)));
   }
+});
+
+test('an evening by himself is in Delhi, and so must he be', () => {
+  const state = { ...at(9, 17), balanceInr: 100_000 };
+  assert.equal(mayGoAlone(state, 'coffee'), null);
+  assert.match(mayGoAlone(patchTrip(booked(state, 'japan', 8, 11), { leg: 'there' }), 'coffee')!, /another country/);
+});
+
+test('an evening in Delhi is forgotten while she is away with him, and not while he is away alone', () => {
+  const planned = patchDating(living(), { plan: { who: 'noor', kind: 'coffee', day: 5, minute: 1140, late: false } });
+  const away = (companion: string | null): SimState => {
+    const before = patchTrip(booked(planned, 'japan', 4, 8, companion), { leg: 'there' });
+    return pass({ ...before, day: 6 }, before);
+  };
+  assert.deepEqual([datingOf(away('noor')).plan, bondOf(away('noor'), 'noor').quarrel], [null, null]);
+  assert.equal(bondOf(away(null), 'noor').quarrel, 'late');
 });

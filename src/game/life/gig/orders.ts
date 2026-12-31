@@ -170,6 +170,7 @@ const FIRST: Draft = { kind: 'food', dish: 'jalebi', from: 'sweets', to: 'statio
 
 export function makeOffer(state: SimState, seq: number, from: Start): Offer | null {
   const rookie = !stat(state, 'deliveries') && canRide(state);
+  if (rookie && waiting(state.life.gig).has(FIRST.who)) return null;
   const plan = rookie ? FIRST : draft(state, seq, from);
   if (!plan) return null;
   const start = placeOf(plan.from).at;

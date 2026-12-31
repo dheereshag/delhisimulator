@@ -223,3 +223,19 @@ test('a save keeps all of it, and an old save starts afresh', () => {
   const { dating: _gone, ...old } = state.life;
   assert.equal(lifeSchema.parse(JSON.parse(JSON.stringify(old))).dating.plan, null);
 });
+
+test('an evening that ends as friends ends, and leaves nothing unanswered', () => {
+  const seeing = setBond(meet(start({ day: 20 }), 'anjali'), 'anjali', { stage: 'seeing', dates: 5, interest: 90, comfort: 90, trust: 90, waiting: 2 });
+  const over = go(seeing, 'anjali', 'coffee', 'friends');
+  const { stage, quietUntil, waiting, dates } = bondOf(over, 'anjali');
+  assert.deepEqual([stage, quietUntil, waiting, dates], ['past', 23, 0, 6]);
+  assert.ok(!datingOf(over).notes.some(({ text }) => WOMEN.anjali.says.good.includes(text)));
+  assert.equal(stageOf(go({ ...over, day: 30 }, 'anjali', 'coffee'), 'anjali'), 'seeing');
+});
+
+test('two messages that she never answered do not outlast an ending', () => {
+  const both = setBond(meet(meet(start(), 'anjali'), 'noor'), 'noor', { stage: 'seeing', waiting: 2 });
+  const script: Script = { parts: [{ talk: [{ id: 'together', ask: '', replies: [{ label: '', answer: [], feel: {}, flag: 'yes' }] }] }] } as unknown as Script;
+  const next = hear(both, 'anjali', script, { 'ask:together': 0 });
+  assert.deepEqual([stageOf(next, 'noor'), bondOf(next, 'noor').waiting], ['past', 0]);
+});

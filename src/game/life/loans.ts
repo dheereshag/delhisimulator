@@ -18,7 +18,7 @@ const loanSchema = z.object({
   label: z.string(),
   /** Key of the thing that secures it, such as `car:3`, or null. */
   asset: z.string().nullable(),
-  /** What the thing cost when it was bought. */
+  /** What the thing that secures it was worth when he signed. */
   value: z.number().min(0),
   startDay: z.int(),
   principal: z.number().positive(),
@@ -186,14 +186,16 @@ export interface Purchase {
   label: string;
   asset: string | null;
   upFront?: number;
+  /** What secures the loan, when that is worth more than what he is buying. */
+  worth?: number;
 }
 
 /** Signs for a loan and pays the deposit. Returns the state unchanged when the bank refuses. */
-export function buyOnLoan(state: SimState, { kind, price, weeks, label, asset, upFront }: Purchase): SimState {
+export function buyOnLoan(state: SimState, { kind, price, weeks, label, asset, upFront, worth = price }: Purchase): SimState {
   const quote = quotes(state, kind, price, upFront).find((offer) => offer.weeks === weeks);
   if (!quote || quote.refusal || quote.principal <= 0) return state;
   const next = addLoan({ ...state, balanceInr: state.balanceInr - quote.down }, {
-    kind, label, asset, value: price, principal: quote.principal, rate: quote.rate, emi: quote.emi, remaining: weeks,
+    kind, label, asset, value: worth, principal: quote.principal, rate: quote.rate, emi: quote.emi, remaining: weeks,
   });
   return report(next, 'taken', { label }, quote.principal);
 }
@@ -277,14 +279,20 @@ export function worth({ kind, value, startDay }: Loan, day: number): number {
   return Math.round(value * TERMS[kind].keeps ** ((day - startDay) / 7));
 }
 
+/** Every loan that hangs on the same thing. It can only be sold once. */
+const tiedTo = (state: SimState, { id, asset }: Loan): Loan[] =>
+  state.life.loans.active.filter((one) => one.id === id || (asset !== null && one.asset === asset));
+
 /** Sold to the loudest bidder. What is left over is his, and what is missing he still owes. */
 function auction(state: SimState, loan: Loan): SimState {
-  return soldFor(state, loan, Math.round(worth(loan, state.day) * (0.58 + 0.24 * dayRoll(state.day, 40 + loan.id)) / 100) * 100);
+  const best = Math.max(...tiedTo(state, loan).map((one) => worth(one, state.day)));
+  return soldFor(state, loan, Math.round(best * (0.58 + 0.24 * dayRoll(state.day, 40 + loan.id)) / 100) * 100);
 }
 
 function soldFor(state: SimState, loan: Loan, price: number): SimState {
-  const left = price - outstanding(loan);
-  let next = replace(state, loan.id, null);
+  const tied = tiedTo(state, loan);
+  const left = price - tied.reduce((sum, one) => sum + outstanding(one), 0);
+  let next = tied.reduce((rest, { id }) => replace(rest, id, null), state);
   if (loan.asset) next = patchLoans(next, { lost: [...next.life.loans.lost, loan.asset] });
   if (left >= 0) next = { ...next, balanceInr: next.balanceInr + left };
   // Banks do not chase small change.
@@ -323,7 +331,9 @@ export function handOver(state: SimState, id: number): SimState {
 /** Runs once at the start of each day, after the wages are in. Never takes the balance below zero. */
 export function settleLoans(state: SimState): SimState {
   return state.life.loans.active.reduce((next, { id }) => {
-    const loan = find(next, id)!;
+    const loan = find(next, id);
+    // Settled a moment ago, with another one on the same thing.
+    if (!loan) return next;
     if (loan.auctionDay !== null) return loan.auctionDay <= next.day ? auction(next, loan) : next;
     return loan.dueDay <= next.day ? collect(next, loan) : next;
   }, state);

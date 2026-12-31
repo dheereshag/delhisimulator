@@ -78,3 +78,8 @@ test('washroom fits its floor plan and every hygiene option has artwork', () => 
     for (const option of hygieneMenu(morning(), page).options) assert.ok(option.icon && icons[option.icon]);
   }
 });
+
+test('a shower is counted, with or without the hair, and brushing is not', () => {
+  const counted = (id: string) => wash(morning(), id).life.stats.showers ?? 0;
+  assert.deepEqual(['shower', 'shampoo', 'brush', 'perfume'].map(counted), [1, 1, 0, 0]);
+});

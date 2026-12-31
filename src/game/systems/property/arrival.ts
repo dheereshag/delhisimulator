@@ -1,7 +1,7 @@
 import { doorOf, GLASS, roomsOf } from '../../art/homes/plan.ts';
 import { applyEffects } from '../../life/effects.ts';
 import {
-  addressOf, HOMES, note, once, patchProperty, propertyOf, takeKeys, type Deal, type MarketId,
+  addressOf, dealIs, HOMES, note, once, patchProperty, propertyOf, takeKeys, type Deal, type MarketId,
 } from '../../life/property.ts';
 import { advanceMinutes } from '../../simulation.ts';
 import type { Hands } from '../gali/hands.ts';
@@ -49,7 +49,7 @@ export class Arrival {
 
   private get ready(): Deal | null {
     const { deal } = propertyOf(this.world.state);
-    return deal?.step === 'keys' ? deal : null;
+    return deal?.step === 'keys' && !dealIs(this.world.state, 'seized') ? deal : null;
   }
 
   update(dt: number): void {

@@ -243,9 +243,9 @@ function granted(state: SimState, from: number, days: number): SimState {
   return patchOffice(state, { nextId: office.nextId + 1, requests: [request, ...office.requests].slice(0, 12) });
 }
 
-/** Whoever does not go is expected at his desk. */
+/** Whoever does not go is expected at his desk. After a missed plane the ticket begins later than the days he was given. */
 const backToWork = (state: SimState, { from }: Ticket): SimState =>
-  patchOffice(state, { requests: state.life.office.requests.filter(one => one.from !== from || one.words !== SENT) });
+  patchOffice(state, { requests: state.life.office.requests.filter(one => one.words !== SENT || one.from > from || one.from + one.days <= from) });
 
 /** What the journey is worth to the office, on top of what he saw of it. */
 export function reportBack(state: SimState): SimState {

@@ -10,7 +10,7 @@ import { acceptTrip, billFor, buy, checksFor, companyTrip, EXTRAS, fareFor, forg
 import { BAGS_SHUT, board, cabTime, delayOf, gateShuts, mayEnter, missed, newGate, through, turnedAway, WAKE } from './flights/hall.ts';
 import { cellsOf, closeBags, decode, encode, excessFee, fits, forgotten, misplaced, packedByHabit, paddingOf, pileFor, place, pocket, spoils, weigh, without } from './flights/packing.ts';
 import { nextPlane, PLANE_IDS, spot } from './flights/sky.ts';
-import { begin, begun, flightsOf, goTo, patchFlights, ticketOf, type Placed } from './flights/state.ts';
+import { begin, begun, flightsOf, goTo, note, once, patchFlights, ticketOf, unnote, type Placed } from './flights/state.ts';
 import { lifeSchema } from './index.ts';
 import { arrived, carries, caseLost, homeward, journeyOf, onTrip, stow, things, tripOf } from './journey.ts';
 import { patchPapers } from './papers.ts';
@@ -368,10 +368,18 @@ test('whoever does not go for the office is back on its list, and cannot choose 
   const { from, until } = ticketOf(sent)!;
   assert.equal(move(sent, from + 3), sent);
   assert.equal(uncovered(giveBack(sent), from, until - from + 1).length, 3);
+  const late = tomorrowInstead({ ...sent, day: from }, 0);
+  assert.equal(uncovered(late, from, until - from + 1).length, 0);
+  assert.equal(uncovered(giveBack(late), from, until - from + 1).length, 3);
 });
 
 test('a rough road opens a jar that a smooth one would have left alone', () => {
   const list = [lying('shirts', 0, 0), lying('pickle', 3, 0), lying('jeans', 5, 0)];
   const jar = (jolts: number) => things(closeBags(patchFlights(ticketed(), { jolts }), list)).find(({ id }) => id === 'pickle')?.spoilt;
   assert.deepEqual([jar(0), jar(4)], [false, true]);
+});
+
+test('what is crossed out leaves the other notes alone', () => {
+  const state = unnote(note(note(start(), 'rode:'), 'eve:20'), 'rode:');
+  assert.deepEqual([once(state, 'rode:'), once(state, 'eve:20')], [false, true]);
 });

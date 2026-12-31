@@ -1,12 +1,12 @@
 import type { Occasion } from '../../art/country/layout.ts';
 import { farmOf, leased } from '../../life/farm.ts';
 import { has } from '../../life/farm/house.ts';
-import { fairDay, marketDay } from '../../life/farm/market.ts';
+import { fairDay, stallDay } from '../../life/farm/market.ts';
 import { roadPast } from '../../life/farm/road.ts';
 import type { SimState } from '../../types.ts';
 
 const UP: Record<Occasion, (state: SimState) => boolean> = {
-  market: ({ day }) => marketDay(day) && !fairDay(day),
+  market: ({ day }) => stallDay(day),
   fair: ({ day }) => fairDay(day),
   fence: state => has(state, 'fence'),
   pump: state => has(state, 'pump'),

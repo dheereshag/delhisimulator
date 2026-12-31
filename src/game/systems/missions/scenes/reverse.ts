@@ -52,6 +52,7 @@ function stare(run: Run): void {
 
 function lose(run: Run): true {
   run.hold(false);
+  run.draw();
   run.world.audio.play('whistle');
   run.things.carrier.setPosition(CARRIER.x, CARRIER.y);
   run.say('driver', 'You blinked. It is all right. I have big lamps.');

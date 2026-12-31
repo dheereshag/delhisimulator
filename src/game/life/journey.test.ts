@@ -63,6 +63,15 @@ test('what is in a lost suitcase is not with him, and comes home all the same', 
   assert.deepEqual(journeyOf(ended(homeward(arrived(state)))).brought.map(({ id, spoilt }) => [id, spoilt]), [['pickle', true]]);
 });
 
+test('presents that nobody has unpacked survive the next journey', () => {
+  const home = (id: string, gift: string | null): SimState => ended(homeward(arrived(stow(flying(), { id, name: id, kg: 1, gift }))));
+  const first = home('fan', 'mom');
+  const second = ended(homeward(arrived(departed(booked(first, 'britain', 20, 22)))));
+  assert.deepEqual(journeyOf(second).brought.map(({ id }) => id), ['fan']);
+  const socks = ended(homeward(arrived(departed(booked(home('socks', null), 'britain', 20, 22)))));
+  assert.deepEqual(journeyOf(socks).brought, [], 'his own things are only things');
+});
+
 test('two things of the same kind are two things', () => {
   const state = stow(stow(flying(), { id: 'magnet', name: 'Magnet', kg: 0.1 }), { id: 'magnet', name: 'Magnet', kg: 0.1 });
   assert.equal(things(takeOut(state, 'magnet')).length, 1);

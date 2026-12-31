@@ -11,7 +11,7 @@ import { grade, GRADES, makeTicket, TICKET_KINDS, TICKETS, type Grade, type Tick
 import { Patience } from '../../game/patience.ts';
 import { formatClock } from '../../game/simulation.ts';
 import type { SimState } from '../../game/types.ts';
-import { atWork, difficulty, inTray, mayStay, nextTicket, skipTo, ticketAt, TICKET_MINUTES } from '../../game/work.ts';
+import { atWork, difficulty, inTray, mayStay, nextTicket, overtimePay, skipTo, ticketAt, TICKET_MINUTES } from '../../game/work.ts';
 import { el, resumeIfClear, rupees } from '../dom.ts';
 import { CHOOSING, pressFocused } from '../press.ts';
 import { launch, type Program } from './programs/index.ts';
@@ -140,6 +140,8 @@ export class Desk {
     event.stopPropagation();
     if (event.repeat && event.key === 'Enter') return event.preventDefault();
     if (event.key === 'Escape' || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    // Letters belong to the line that he is typing.
+    if (event.target instanceof HTMLInputElement && event.key !== 'Enter') return;
     if (this.keys?.(event)) return event.preventDefault();
     if (CHOOSING.has(event.code) && !this.patience.hears(performance.now())) return event.preventDefault();
     const buttons = [...this.screen.querySelectorAll<HTMLButtonElement>('.pc-choice')];
@@ -420,9 +422,9 @@ export class Desk {
 
   private overtime(): void {
     const state = this.state!;
-    const { kind, seed, pay } = inTray(state).find(({ done }) => !done)!;
+    const { kind, seed } = inTray(state).find(({ done }) => !done)!;
     this.openTicket({
-      kind, seed, pay, level: difficulty(state), then: () => this.dialog.close(),
+      kind, seed, pay: overtimePay(state), level: difficulty(state), then: () => this.dialog.close(),
       finish: (mistakes, seconds) => this.run('office:overtime', `${mistakes} ${seconds.toFixed(1)}`),
     });
   }

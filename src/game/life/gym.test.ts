@@ -7,7 +7,7 @@ import { arrive, bill, freeze, freezeProblem, join, joinOnLoan, keepRead, member
 import { answer, canCall, canTransfer, FORM, handIn, quoteClause, refundOf, ring, tacticOf, takeNumber, TACTICS, transfer, wrongBoxes } from './gym/leaving.ts';
 import { firstLoad, onPlan, planDay, repsFor, rested, sentHome, startPlan, STATION_IDS, STATIONS, strainOf, train, valueOf, type SetDone } from './gym/training.ts';
 import { gymSchema } from './gym.ts';
-import { closeLoan } from './loans.ts';
+import { closeLoan, patchLoans } from './loans.ts';
 import { setFriend } from './social.ts';
 
 const rich = (day = 10): SimState => ({ ...createInitialState(), day, balanceInr: 20_000 });
@@ -225,4 +225,14 @@ test('the plan moves on when the day was done, and on rest days by resting', () 
   for (const station of ['bench', 'deadlift', 'squat'] as const) state = nights(train(state, set({ station })).state, 1);
   assert.equal(planDay(state), 'rest');
   assert.equal(planDay(nights(state, 1)), 'push');
+});
+
+test('cash is refused while the bank holds the year, and begins a new contract once it is gone', () => {
+  const state = joinOnLoan({ ...rich(), salarySlips: [9000, 9000, 9000] } as SimState, 'popular', 12);
+  const seized = patchLoans(state, { active: state.life.loans.active.map(loan => ({ ...loan, auctionDay: 20 })) });
+  assert.equal(join(seized, 'popular', 'month'), seized);
+  const paid = join(patchLoans(state, { active: [], lost: ['gym:popular'] }), 'popular', 'month');
+  assert.equal(standing(paid, 'popular'), 'member');
+  assert.equal(memberOf(paid, 'popular')!.until, paid.day + 6);
+  assert.equal(memberOf(join(paid, 'popular', 'month'), 'popular')!.until, paid.day + 13);
 });

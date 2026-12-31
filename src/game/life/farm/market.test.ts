@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { YEAR } from '../../calendar.ts';
 import { deal, PEANUTS, ROUNDS, settle, type Deal, type Move } from './cards.ts';
-import { daysToFair, fairDay, marketDay, ringOpen } from './market.ts';
+import { daysToFair, fairDay, marketDay, marketOpen, ringOpen } from './market.ts';
 
 const YEAR_OF_DAYS = Array.from({ length: YEAR }, (_, i) => i + 1);
 const GAMES = Array.from({ length: 200 }, (_, seed) => seed);
@@ -30,4 +30,11 @@ test('reading his face beats staying in, and staying in beats running away', () 
   const stays = average(() => 'stay');
   assert.ok(reads > stays + 2, `${reads} against ${stays}`);
   assert.ok(stays > average(() => 'fold'));
+});
+
+test('a fair on a Wednesday has the ground to itself', () => {
+  const noon = (day: number) => ({ day, minuteOfDay: 12 * 60 });
+  const both = YEAR_OF_DAYS.filter(day => marketDay(day) && fairDay(day));
+  assert.ok(both.length && both.every(day => !marketOpen(noon(day))));
+  assert.ok(YEAR_OF_DAYS.some(day => marketOpen(noon(day))));
 });

@@ -1,5 +1,5 @@
 import { playing, SCENES } from '../../city/cast.ts';
-import { advanceMinutes, daylight } from '../../simulation.ts';
+import { advanceMinutes, daylight, takeTime } from '../../simulation.ts';
 import type { SimState } from '../../types.ts';
 import { raining, skyAt, temperatureAt } from '../../weather.ts';
 import { eat, exercise } from '../body.ts';
@@ -71,7 +71,7 @@ export const read = (state: SimState, chapters: number): SimState => {
 export const GRAIN = 10;
 export function fedDucks(state: SimState): SimState {
   const share = worth(state, 'ducks');
-  return markDone(patchCorner(applyEffects(advanceMinutes(state, 6), { cash: -GRAIN, fun: Math.round(8 * share) }), 'garden', { ducks: treatsOf(state).garden.ducks + 1 }), 'ducks');
+  return markDone(patchCorner(takeTime(state, 6, { cash: -GRAIN, fun: Math.round(8 * share) }), 'garden', { ducks: treatsOf(state).garden.ducks + 1 }), 'ducks');
 }
 
 export function sketched(state: SimState, subject: string, steady: number): SimState {
@@ -98,7 +98,7 @@ export const napped = (state: SimState): SimState => markDone(applyEffects(advan
 
 export function listened(state: SimState, coin: number): SimState {
   const share = worth(state, 'music');
-  return markDone(applyEffects(advanceMinutes(state, 12), { cash: -coin, fun: Math.round((coin ? 13 : 9) * share), energy: 2 }), 'music');
+  return markDone(takeTime(state, 12, { cash: -coin, fun: Math.round((coin ? 13 : 9) * share), energy: 2 }), 'music');
 }
 
 // --- The children's park ---

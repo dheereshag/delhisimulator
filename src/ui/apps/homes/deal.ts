@@ -1,5 +1,5 @@
 import {
-  billOf, clausesOf, HELPERS, helpful, HOMES, listingOf, moveInCost, offers, propertyOf, SHARE, TOKEN, willing, witnesses, WITNESS_PRICE, type Deal,
+  billOf, clausesOf, dealIs, HELPERS, helpful, HOMES, listingOf, moveInCost, offers, propertyOf, SHARE, TOKEN, willing, witnesses, WITNESS_PRICE, type Deal,
 } from '../../../game/life/property.ts';
 import { weeklyPay } from '../../../game/life/loans.ts';
 import { FRIENDS, type FriendId } from '../../../game/life/social.ts';
@@ -94,11 +94,13 @@ const ELSEWHERE: Partial<Record<Deal['step'], string>> = {
   keys: 'Bittu is standing at the front door with seven keys. The lock is shy, so watch how he does it.',
 };
 
+const STOPPED = 'The bank has stopped this deal. Pay everything overdue in the Bank app before the auction, and it goes on where it was.';
+
 export function dealPage(context: AppContext): HTMLElement {
   const { deal } = propertyOf(context.state);
   if (!deal) return el('p', 'homes-rule', 'No handshakes yet. Look at a home first; sitting down with the seller comes after that.');
   const { step, how, home, price, listing, promised } = deal;
-  const body = step === 'token' ? token(context) : step === 'money' ? how === 'rent' ? rental(context, deal) : money(context, deal) : step === 'papers' ? papers(context, deal)
+  const body = dealIs(context.state, 'seized') ? [el('p', 'homes-rule', STOPPED)] : step === 'token' ? token(context) : step === 'money' ? how === 'rent' ? rental(context, deal) : money(context, deal) : step === 'papers' ? papers(context, deal)
     : [el('p', 'homes-rule', ELSEWHERE[step]!), step === 'wait' && line('Promised for', `day ${promised}`)];
   return el('div', 'homes-deal', el('h2', '', HOMES[home].name), el('p', 'homes-where', `${listingOf(listing)?.address}, ${how === 'rent' ? `${rupees(price)} for 30 days` : `agreed at ${rupees(price)}`}`), progress(deal), ...body);
 }

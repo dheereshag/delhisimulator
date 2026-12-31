@@ -5,7 +5,7 @@ import { NAP } from '../../life/flights/hall.ts';
 import { BOOKS, DOSA, DUTY, type Ware } from '../../life/flights/shops.ts';
 import { note, once } from '../../life/flights/state.ts';
 import { stow } from '../../life/journey.ts';
-import { advanceMinutes } from '../../simulation.ts';
+import { advanceMinutes, takeTime } from '../../simulation.ts';
 import { Clutter } from '../garage/props.ts';
 import { pass, perform } from '../office/script.ts';
 import type { World } from '../world.ts';
@@ -64,7 +64,7 @@ export class Shops implements Stage {
       const { minutes, effects, line, carry, once: single } = wares[id];
       world.audio.play(effects.cash ? 'cash' : 'switch');
       pass(world, state => {
-        const next = applyEffects(advanceMinutes(state, minutes), effects);
+        const next = takeTime(state, minutes, effects);
         const held = carry ? stow(next, { ...carry, in: 'cabin' }) : next;
         return single ? note(held, `bought:${id}`) : held;
       }, () => world.speak(line, 4200));

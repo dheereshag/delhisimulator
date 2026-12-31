@@ -8,7 +8,7 @@ import { holding, rest, stretch, type Loan } from '../loans.ts';
 import { FRIENDS, hearts, type FriendId } from '../social.ts';
 import { livesWith } from '../dating/state.ts';
 import { heldOf, note, once, patchHeld, patchProperty, propertyOf } from './base.ts';
-import { build, coolDown, dealLost, leftIn, remember, rivals } from './deal.ts';
+import { build, coolDown, dealIs, leftIn, remember, rivals } from './deal.ts';
 import { deedOf, HOMES, type HomeId, type MarketId } from './homes.ts';
 import { FAULTS, type FaultId } from './listings.ts';
 import type { Held, Lodger } from './slice.ts';
@@ -154,7 +154,7 @@ export function lostTo(state: SimState, { home, how, since }: Held): Loss | null
 /** The lock is changed. He has a week in Lane No. 9 to pay the bank and get it back; after the auction there is nothing to go back to. */
 function turnOut(state: SimState): SimState {
   let next = state;
-  if (dealLost(next)) next = patchProperty(next, { deal: null });
+  if (dealIs(next, 'lost')) next = patchProperty(next, { deal: null });
   for (const held of propertyOf(next).held) {
     const loss = lostTo(next, held);
     if (!loss) continue;

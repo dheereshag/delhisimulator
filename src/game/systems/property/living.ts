@@ -184,6 +184,10 @@ export class Living {
 
   private goodbye(): void {
     this.world.apply(state => note(state, 'khanna-out'));
+    this.dismiss();
+  }
+
+  private dismiss(): void {
     this.khanna?.leave();
     this.khanna = null;
   }
@@ -386,6 +390,7 @@ export class Living {
     if (this.home) this.visitors();
     const waits = khannaWaits(world.state);
     if (waits && !this.khanna) this.khanna = person(world, 'khanna', this.beside());
+    if (!waits) this.dismiss();
     const now = meetingNow(world.state);
     if (now && !this.meeting.length) this.meeting.push(person(world, 'tripathi', { x: TALWAR.at.x, y: TALWAR.at.y - 8 }), ...NEIGHBOURS.map(([cast, at]) => person(world, cast, at)));
     if (!now && this.meeting.length) for (const each of this.meeting.splice(0)) each.leave();

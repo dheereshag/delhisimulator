@@ -49,9 +49,10 @@ export class Roadside {
   private onPump(): void {
     const { world } = this;
     const { state } = world;
-    if (silent(state)) return this.plug('the pump’s own wall');
+    const { trial } = state.life.garage;
+    if (silent(state)) return trial ? this.borrowed() : this.plug('the pump’s own wall');
     const one = currentOwned(state);
-    if (state.life.garage.trial || !needsCertificate(state, one)) return;
+    if (trial || !needsCertificate(state, one)) return;
     const price = certificatePrice(one);
     world.menu({
       title: 'No pollution certificate, no petrol. The man with the machine is standing next to the pump, by coincidence. He has been standing there for nine years.',
@@ -61,6 +62,11 @@ export class Roadside {
       world.audio.cue('stamp');
       world.speak('The machine looked at the smoke, then at me, and printed “pass”. It has never printed the other word.', 4600);
     });
+  }
+
+  /** Nothing to buy, but a menu all the same, or the pump would open its own. */
+  private borrowed(): void {
+    this.world.menu({ title: 'This one is not mine yet. The shop charges it, and the shop pays for that.', options: [] }, () => {}, { cancel: 'Ride on' });
   }
 
   private onStuck(trouble: PushDestination): void {

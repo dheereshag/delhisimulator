@@ -149,14 +149,17 @@ export function chance(state: SimState, ask: LeaveAsk): number {
 
 export const odds = (percent: number): string => percent >= 72 ? 'Likely' : percent >= 42 ? 'Could go either way' : 'Unlikely';
 
+/** Another request for the same days that is still open, or was granted. */
+const taken = (state: SimState, from: number, days: number, besides?: number): boolean => state.life.office.requests.some((one) =>
+  one.id !== besides && one.from < from + days && from < one.from + one.days && (!answered(state, one) || one.answer === 'approved'));
+const TAKEN = 'There is already a request for those days';
+
 /** Why it cannot even be sent, or null. */
 export function askProblem(state: SimState, { kind, from, days }: LeaveAsk): string | null {
   const length = workdays(from, days);
   if (!jobOn(state).company) return 'Nobody to ask. That is one thing about not having a job';
   if (!length) return 'That is a Sunday. It is already yours';
-  if (state.life.office.requests.some((one) => one.from < from + days && from < one.from + one.days && (!answered(state, one) || one.answer === 'approved'))) {
-    return 'There is already a request for those days';
-  }
+  if (taken(state, from, days)) return TAKEN;
   if (kind === 'unpaid') return null;
   const left = Math.floor(leaveBalance(state)[kind]);
   return left >= length ? null : left ? `Only ${left} left of that kind` : 'None left of that kind';
@@ -215,6 +218,13 @@ export function requestLeave(state: SimState, ask: LeaveAsk, roll: number): SimS
 
 export interface Move { id: 'swap' | 'proof' | 'sunday' | 'shorter' | 'resend' | 'anyway' | 'drop'; label: string; adds: number; problem?: string }
 
+/** Why a yes to this would be worth nothing: the days are his already, or there are not enough of them left. */
+function pointless(state: SimState, request: LeaveRequest, days: number): string | undefined {
+  if (taken(state, request.from, days, request.id)) return TAKEN;
+  const more = granted({ ...request, days, answer: 'approved' }) - granted(request);
+  return request.kind !== 'unpaid' && more > leaveBalance(state)[request.kind] ? 'Not enough left of that kind' : undefined;
+}
+
 /** What can still be done about a no. Two honest tries, or none and a mark in the file. */
 export function movesFor(state: SimState, request: LeaveRequest, cover: string | null): Move[] {
   if (!answered(state, request) || request.answer === 'approved' || request.anyway || request.from < state.day) return [];
@@ -233,7 +243,8 @@ export function movesFor(state: SimState, request: LeaveRequest, cover: string |
     { id: 'anyway', label: 'Go anyway · A mark in the file for each day', adds: 0 },
     { id: 'drop', label: 'Let it go', adds: 0 },
   ];
-  return list.filter((move): move is Move => !!move);
+  return list.filter((move): move is Move => !!move).map((move) => move.id === 'anyway' || move.id === 'drop' ? move
+    : { ...move, problem: move.problem ?? pointless(state, request, move.id === 'shorter' ? request.days - 1 : request.days) });
 }
 
 const asked = ({ kind, from, days, reason, tone }: LeaveRequest): LeaveAsk => ({ kind, from, days, reason: reason as ReasonId, tone: tone as Manner });

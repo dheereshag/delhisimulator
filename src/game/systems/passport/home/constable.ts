@@ -3,9 +3,8 @@ import type Phaser from 'phaser';
 import { DOORS, place } from '../../../art/gali/plan.ts';
 import { heater } from '../../../art/passport/yard.ts';
 import { papersOf, type Job } from '../../../life/papers.ts';
-import { applyEffects } from '../../../life/effects.ts';
 import { answered, comeLater, did, doJob, EVENING, notFound, presence, reported, talking, tidy } from '../../../life/papers/police.ts';
-import { formatClock, advanceMinutes } from '../../../simulation.ts';
+import { formatClock, advanceMinutes, takeTime } from '../../../simulation.ts';
 import { registerSprite } from '../../../textures.ts';
 import type { SimState } from '../../../types.ts';
 import type { Work } from '../../gali/handwork.ts';
@@ -88,7 +87,7 @@ export class Constable {
     if (world.state.balanceInr < cost) return world.speak('Not even fifteen rupees for the good tea. Then he gets the good chair.');
     hands.start({ work, done: how => {
       if (how === 'spoilt') return world.speak(job === 'tea' ? 'It boiled over. It has done that since I was nine.' : 'Again. More slowly, and as if nobody were a policeman.', 3000);
-      world.apply(state => applyEffects(doJob(advanceMinutes(state, minutes), job), { cash: -cost }));
+      world.apply(state => doJob(takeTime(state, minutes, { cash: -cost }), job));
       world.speak(thought, 3400);
       this.time();
     } });

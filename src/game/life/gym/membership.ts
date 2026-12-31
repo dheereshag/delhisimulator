@@ -1,3 +1,4 @@
+import { rupees } from '../../format.ts';
 import type { SimState } from '../../types.ts';
 import { affords, applyEffects } from '../effects.ts';
 import type { Gym, HouseId, Member, PlanId } from '../gym.ts';
@@ -83,10 +84,14 @@ export function arrive(state: SimState, house: HouseId): SimState {
   return once(patchGym(next, { visits: { ...visits, [house]: (visits[house] ?? 0) + 1 } }), `in:${house}`);
 }
 
-/** Everything he has signed stays signed when he adds more days to it, a day pass included. */
+/** A year on instalments that the bank has taken, for now or for good. */
+const yearIs = (state: SimState, house: HouseId, how: 'seized' | 'lost'): boolean =>
+  !!memberOf(state, house)?.loan && holding(state, assetOf(house)) === how;
+
+/** Everything he has signed stays signed when he adds more days to it, a day pass included. What the bank has sold is over. */
 function begin(state: SimState, house: HouseId, plan: PlanId, paid: number, loan: boolean): SimState {
   const before = memberOf(state, house);
-  const running = before && before.until >= state.day ? before : null;
+  const running = before && before.until >= state.day && !yearIs(state, house, 'lost') ? before : null;
   const contract = running?.plan === 'day' ? null : running;
   const member: Member = {
     plan: contract && plan === 'day' ? contract.plan : plan,
@@ -97,9 +102,15 @@ function begin(state: SimState, house: HouseId, plan: PlanId, paid: number, loan
   return patchGym(state, { members: { ...state.life.gym.members, [house]: member } });
 }
 
+/** Why more days cannot be paid for in cash, or null. */
+export function joinProblem(state: SimState, house: HouseId, plan: PlanId): string | null {
+  if (yearIs(state, house, 'seized')) return 'Pay what is overdue first, in the Bank app';
+  return affords(state, { cash: -bill(state, house, plan).total }) ? null : `You have ${rupees(state.balanceInr)}`;
+}
+
 export function join(state: SimState, house: HouseId, plan: PlanId): SimState {
   const { total } = bill(state, house, plan);
-  return affords(state, { cash: -total }) ? begin(applyEffects(state, { cash: -total }), house, plan, total, false) : state;
+  return joinProblem(state, house, plan) ? state : begin(applyEffects(state, { cash: -total }), house, plan, total, false);
 }
 
 /** Only a year is worth a banker's time. The instalments run for twelve weeks and the year for eight. */

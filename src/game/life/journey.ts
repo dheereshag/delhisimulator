@@ -62,7 +62,7 @@ export const journeySchema = z.object({
   trip: tripSchema.nullable().default(null),
   /** Every journey that has ended, the last one last. */
   past: z.array(z.object({ country: z.enum(COUNTRIES), from: day, until: day })).default([]),
-  /** Presents and other things he brought home the last time, until somebody has unpacked them. */
+  /** Presents and other things he brought home, until somebody has unpacked them. */
   brought: z.array(thingSchema).default([]),
 });
 export type Journey = z.infer<typeof journeySchema>;
@@ -169,8 +169,11 @@ export function ended(state: SimState): SimState {
   const trip = tripOf(state);
   if (trip?.leg !== 'back') return state;
   const { country, from, things } = trip;
-  const past = [...journeyOf(state).past, { country, from, until: state.day }];
-  return addStamp(patchJourney(state, { trip: null, past, brought: things }), 'india', 'in');
+  const { past: before, brought } = journeyOf(state);
+  const past = [...before, { country, from, until: state.day }];
+  // Presents from the journey before, which nobody has unpacked yet, are still for somebody.
+  const waiting = brought.filter(({ gift }) => gift !== null);
+  return addStamp(patchJourney(state, { trip: null, past, brought: [...waiting, ...things] }), 'india', 'in');
 }
 
 // --- Luggage ---

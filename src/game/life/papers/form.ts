@@ -32,12 +32,12 @@ const BOX = [
 ] as const;
 
 /** The same form is never the same form twice. */
-export function fieldsFor(attempt: number): Field[] {
+export function fieldsFor(attempt: number, name: string): Field[] {
   const date = DATES[attempt % DATES.length];
   const mark = MARKS[attempt % MARKS.length];
   const box = BOX[attempt % BOX.length];
   return [
-    { ask: 'Name, exactly as on the card', beside: ['Identity card', 'Name: Aman'], options: ['Mr. Aman', 'Aman', 'Aman (me)'], right: 1, wrong: 'The system could not find a Mr. Please leave him out.' },
+    { ask: 'Name, exactly as on the card', beside: ['Identity card', `Name: ${name}`], options: [`Mr. ${name}`, name, `${name} (me)`], right: 1, wrong: 'The system could not find a Mr. Please leave him out.' },
     { ...date, beside: ['Identity card', 'Born: 14 March 1999'], wrong: 'This date has not happened, or not in that order.' },
     { ask: 'Do you live where you live?', beside: ['Room 11, Lane No. 9', 'Here since last year'], options: ['Yes, since last year', 'Yes', 'No'], right: 0, wrong: 'Since when? The question was clear.' },
     { ...mark, beside: ['In the mirror', 'Knee: cricket, 2011. Right hand: a mole'], wrong: 'This mark is not marked.' },

@@ -115,8 +115,9 @@ export function hire(state: SimState, id: HelperId): SimState {
   return stall.milk > 0 || stall.till.open > 0 ? hired : deliver(hired);
 }
 export function dismiss(state: SimState): SimState {
-  const { staff, former } = stallOf(state);
-  return staff ? patchStall(state, { staff: null, former: { ...former, [staff.id]: { day: state.day, mood: staff.mood } } }) : state;
+  const { staff, former, event } = stallOf(state);
+  // Whatever the helper wanted to say goes home as well.
+  return staff ? patchStall(state, { staff: null, event: event?.id === 'helperAsks' ? null : event, former: { ...former, [staff.id]: { day: state.day, mood: staff.mood } } }) : state;
 }
 
 export const TREAT = 60;

@@ -268,6 +268,8 @@ export class DelhiScene extends Phaser.Scene {
   private world!: World;
   /** A system has both his hands for a moment. */
   private occupied = false;
+  /** Time is passing behind a black screen, and no key may begin or buy anything. */
+  private fading = false;
   private seat: Point = { x: 0, y: 0 };
   /** Where he was in the city before he went inside. */
   private wentIn: Point | null = null;
@@ -368,7 +370,7 @@ export class DelhiScene extends Phaser.Scene {
 
     this.lookAhead(dt);
 
-    if (this.state.phase !== 'exploring' || this.state.menu || this.occupied) return this.updateActivity(interact, cancel);
+    if (this.state.phase !== 'exploring' || this.state.menu || this.occupied || this.fading) return this.updateActivity(interact, cancel);
 
     if (this.state.riding && this.checkJunction()) return;
     if (this.checkImpact()) return;
@@ -1128,6 +1130,7 @@ export class DelhiScene extends Phaser.Scene {
   }
 
   private collapse(): void {
+    if (this.state.phase === 'sleeping') return; // he is lying down already
     if (this.state.riding || this.state.pushing) {
       this.dismount();
       const home = this.dwelling ? frontOf(this.state).kerb : inCar(this.state) ? KERBSIDE : SCOOTER_START;
@@ -1145,10 +1148,12 @@ export class DelhiScene extends Phaser.Scene {
   /** Fades to black, lets the time pass, then fades back in. */
   private fadeThrough(change: (state: SimState) => SimState, then: () => void): void {
     this.publish();
+    this.fading = true;
     // Whatever he says as he drops off is still there to be read in the dark.
     const dark = Math.max(DARK, Math.min(DARK_LONGEST, atLeast(this.state.speech ?? '')));
     this.cameras.main.fadeOut(500, 12, 10, 8);
     this.time.delayedCall(dark, () => {
+      this.fading = false;
       const before = this.state;
       this.state = change(before);
       this.afterTime(before);
@@ -1531,12 +1536,12 @@ export class DelhiScene extends Phaser.Scene {
     if (Phaser.Math.Distance.BetweenPoints(this.player, this.scooter) >= this.room.reach) return;
     const destination = pushDestination(this.state);
     if (destination) return this.offerPush(destination);
-    if (keyWithheld(this.state)) return this.speak('Sushma aunty has the scooter key. She will swap it for the rent.', 3200);
     this.getOn();
   }
 
   /** Asked about the helmet once a day, and spared the kicking while the engine is still warm. */
   private getOn(): void {
+    if (keyWithheld(this.state)) return this.speak('Sushma aunty has the scooter key. She will swap it for the rent.', 3200);
     if (turbaned(this.state)) this.state = { ...this.state, helmet: true };
     else if (this.helmetDay !== this.state.day && !inCar(this.state)) return this.askHelmet();
     this.takeScooter('riding');
@@ -2303,7 +2308,7 @@ export class DelhiScene extends Phaser.Scene {
         this.audio.play('cash');
         if (this.state.pushing) {
           this.dismount();
-          if (!pushDestination(this.state)) this.askHelmet();
+          if (!pushDestination(this.state)) this.getOn();
         } else if (ranDry) this.startScooter();
         else this.say(this.state.petrolL >= tankOf(this.state) - 0.01 ? 'petrol_filled' : 'petrol_some');
         this.autosave();
@@ -2358,7 +2363,7 @@ export class DelhiScene extends Phaser.Scene {
     const world: World = {
       scene, audio: this.audio, player: this.player, scooter: this.scooter, walls: this.walls,
       get state() { return scene.state; },
-      get free() { return scene.state.phase === 'exploring' && !scene.occupied && !scene.state.menu && !scene.state.incident && !gameOver(scene.state); },
+      get free() { return scene.state.phase === 'exploring' && !scene.occupied && !scene.fading && !scene.state.menu && !scene.state.incident && !gameOver(scene.state); },
       get speed() { return speedOf(scene.motion); },
       get motion() { return scene.motion; },
       get signals() { return scene.crossingLights.signals; },
@@ -2631,6 +2636,7 @@ export class DelhiScene extends Phaser.Scene {
     this.floor = SILENCE;
     this.pressedAt = -ANSWERED;
     this.occupied = false;
+    this.fading = false;
     this.hornCooldown = 0;
     this.fanSpeed = 0;
     this.walkedFor = 0;

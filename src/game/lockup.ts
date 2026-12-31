@@ -97,7 +97,7 @@ function file(state: SimState, incident: Incident, tray: string): SimState {
 // --- In and out ---
 
 const free = (state: SimState, incident: Incident, out: WayOut, amount: number, by: string | null = null): SimState =>
-  ({ ...money(state, -amount), incident: { ...incident, hospitalBill: 0, typing: false, out, by } });
+  ({ ...money(state, -atMost(state, amount)), incident: { ...incident, hospitalBill: 0, typing: false, out, by } });
 
 /** Fifteen minutes on the back seat of a jeep, and a doctor who looks at everybody. */
 export function takeAlong(state: SimState, incident: Incident): SimState {

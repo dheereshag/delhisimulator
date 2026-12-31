@@ -62,8 +62,9 @@ export function createPressure(world: World): System {
   function telephone(id: string, act: (state: SimState) => SimState): void {
     const claim = claims(world.state).find(one => one.id === id);
     if (!claim) return;
-    world.pass(state => act(advanceMinutes(state, TIME.call)));
-    world.toast(claim.who, { text: claim.sum !== null && !claims(act(world.state)).some(one => one.id === id) ? '“Received. Thank you. It is so quiet when somebody pays.”' : '“Tomorrow, then. I will write it down, in ink.”', icon: 'calls' });
+    // At once: behind the open phone the street stands still, and nothing fades.
+    world.apply(state => act(advanceMinutes(state, TIME.call)));
+    world.toast(claim.who, { text: claim.sum !== null && !claims(world.state).some(one => one.id === id) ? '“Received. Thank you. It is so quiet when somebody pays.”' : '“Tomorrow, then. I will write it down, in ink.”', icon: 'calls' });
   }
 
   const COMMANDS: Record<string, (id: string) => void> = {

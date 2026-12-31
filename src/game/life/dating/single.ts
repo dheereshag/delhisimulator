@@ -1,5 +1,6 @@
 import type { SimState } from '../../types.ts';
 import { applyEffects } from '../effects.ts';
+import { onTrip } from '../journey.ts';
 import { kindOf, type KindId } from './kinds.ts';
 import { datingOf, isMarried, partnerOf, patchDating } from './state.ts';
 
@@ -51,6 +52,7 @@ export const NEHA = 'I saw you open your mouth, so I will save us both. No. Not 
 /** Why he cannot go there by himself this evening, or null. */
 export function mayGoAlone(state: SimState, id: KindId): string | null {
   const { cash, when } = kindOf(id);
+  if (onTrip(state)) return 'You are in another country, and this is in Delhi';
   if (datingOf(state).aloneOn === state.day) return 'You have already been out today';
   if (state.minuteOfDay < 7 * 60 || state.minuteOfDay > 21 * 60) return 'Everything is shut';
   if (state.balanceInr < -cash / 2) return 'You cannot pay for it';

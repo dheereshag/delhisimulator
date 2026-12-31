@@ -3,7 +3,7 @@ import { place as inLane } from '../../art/gali/plan.ts';
 import { rupees } from '../../format.ts';
 import { did, didIt, enclaveOf } from '../../life/enclave.ts';
 import { playsInLane } from '../../life/enclave/stories.ts';
-import { buyCopy, copyPrice, dressedUp, hasPiece, inWardrobe, isBazaar, PIECE_IDS, PIECES, type PieceId } from '../../life/enclave/wardrobe.ts';
+import { buyCopy, copyPrice, dressedUp, forSale, hasPiece, inWardrobe, isBazaar, PIECE_IDS, PIECES, type PieceId } from '../../life/enclave/wardrobe.ts';
 import { affords } from '../../life/effects.ts';
 import { keeps } from '../../life/lane.ts';
 import { postAt } from '../gali/routine.ts';
@@ -82,7 +82,7 @@ export class Crossings {
 
   private browse(): void {
     const { state } = this.world;
-    const options = PIECE_IDS.filter(id => !hasPiece(state, id)).map(id => ({
+    const options = PIECE_IDS.filter(id => !hasPiece(state, id) && forSale(state, id)).map(id => ({
       id, label: `${PIECES[id].label}, ${rupees(copyPrice(state, id))}`, disabled: !affords(state, { cash: -copyPrice(state, id) }),
     }));
     const by = { at: this.pappu.at, speaker: 'Pappu' };

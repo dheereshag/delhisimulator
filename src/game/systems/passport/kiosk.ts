@@ -1,10 +1,9 @@
 import type Phaser from 'phaser';
 import { AT, YARD } from '../../art/passport/plan.ts';
-import { applyEffects } from '../../life/effects.ts';
 import { buyFolder, FOLDER_PRICE, happened, holds, papersOf, receive, remember } from '../../life/papers.ts';
 import { copyCost, photocopy, photograph, PRICES } from '../../life/papers/folder.ts';
 import { OFFICES } from '../../life/papers/offices.ts';
-import { advanceMinutes } from '../../simulation.ts';
+import { advanceMinutes, takeTime } from '../../simulation.ts';
 import type { MenuOption } from '../../types.ts';
 import { rupees } from '../../format.ts';
 import { DEPTH_GLOW } from '../depth.ts';
@@ -104,7 +103,7 @@ export class Kiosk {
   private typist(): void {
     const { world } = this;
     const by = { at: JAGGI.at, name: JAGGI.name };
-    pass(world, state => applyEffects(advanceMinutes(receive(state, 'agreement'), 25), { cash: -PRICES.typist }), () => perform(world, [
+    pass(world, state => takeTime(receive(state, 'agreement'), 25, { cash: -PRICES.typist }), () => perform(world, [
       { text: 'She has crossed out “tenant” everywhere and written “guest”. I typed “guest”. It is now the most polite contract in Delhi.', by },
       { text: `Room 11, Lane No. 9. ${OFFICES['permit:b'].name} likes a good address.`, by },
     ], () => world.toast('Rent agreement', { text: 'It says where you live. On stamped paper, with one tea ring from somebody else.', tone: 'good', icon: 'papers-letter' })));

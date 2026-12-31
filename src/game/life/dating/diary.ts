@@ -4,7 +4,7 @@ import { weekday } from '../../calendar.ts';
 import { answersIn, feel, would } from './feelings.ts';
 import { cannot, kindOf, slots, type KindId, type Slot } from './kinds.ts';
 import { womanOf } from './people.ts';
-import { onTrip } from '../journey.ts';
+import { onTrip, tripOf } from '../journey.ts';
 import { isSpecial, SPECIALS } from './specials.ts';
 import { bondOf, committed, datingOf, now, partnerOf, patchDating, setBond, write, type Plan, type WomanId } from './state.ts';
 import { spotOf, type Spot } from '../stories/spots.ts';
@@ -140,10 +140,14 @@ export function waitingFor(state: SimState): Plan | null {
   return plan && minutesLate(state, plan) >= -EARLY && minutesLate(state, plan) <= WAITS ? plan : null;
 }
 
-/** She has gone home. */
-export function missed(state: SimState): SimState {
+/** She is on the trip with him, and needs neither a message nor an evening in Delhi. */
+export const besideHim = (state: SimState, id: WomanId): boolean => onTrip(state) && tripOf(state)!.companion === id;
+
+/** She has gone home. If they were away together the evening is only forgotten, by both of them. */
+export function missed(state: SimState, before = state): SimState {
   const { plan } = datingOf(state);
   if (!plan || minutesLate(state, plan) <= WAITS) return state;
+  if (besideHim(state, plan.who) || besideHim(before, plan.who)) return patchDating(state, { plan: null });
   const { cares, says } = womanOf(plan.who);
   const next = write(patchDating(state, { plan: null }), plan.who, says.gone);
   const hurt = feel(next, plan.who, { trust: -7 - 3 * cares.late, comfort: -6, interest: -4 });

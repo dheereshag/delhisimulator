@@ -1,6 +1,6 @@
 import type { Cue } from '../../audio.ts';
 import { rupees } from '../../format.ts';
-import { buy, did, didToday, nextKey, type Deal } from '../../life/garage.ts';
+import { buy, currentOwned, did, didToday, nextKey, type Deal } from '../../life/garage.ts';
 import { paintOf } from '../../life/garage/catalogue.ts';
 import { exchangeable, slipFor, type SheetView } from '../../life/garage/desk.ts';
 import { answer, beginClosing, call, gotAway, openHaggle, point, priceOf, type Haggle, type Move } from '../../life/garage/haggle.ts';
@@ -151,6 +151,7 @@ export class Desk {
     const before = world.state;
     world.apply(state => buy(state, { ...goods, price: priceOf(haggle), weeks, upFront, exchange: one && { key: one.key, value } }));
     if (world.state.life.garage.nextId === before.life.garage.nextId) return this.cue('error');
+    this.parkNext(before.life.garage.current, key);
     const left = gotAway(haggle);
     // Whoever reads the small print gets better at reading people.
     world.apply(state => gain(state, 'charm', haggle.off || haggle.rounds ? 12 : 4));
@@ -158,6 +159,12 @@ export class Desk {
     this.close(key);
     if (left > 0) world.toast('Signed', { text: `The shop kept ${rupees(left)} it could have done without.`, icon: 'pricetag' });
     else world.toast('Signed at the honest price', { text: 'You are going to be talked about at lunch.', tone: 'gold', icon: 'pricetag' });
+  }
+
+  /** The one he came on stays with the shop, so the one he uses now stands where he left it. The new one waits for its key. */
+  private parkNext(before: string, bought: string): void {
+    const { key, at, heading } = currentOwned(this.world.state);
+    if (key !== before && key !== bought) this.world.park(at.x, at.y, heading);
   }
 
   private close(key: string | null): void {

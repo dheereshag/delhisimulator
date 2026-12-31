@@ -40,13 +40,16 @@ export class Teller {
   private say(lines: readonly Line[], then: () => void): void {
     if (!lines.length) return then();
     const { world, world: { scene: { time, input } } } = this;
+    this.stop?.();
     let at = -1;
     let timer: Phaser.Time.TimerEvent | null = null;
     const hurry = ({ repeat }: KeyboardEvent): void => { if (!repeat) next(); };
-    this.stop = () => {
+    const stop = (): void => {
+      at = lines.length;
       timer?.remove();
       input.keyboard?.off('keydown-E', hurry);
     };
+    this.stop = stop;
     const next = (): void => {
       timer?.remove();
       const line = lines[++at];
@@ -55,7 +58,7 @@ export class Teller {
         timer = time.delayedCall(reading(line.text), next);
         return;
       }
-      this.stop?.();
+      stop();
       this.stop = null;
       // The key that ends the last line must not also answer the question that follows.
       time.delayedCall(SETTLE, () => {

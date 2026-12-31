@@ -36,6 +36,8 @@ export class Lane {
   speed: number = SPEED.usual;
   cake = 100;
   readonly things: Thing[];
+  /** The last thing that shook the cake. Pigeons only fly up. */
+  struck: Thing | null = null;
 
   constructor(roll: () => number) {
     this.things = fill(roll);
@@ -65,6 +67,7 @@ export class Lane {
       thing.hit = true;
       this.cake = Math.max(0, this.cake - COST[thing.kind]);
       if (thing.kind === 'pigeons') return 'flutter';
+      this.struck = thing;
       this.speed *= thing.kind === 'hole' ? 0.7 : 0.25;
       return thing.kind === 'hole' ? 'jolt' : 'bump';
     });

@@ -316,3 +316,15 @@ test('a long absence costs ten late days at most', () => {
   const owed = (day: number): number => rentOwed({ ...rich(), day, rentDueDay: 30 });
   assert.equal(owed(55) - owed(50), 0);
 });
+
+test('a home that the bank takes before the keys stands still, and goes on once he has paid', () => {
+  let state = payHome(payToken(agree(rich(), FLAT, asking(FLAT), 'own'), true), 60);
+  state = patchProperty(state, { deal: { ...propertyOf(state).deal!, step: 'keys' } });
+  const asset = deedOf('flat', propertyOf(state).deal!.startedOn);
+  while (holding(state, asset) === 'his') state = next({ ...state, balanceInr: 0, rentDueDay: state.day + 30 });
+  assert.equal(takeKeys(state), state);
+  const back = payArrears({ ...state, balanceInr: 100_000 }, state.life.loans.active[0].id);
+  assert.ok(heldOf(takeKeys(back), 'flat'));
+  while (holding(state, asset) !== 'lost') state = next({ ...state, balanceInr: 0 });
+  assert.equal(propertyOf(state).deal, null);
+});

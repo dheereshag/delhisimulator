@@ -112,7 +112,8 @@ export class Lighting implements Act {
     this.last = { x: world.player.x, y: world.player.y };
     this.wind -= dt;
     if (before >= GUST.warning && this.wind < GUST.warning) world.audio.cue('whoosh', { volume: 0.12, rate: 0.6 });
-    if (this.blowing && this.burning && moved > STILL) {
+    // Before the first lamp burns there would be nothing to ask for a light.
+    if (this.blowing && this.burning && moved > STILL && this.lamps.left < this.lamps.all.length) {
       this.burning = false;
       world.audio.cue('pop', { volume: 0.05, rate: 0.6 });
       world.speak('Out. I will ask one of the others for a light.', 2400);

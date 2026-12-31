@@ -30,11 +30,13 @@ test('the form costs its fee once, and every page has exactly one answer', () =>
   assert.equal(sent.balanceInr, 200_000 - FEE);
   assert.equal(sendForm(sent), sent);
   assert.equal(papersOf(sendForm({ ...rich(), balanceInr: 100 })).stage, 'none');
-  for (let attempt = 0; attempt < 6; attempt++) for (const { options, right } of fieldsFor(attempt)) {
+  for (let attempt = 0; attempt < 6; attempt++) for (const { options, right } of fieldsFor(attempt, 'Riya')) {
     assert.ok(options[right]);
     assert.equal(new Set(options).size, options.length);
   }
-  assert.notEqual(fieldsFor(0)[1].right, fieldsFor(1)[1].right);
+  assert.notEqual(fieldsFor(0, 'Riya')[1].right, fieldsFor(1, 'Riya')[1].right);
+  const [{ beside, options, right }] = fieldsFor(0, 'Riya');
+  assert.deepEqual([beside[1], options[right]], ['Name: Riya', 'Riya']);
   const late = thrownOut(thrownOut(rich()));
   assert.equal(papersOf(late).thrown, 2);
   assert.equal(late.balanceInr, 200_000);

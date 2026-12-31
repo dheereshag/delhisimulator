@@ -51,6 +51,8 @@ export type RallyStage = 'flight' | 'live' | 'over';
 const STEP = 1 / 120;
 /** Nobody wants to watch a ball in a drain for longer than this. */
 const PATIENCE = 14;
+/** Metres a second below which a ball on its way to the bat has given up. */
+const STILL = 0.1;
 /** With nobody running and the ball back among the fielders, it is dead. */
 const CALM = 1.2;
 /** Straighter than this is not the leg side. */
@@ -128,6 +130,12 @@ export class Rally {
     const line = PITCH.crease[0] - 0.4;
     if (before > line && this.ball.p.z <= line) this.passes();
     if (this.ball.p.z < 0 && this.ball.v.z > -1) this.end({});
+    if (this.ball.rolling && speedOf(this.ball) < STILL) this.stops(this.ball.p.z > line);
+  }
+
+  /** Water has it. Short of the batter that is the bowler's fault, unless he swung at it all the same. */
+  private stops(short: boolean): void {
+    this.end(short && !this.swung ? { runs: 1, wide: true, note: 'It never arrived. One run, and again' } : {});
   }
 
   private meet(attempt: Attempt): void {

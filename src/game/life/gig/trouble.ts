@@ -1,7 +1,7 @@
 import type { IconId } from '../../art/icons.ts';
-import { advanceMinutes } from '../../simulation.ts';
+import { takeTime } from '../../simulation.ts';
 import type { SimState } from '../../types.ts';
-import { applyEffects, type Effects } from '../effects.ts';
+import { type Effects } from '../effects.ts';
 import type { Job } from '../gig.ts';
 import { patchLife } from '../index.ts';
 import { owns } from '../flat.ts';
@@ -208,7 +208,7 @@ export function settleTrouble(state: SimState, jobId: number, answerId: string, 
   if (!job || !answer) return { state, says: '' };
   const lucky = answer.chance === undefined || roll < odds(state, answer.chance);
   const turn = feel(state, lucky ? answer : answer.otherwise!);
-  let next = remember(applyEffects(advanceMinutes(state, turn.minutes ?? 0), turn.effects ?? {}), job, turn);
+  let next = remember(takeTime(state, turn.minutes ?? 0, turn.effects ?? {}), job, turn);
   const settled = changeJob(turn.moves ? moveAway(state, job, turn.minutes ?? 0) : job, turn);
   next = patchLife(next, 'gig', { bag: next.life.gig.bag.map(other => other.id === jobId ? settled : other) });
   return { state: next, says: turn.says, ends: turn.ends };

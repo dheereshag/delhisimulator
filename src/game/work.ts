@@ -110,12 +110,15 @@ export function mayStay(state: SimState): boolean {
     !happened(state, 'late') && inTray(state).some(({ done }) => !done);
 }
 
+/** What a clean one is worth after hours. */
+export const overtimePay = (state: SimState): number => pot(state) * 0.35;
+
 export function overtime(state: SimState, mistakes: number, seconds: number): TicketResult | null {
   if (!mayStay(state)) return null;
   const index = inTray(state).findIndex(({ done }) => !done);
   const { kind } = inTray(state)[index];
   const result = grade(kind, mistakes, seconds);
-  const pay = Math.round(pot(state) * 0.35 * GRADES[result].share);
+  const pay = Math.round(overtimePay(state) * GRADES[result].share);
   const later = advanceMinutes(state, TICKET_MINUTES);
   if (gameOver(later) || later.health <= 0) return { state: later, grade: result, pay: 0 };
   const paid = credit(tick(gain(track(later, 'tickets'), 'smarts', 6), 'late'), 'overtime');

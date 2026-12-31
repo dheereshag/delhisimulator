@@ -3,7 +3,7 @@ import { POSE } from '../../art/landmarks/folk.ts';
 import { applyEffects } from '../../life/effects.ts';
 import { did, didToday, everDid, knownOf } from '../../life/farm.ts';
 import { cardName, deal, givesUp, PEANUTS, ROUNDS, settle, type Deal, type Move } from '../../life/farm/cards.ts';
-import { advanceMinutes } from '../../simulation.ts';
+import { takeTime } from '../../simulation.ts';
 import { spot, type Land, type Part } from './land.ts';
 import type { Figure } from './figure.ts';
 
@@ -34,7 +34,7 @@ export function pastimes(land: Land): Part {
   /** Full worth once a day, and a little after that. */
   const treat = (id: string, minutes: number, effects: Parameters<typeof applyEffects>[1]): void => {
     const again = didToday(world.state, id);
-    world.apply(state => did(applyEffects(advanceMinutes(state, minutes), again ? { fun: 1, cash: effects.cash } : effects), id));
+    world.apply(state => did(takeTime(state, minutes, again ? { fun: 1, cash: effects.cash } : effects), id));
   };
 
   // --- Cards, for peanuts ---

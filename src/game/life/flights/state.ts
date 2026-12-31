@@ -83,6 +83,7 @@ export const paidFor = (state: SimState, extra: string): boolean => !!ticketOf(s
 
 export const once = (state: SimState, id: string): boolean => flightsOf(state).once.includes(id);
 export const note = (state: SimState, id: string): SimState => once(state, id) ? state : patchFlights(state, { once: [...flightsOf(state).once, id] });
+export const unnote = (state: SimState, id: string): SimState => patchFlights(state, { once: flightsOf(state).once.filter(one => one !== id) });
 
 export const at = (state: SimState, step: Step): boolean => flightsOf(state).step === step;
 /** He has got at least this far. */

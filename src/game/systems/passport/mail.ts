@@ -116,9 +116,10 @@ export class Mail {
     if (!raining(state.day, state.minuteOfDay) || overheadAt(player.x, player.y) !== 'sky' || ['room', 'corridor', 'office'].includes(state.zone)) return;
     if ((this.wet += dt) < SOAK) return;
     this.wet = 0;
+    const copies = !!papersOf(state).papers.copies;
     world.apply(dampen);
     world.audio.cue('splash');
-    this.toast(papersOf(world.state).papers.copies ? ['The papers are getting wet', 'A plastic folder costs thirty rupees at the kiosk by the Permit House.', 'bad'] : ['The photocopies are soup', 'Three rupees a page, and they behaved like it. Always Right can make new ones.', 'bad'], 'papers-folder');
+    this.toast(!copies || papersOf(world.state).papers.copies ? ['The papers are getting wet', 'A plastic folder costs thirty rupees at the kiosk by the Permit House.', 'bad'] : ['The photocopies are soup', 'Three rupees a page, and they behaved like it. Always Right can make new ones.', 'bad'], 'papers-folder');
   }
 
   // --- The list at the edge of the screen ---

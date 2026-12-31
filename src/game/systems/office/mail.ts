@@ -80,7 +80,7 @@ export class Mail {
 
   private calls(before: SimState): void {
     const { state } = this.world;
-    if (state.brokenPhone || !crossed(before, state, 690)) return;
+    if (state.brokenPhone || onTrip(state) || !crossed(before, state, 690)) return;
     const next = recruiterCall(state);
     if (!next) return;
     const [{ company, rank, day, minute }] = next.career.applications;

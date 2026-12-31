@@ -3,7 +3,7 @@ import type { SimState } from '../../types.ts';
 import { applyEffects } from '../effects.ts';
 import { buyOnLoan, holding, patchLoans, quotes, type Quote } from '../loans.ts';
 import { payRate, refuseRate } from '../rate.ts';
-import { everDid, FARM_ASSET, farmOf, patchPart, type PlotCase } from '../farm.ts';
+import { everDid, FARM_ASSET, farmOf, patchPart, since, type PlotCase } from '../farm.ts';
 import { HOUSE_STAGES } from './house.ts';
 
 /** From a rented strip to a title deed. */
@@ -129,6 +129,6 @@ export const payToken = (state: SimState): SimState =>
   state.balanceInr < TOKEN.price ? state : patchPart(applyEffects(state, { cash: -TOKEN.price }), 'plot', { dealer: 'paid', dealerOn: state.day });
 
 /** Bimla writes the letter. The token comes home three days later, as if it had only been out for a walk. */
-export const canRefund = (state: SimState): boolean => farmOf(state).plot.dealer === 'paid' && state.day - farmOf(state).plot.dealerOn >= TOKEN.days;
+export const canRefund = (state: SimState): boolean => farmOf(state).plot.dealer === 'paid' && everDid(state, 'letter') && since(state, 'letter') >= TOKEN.days;
 export const refundToken = (state: SimState): SimState =>
   canRefund(state) ? patchPart(applyEffects(state, { cash: TOKEN.price }), 'plot', { dealer: 'refunded', dealerOn: state.day }) : state;

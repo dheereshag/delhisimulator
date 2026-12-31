@@ -2,7 +2,7 @@ import { dayOfYear, YEAR } from '../../calendar.ts';
 import type { SimState } from '../../types.ts';
 import { dayRoll, rainOn } from '../../weather.ts';
 import { applyEffects } from '../effects.ts';
-import { emptyStrip, farmOf, patchFarm, THROWS, type CropId, type Strip } from '../farm.ts';
+import { emptyStrip, farmOf, patchFarm, since, THROWS, type CropId, type Strip } from '../farm.ts';
 
 export interface Crop {
   name: string;
@@ -134,9 +134,9 @@ export function harvest(state: SimState, index: number, hands: number): SimState
 /** What the birds take on a day when nobody is looking. */
 const UNWATCHED = 0.05;
 
-/** Runs once for every day that has passed, whether or not he was there. */
+/** Runs once for every day that has passed, whether or not he was there. Crows that were chased stay away until the next one. */
 export function growOvernight(state: SimState): SimState {
-  if (farmOf(state).scarecrow) return state;
+  if (farmOf(state).scarecrow || since(state, 'birds') === 1) return state;
   return farmOf(state).strips.reduce((next, strip, i) => phaseOf(strip, state.day) === 'ripe' && strip.lost < 0.15 ? eaten(next, i, UNWATCHED) : next, state);
 }
 

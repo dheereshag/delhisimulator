@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createInitialState } from '../simulation.ts';
+import { advanceMinutes, createInitialState } from '../simulation.ts';
 import type { SimState } from '../types.ts';
 import { rainOn } from '../weather.ts';
 import { did, FARM_ASSET, farmOf, farmSchema, initialFarm, mine, patchPart, SAMPLES, THROWS, type CropId } from './farm.ts';
 import { bid, openLot } from './farm/bidding.ts';
-import { CROPS, canSow, condition, drink, harvest, phaseOf, plough, ripeOn, sacksFrom, sell, sow, thirsty } from './farm/crops.ts';
-import { buildOvernight, canHelp, help, HOUSE_STAGES, MOST_HELP, order } from './farm/house.ts';
+import { CROPS, canSow, condition, drink, growOvernight, harvest, phaseOf, plough, ripeOn, sacksFrom, sell, sow, thirsty } from './farm/crops.ts';
+import { buildOvernight, canHelp, help, HOUSE_STAGES, MOST_HELP, order, orderOnLoan, PARTY, party } from './farm/house.ts';
 import { overnight } from './farm/night.ts';
-import { accountantAt, askForCopy, auctioned, bringWitness, buyBack, buyBackPrice, buyPlot, lease, mark, payAccountant, PLOT_PRICE, plotStep, readyForOffer, settleLine, takePapers, useCopy } from './farm/plot.ts';
-import { patchLoans } from './loans.ts';
+import { accountantAt, askForCopy, auctioned, bringWitness, buyBack, buyBackPrice, buyPlot, canRefund, lease, mark, payAccountant, payToken, PLOT_PRICE, plotStep, readyForOffer, settleLine, takePapers, useCopy } from './farm/plot.ts';
+import { buyOnLoan, patchLoans, settleLoans } from './loans.ts';
 import { askingPrice } from './rate.ts';
 import { bookAnswered, collectBook, COUNCIL, findBoard, handIn, layTar, measure, mended, openRegister, openRoad, photograph, requestBook, roadStep, roll, sign, spoilTar, takeSweets, VOTES } from './farm/road.ts';
 import { HOLES } from '../art/country/plan.ts';
@@ -169,6 +169,36 @@ test('rain costs a day without the sheet, and helping saves two at most', () => 
   assert.equal(farmOf(state).house.work!.helped, MOST_HELP);
 });
 
+test('nobody helps with what is ready tomorrow anyway', () => {
+  const site = (readyOn: number): SimState => patchPart(rich(5), 'house', { work: { stage: 1, readyOn, helped: 0, helpedOn: 0, late: false } });
+  assert.equal(farmOf(help(site(7))).house.work!.readyOn, 6);
+  const tomorrow = site(6);
+  assert.ok(!canHelp(tomorrow));
+  assert.equal(help(tomorrow), tomorrow);
+});
+
+test('a loan for a fence is secured by the farm, and the bank sells the farm for what the farm is worth, once', () => {
+  const employed = { ...owner(), day: 22, balanceInr: 100_000, salarySlips: [30_000, 30_000, 30_000] };
+  const land = buyOnLoan(employed, { kind: 'home', price: PLOT_PRICE, weeks: 200, label: 'The farm', asset: FARM_ASSET });
+  const fence = orderOnLoan(land, 60);
+  assert.deepEqual(fence.life.loans.active.map(({ value }) => value), [PLOT_PRICE, PLOT_PRICE + HOUSE_STAGES[0].price]);
+  assert.equal(fence.balanceInr, land.balanceInr - HOUSE_STAGES[0].price * 0.2, 'the deposit is still for the fence');
+  const late = patchLoans(fence, { active: fence.life.loans.active.map(loan => ({ ...loan, auctionDay: 30 })) });
+  const sold = settleLoans(on(late, 30));
+  assert.ok(auctioned(sold));
+  assert.deepEqual(sold.life.loans.lost, [FARM_ASSET]);
+  assert.ok(sold.life.loans.active.every(({ asset }) => asset === null), 'nothing else hangs on a farm that is gone');
+  assert.ok(sold.life.loans.news[0].amount > PLOT_PRICE * 0.55);
+});
+
+test('a party that is paid for before midnight never ends the game', () => {
+  const loan = buyOnLoan({ ...owner(), day: 1, balanceInr: 50_000, salarySlips: [30_000, 30_000, 30_000] }, { kind: 'home', price: 40_000, weeks: 60, label: 'x', asset: 'x' });
+  const [one] = loan.life.loans.active;
+  const saturday = { ...patchLoans(loan, { active: [{ ...one, emi: 700, dueDay: 7 }] }), day: 6, minuteOfDay: 21 * 60 + 45, balanceInr: 1000, salarySlips: [0, 0, 0] };
+  assert.ok(party(advanceMinutes(saturday, PARTY.minutes), 1).balanceInr < 0, 'what paying afterwards would do');
+  assert.ok(advanceMinutes(party(saturday, 1), PARTY.minutes).balanceInr >= 0);
+});
+
 const campaign = (): SimState => findBoard(HOLES.reduce((state, { id }) => photograph(state, id), openRegister(rich(2))));
 
 test('the road takes weeks, eight photographs and five signatures', () => {
@@ -198,4 +228,21 @@ test('a box of sweets makes the case go quiet for a week, and no longer', () => 
   state = overnight(takeSweets(handIn(state)));
   assert.equal(roadStep(state = overnight(on(state, 9))), 'wait');
   assert.equal(roadStep(overnight(on(state, 13))), 'tar');
+});
+
+test('crows that were chased off leave the crop alone for one night', () => {
+  const state = grown(1, 'mustard');
+  const ripe = ripeOn(farmOf(state).strips[0]);
+  const lost = (now: SimState, day: number): number => farmOf(growOvernight(on(now, day))).strips[0].lost;
+  assert.ok(lost(on(state, ripe), ripe + 1) > 0);
+  const chased = did(on(state, ripe), 'birds');
+  assert.equal(lost(chased, ripe + 1), 0);
+  assert.ok(lost(chased, ripe + 2) > 0);
+});
+
+test('a deposit comes back three days after the letter, and never without one', () => {
+  const paid = payToken(rich());
+  assert.equal(canRefund(on(paid, 20)), false);
+  const written = did(on(paid, 10), 'letter');
+  assert.deepEqual([canRefund(on(written, 12)), canRefund(on(written, 13))], [false, true]);
 });

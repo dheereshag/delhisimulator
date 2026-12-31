@@ -101,6 +101,8 @@ function go(run: Run, open: 0 | 1): void {
 }
 
 function file(run: Run): void {
+  // She is still at the chalk line, and nobody can be heard from there.
+  run.leave('savitri');
   run.enter('savitri', 'savitri', { x: RECORDS.x + 26, y: RECORDS.y + 14 }, 'Savitri');
   run.enter('clerk', 'records', { x: RECORDS.x + 28, y: RECORDS.y - 8 }, 'The records clerk');
   run.spot('file', 'File the pictures', RECORDS, () => run.work({ work: { verb: 'turns', count: 8 }, done: () => {

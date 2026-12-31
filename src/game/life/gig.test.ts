@@ -418,3 +418,13 @@ test('everyone can be served, and every line fits its bubble', () => {
   }
   for (const { ouch } of Object.values(DISHES)) assert.ok(ouch.length);
 });
+
+test('the first order waits once, and not again beside itself or in the bag', () => {
+  const state = offered(on(2, 13 * 60, 0));
+  let waiting = state;
+  for (let i = 0; i < 40; i++) waiting = refreshBoard(advanceMinutes(waiting, 1), HOME);
+  assert.equal(waiting.life.gig.board.length, 1);
+  const [{ id }] = state.life.gig.board;
+  assert.equal(makeOffer(takeOffer(state, id, HOME), 9, HOME), null);
+  assert.equal(makeOffer(skipOffer(state, id), 9, HOME)?.who, 'joseph');
+});

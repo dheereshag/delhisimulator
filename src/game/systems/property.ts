@@ -1,6 +1,6 @@
 import { rupees } from '../format.ts';
 import {
-  askWitness, callOff, closed, FAULTS, giveNotice, HOMES, isForSale, letTo, listingOf, LODGERS, meet, meetingAt, payHere, payHome, payRental, payToken, propertyOf, readAgreement, repay, sellHome, SHARE, SHOWS, station, takeHalf, takeHelp, toOffice, TRIES, trouble, type Deal, type FaultId, type Station,
+  askWitness, callOff, closed, dealIs, FAULTS, giveNotice, HOMES, isForSale, letTo, listingOf, LODGERS, meet, meetingAt, payHere, payHome, payRental, payToken, propertyOf, readAgreement, repay, sellHome, SHARE, SHOWS, station, takeHalf, takeHelp, toOffice, TRIES, trouble, type Deal, type FaultId, type Station,
 } from '../life/property.ts';
 import { prepay } from '../life/loans.ts';
 import { tenancy } from '../life/property/tenancy.ts';
@@ -26,6 +26,7 @@ const NEXT: Record<Deal['step'], string> = {
 /** What the next queue at the registry is for. */
 const QUEUES: Record<Station, string> = { stamp: 'stamp paper, at Always Right', photo: 'four photographs, at Always Right', thumb: 'both thumbs, at Records', sign: 'hand in the deed, at Records' };
 function nextStep(state: SimState, { step }: Deal): string {
+  if (dealIs(state, 'seized')) return 'Pay what is overdue, in the Bank app';
   const queue = station(state);
   return queue ? `${NEXT[step]}: ${QUEUES[queue]}` : NEXT[step];
 }
@@ -76,6 +77,7 @@ export function createProperty(world: World): System {
   /** What the objective was last written from. Much happens here without a minute going by. */
   let followed: ReturnType<typeof propertyOf> | null = null;
   let followedOn = '';
+  let stopped = false;
 
   const toast = (title: string, text: string, tone: 'good' | 'bad' | 'gold' | 'info' = 'info'): void => {
     world.toast(title, { text, tone, icon: 'homes' });
@@ -123,8 +125,9 @@ export function createProperty(world: World): System {
   function follow(): void {
     const now = propertyOf(world.state);
     const hour = showing(world.state);
-    if (now === followed && hour === followedOn) return;
-    [followed, followedOn] = [now, hour];
+    const held = dealIs(world.state, 'seized');
+    if (now === followed && hour === followedOn && held === stopped) return;
+    [followed, followedOn, stopped] = [now, hour, held];
     const { deal, visit, viewed } = now;
     if (visit) return look(viewed[visit]?.tries ?? 0);
     if (!deal) return appointment();

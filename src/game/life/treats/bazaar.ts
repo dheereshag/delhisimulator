@@ -129,6 +129,8 @@ function handOver(state: SimState, ware: Ware): SimState {
 export function buyWare(state: SimState, ware: Ware, { ask, price }: Pick<Haggle, 'ask' | 'price'>): SimState {
   if (state.balanceInr < price || (ware.kind === 'item' && !isItem(ware.id))) return state;
   const { saved, deals } = treatsOf(state).bazaar;
-  const next = applyEffects(handOver(state, ware), { cash: -price, fun: 5, xp: { charm: Math.min(20, Math.round(30 * (ask - price) / ask)) } });
-  return patchCorner(next, 'bazaar', { saved: saved + ask - price, deals: deals + 1 });
+  // His last word may be from before the rain, and dearer than what he asks now.
+  const less = Math.max(0, ask - price);
+  const next = applyEffects(handOver(state, ware), { cash: -price, fun: 5, xp: { charm: Math.min(20, Math.round(30 * less / ask)) } });
+  return patchCorner(next, 'bazaar', { saved: saved + less, deals: deals + 1 });
 }

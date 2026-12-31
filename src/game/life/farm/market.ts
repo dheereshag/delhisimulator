@@ -14,7 +14,9 @@ export const COUNTER = { from: 9 * 60, until: 14 * 60 } as const;
 const FAIR = { days: 2, from: 11 * 60, until: 22 * 60 } as const;
 
 export const marketDay = (day: number): boolean => weekday(day) === MARKET.day;
-export const marketOpen = (now: When): boolean => marketDay(now.day) && between(now, MARKET.from, MARKET.until);
+/** A fair on a Wednesday has the ground to itself. */
+export const stallDay = (day: number): boolean => marketDay(day) && !fairDay(day);
+export const marketOpen = (now: When): boolean => stallDay(now.day) && between(now, MARKET.from, MARKET.until);
 export const ringOpen = (now: When): boolean => marketDay(now.day) && between(now, RING.from, RING.until);
 export const counterOpen = (now: When): boolean => between(now, COUNTER.from, COUNTER.until);
 

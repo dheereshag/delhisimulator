@@ -113,7 +113,7 @@ export const MISSIONS = {
     title: 'Interview, Shirt Pending', caller: 'dsouza', where: 'The bus stop on the main road', minutes: 5, pay: 0, district: 'offices', hands: 'Keep a clean shirt clean', from: 15, hours: [9.5, 17], respect: ['offices', 20], after: ['reverse'],
     call: ['“I have a room, a panel and forty minutes. They like people who arrive as they left the house.”', '“It is by the tech park gate. It rained on that road, or something did. Wear the good shirt.”'],
     leaves: 'Your card on Ms. D’Souza’s board',
-    echo: { after: 6, by: 'agent', name: 'Ms. D’Souza', respect: 6, lines: { honest: 'They still talk about you. Not the answers. The splash, and that you pointed at it.', bluffed: 'They have asked twice about your shirt. I said that it was a brand.' } }, lean: { honest: 1, joked: 0, bluffed: -1 },
+    echo: { after: 6, by: 'agent', name: 'Ms. D’Souza', respect: 6, lines: { honest: 'They still talk about you. Not the answers. The counting, and that you said so.', joked: 'They still tell your joke about the shirt. It has grown, and now it happened to one of them.', bluffed: 'They have asked twice about your shirt. I said that it was a brand.' } }, lean: { honest: 1, joked: 0, bluffed: -1 },
   },
   kilos: {
     title: 'Twenty-Three Kilos', caller: 'leela', where: 'The scrap dealer’s scale in the lane', minutes: 4, pay: 200, district: 'lane', hands: 'Pack a life by weight', from: 11, hours: [8, 19], respect: ['lane', 20], after: ['fuse'],

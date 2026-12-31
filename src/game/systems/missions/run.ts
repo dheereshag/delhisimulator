@@ -8,8 +8,8 @@ import type { Tone } from '../../bridge.ts';
 import { dusk } from '../../city/hours.ts';
 import type { Rect } from '../../map.ts';
 import { CALLERS, choiceIn, finish, leeway, missionsOf, planOf, remember, toBeat, type MissionId, type Result } from '../../life/missions.ts';
-import { applyEffects, type Effects } from '../../life/effects.ts';
-import { advanceMinutes } from '../../simulation.ts';
+import { type Effects } from '../../life/effects.ts';
+import { takeTime } from '../../simulation.ts';
 import { registerTurntable } from '../../textures.ts';
 import type { MenuOption } from '../../types.ts';
 import { DEPTH_AIR, DEPTH_CEILING, DEPTH_GLOW } from '../depth.ts';
@@ -353,7 +353,7 @@ export class Run {
   /** Time goes by in the dark, and what it cost him. */
   spend(minutes: number, then: () => void, effects: Effects = {}): void {
     this.talking = true;
-    pass(this.world, state => applyEffects(advanceMinutes(state, minutes), effects), () => {
+    pass(this.world, state => takeTime(state, minutes, effects), () => {
       this.talking = false;
       if (!this.gone) then();
     });

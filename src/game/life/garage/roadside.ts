@@ -15,7 +15,7 @@ export function chargePrice(state: SimState): number {
 
 export function plugIn(state: SimState): SimState {
   const price = chargePrice(state);
-  if (!silent(state) || state.balanceInr < price) return state;
+  if (state.life.garage.trial || !silent(state) || state.balanceInr < price) return state;
   return patchOwned(money(state, -price), currentOwned(state).key, { charging: true });
 }
 

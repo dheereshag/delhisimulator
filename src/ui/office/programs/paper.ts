@@ -235,7 +235,7 @@ export const memo: Launch<MemoTicket> = ({ lines }, machine) => {
   return {
     body: el('div', 'pc-writer', paper, wanted, field),
     key: ({ key }) => {
-      if (key !== 'Enter') return document.activeElement === field && key !== 'Escape';
+      if (key !== 'Enter') return false;
       next();
       return true;
     },

@@ -3,7 +3,7 @@ import { dayRoll } from '../../weather.ts';
 import { hygienePenalty } from '../../hygiene.ts';
 import { applyEffects } from '../effects.ts';
 import { dressedUp } from '../enclave/wardrobe.ts';
-import { advanceMinutes } from '../../simulation.ts';
+import { takeTime } from '../../simulation.ts';
 import { track } from '../stats.ts';
 import { awayFor } from './clock.ts';
 import { feel, type Feel } from './feelings.ts';
@@ -31,7 +31,7 @@ export function part(state: SimState, id: WomanId, quiet: number): SimState {
     plan: plan?.who === id ? null : plan, wedding: wedding?.who === id ? null : wedding,
     answers: answers.filter(({ who }) => who !== id), sinks: { his: 0, hers: 0, day: 0 },
   });
-  return setBond(free, id, { stage: 'past', quarrel: null, quietUntil: state.day + quiet, marks: marks.filter(mark => mark !== 'home') });
+  return setBond(free, id, { stage: 'past', quarrel: null, waiting: 0, quietUntil: state.day + quiet, marks: marks.filter(mark => mark !== 'home') });
 }
 
 /** Whoever else he has been seeing hears it from him, and on the same evening. */
@@ -112,7 +112,7 @@ export function lateness(late: number, warned: boolean, cares: number): Feel {
 }
 
 const spend = (state: SimState, minutes: number, cash: number, more: { hp?: number; fun?: number; xp?: ReturnType<typeof kindOf>['xp'] } = {}): SimState =>
-  applyEffects(advanceMinutes(state, minutes), { ...more, cash: -Math.min(-cash, Math.max(0, state.balanceInr)) });
+  takeTime(state, minutes, { ...more, cash: -Math.min(-cash, Math.max(0, state.balanceInr)) });
 
 /** Soap and an ironed shirt, to somebody who minds. Whoever does not mind only makes a joke about it. */
 export function neatness(state: SimState, cares: number): Feel {
@@ -136,13 +136,15 @@ export function settle(state: SimState, plan: Plan, script: Script, outcome: Out
   const { cares } = womanOf(id);
   for (const change of [taste(next, id, kind as KindId), lateness(late, plan.late, cares.late), neatness(state, cares.clean), ...(outcome.act === undefined ? [] : [played(quality)]), ...(outcome.quiet ? [{ comfort: 4 }] : [])]) next = feel(next, id, change);
   const bond = bondOf(next, id);
+  // Only an ending on this very evening asks for quiet days.
+  const over = bond.stage === 'past' && bond.quietUntil > state.day;
   next = setBond(next, id, {
-    stage: ['met', 'past'].includes(bond.stage) ? 'seeing' : bond.stage,
+    stage: !over && ['met', 'past'].includes(bond.stage) ? 'seeing' : bond.stage,
     dates: bond.dates + 1, datedOn: next.day, kinds: { ...bond.kinds, [kind]: (bond.kinds[kind] ?? 0) + 1 }, waiting: 0,
   });
   if ('quiet' in outcome) next = mark(next, id, 'hand');
-  const over = away ? spend(awayFor(next, minutes), 0, cash, { hp, fun, xp }) : spend(next, minutes, cash, { hp, fun, xp });
-  return track(afterwards(over, id, quality), 'dates');
+  const later = away ? spend(awayFor(next, minutes), 0, cash, { hp, fun, xp }) : spend(next, minutes, cash, { hp, fun, xp });
+  return track(over ? later : afterwards(later, id, quality), 'dates');
 }
 
 function occasion(state: SimState, id: WomanId, kind: Plan['kind'], quality: number): SimState {

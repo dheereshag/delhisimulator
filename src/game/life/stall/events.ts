@@ -142,8 +142,8 @@ const cricket: StallEvent = {
   says: 'Eleven half cups. We can pay in runs. Fifty on Sunday, and I tell the whole ground where we drink.',
   when: state => stallOf(state).milk >= 20 && stallOf(state).tea >= 20,
   choices: [
-    { id: 'runs', label: () => 'Runs are fine · 11 cups', act: state => ({ says: 'They shake on it, eleven times. On Sunday the scoreboard has your name on it, spelled almost right.', effects: { fun: 10, friends: { rohit: 8 } }, stall: stall => ({ milk: stall.milk - 11, tea: Math.max(0, stall.tea - 11), ...rep(stall, 3), ...boost(state, 1.12, 4, 'The cricket team’s promise') }) }) },
-    { id: 'work', label: () => 'Eleven cups for eleven washed trays', act: () => ({ says: 'They wash everything, including a glass that was already clean. The wicketkeeper is very good.', effects: { fun: 8, xp: { charm: 5 } }, stall: stall => ({ milk: stall.milk - 11, tea: Math.max(0, stall.tea - 11), ...rep(stall, 2) }) }) },
+    { id: 'runs', label: () => 'Runs are fine · 11 cups', act: state => ({ says: 'They shake on it, eleven times. On Sunday the scoreboard has your name on it, spelled almost right.', effects: { fun: 10, friends: { rohit: 8 } }, stall: stall => ({ milk: Math.max(0, stall.milk - 11), tea: Math.max(0, stall.tea - 11), ...rep(stall, 3), ...boost(state, 1.12, 4, 'The cricket team’s promise') }) }) },
+    { id: 'work', label: () => 'Eleven cups for eleven washed trays', act: () => ({ says: 'They wash everything, including a glass that was already clean. The wicketkeeper is very good.', effects: { fun: 8, xp: { charm: 5 } }, stall: stall => ({ milk: Math.max(0, stall.milk - 11), tea: Math.max(0, stall.tea - 11), ...rep(stall, 2) }) }) },
     { id: 'cash', label: () => 'Cash, like everybody else', act: () => ({ says: 'They turn out their pockets and find ₹74, a button and a bus ticket. You take the ₹74.', effects: { cash: 74 } }) },
   ],
 };

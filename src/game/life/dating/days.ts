@@ -1,9 +1,9 @@
 import type { SimState } from '../../types.ts';
 import { dayRoll } from '../../weather.ts';
-import { onTrip, tripOf } from '../journey.ts';
+import { onTrip } from '../journey.ts';
 import { hearts } from '../social.ts';
 import { failing, feel, firstLook, weekOf } from './feelings.ts';
-import { deliver, missed } from './diary.ts';
+import { besideHim, deliver, missed } from './diary.ts';
 import { pick } from './evening.ts';
 import { womanOf } from './people.ts';
 import { part } from './settle.ts';
@@ -22,9 +22,6 @@ function introduce(state: SimState): SimState {
   return COLLEAGUES.filter(id => bondOf(state, id).stage === 'stranger' && hearts(state, id) >= KNOWN_AT)
     .reduce((next, id) => feel(meet(next, id), id, { comfort: 8, trust: 6 }), state);
 }
-
-/** Nobody writes to a man who is sitting next to her on the plane. */
-const besideHim = (state: SimState, id: WomanId): boolean => onTrip(state) && tripOf(state)!.companion === id;
 
 /** Her week goes on, and she tells him about it if they are talking. */
 function work(state: SimState, id: WomanId): SimState {
@@ -98,7 +95,7 @@ function newDay(state: SimState, before: SimState): SimState {
 
 /** Runs after any amount of time has gone by. */
 export function pass(state: SimState, before: SimState): SimState {
-  const next = missed(deliver(introduce(state)));
+  const next = missed(deliver(introduce(state)), before);
   return datingOf(next).day >= next.day ? next : newDay(next, before);
 }
 

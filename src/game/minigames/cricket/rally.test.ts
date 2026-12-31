@@ -165,3 +165,12 @@ test('a ball that nobody runs for is soon dead, wherever it stopped', () => {
     assert.ok(rally.time < 9, `${JSON.stringify(v)} took ${rally.time.toFixed(1)} seconds`);
   }
 });
+
+test('a ball that water stops short of the batter is a wide, and not the end of the match', () => {
+  const wet: Weather = { wind: 0, wet: 0.6 };
+  const outcome = finish(play({ weather: wet, delivery: { kind: 'offbreak', line: -1.1, length: 10.5, pace: 0.88 } }));
+  assert.ok(outcome.wide && outcome.note.includes('never arrived'));
+  for (const kind of Object.keys(DELIVERIES) as DeliveryId[]) for (const line of [-1.7, -0.6, 0, 0.6, 1.7]) for (let length = 0.5; length <= 11; length += 1.5) {
+    finish(play({ weather: { wind: 0, wet: 1 }, delivery: { kind, line, length, pace: 0.88 } }));
+  }
+});

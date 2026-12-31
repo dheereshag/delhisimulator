@@ -76,7 +76,8 @@ export class Party extends Matter {
   private over(how: number): void {
     const { world, folk } = this;
     this.disperse();
-    world.pass(state => party(advanceMinutes(state, PARTY.minutes), how), () => {
+    // Paid first: a bill that comes at midnight finds the money already gone.
+    world.pass(state => advanceMinutes(party(state, how), PARTY.minutes), () => {
       folk.settle();
       world.speak('Two chairs broken, one song sung seven times, and nobody wanted to be the first to go.', 5000);
     });

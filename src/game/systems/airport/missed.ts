@@ -2,7 +2,7 @@ import { rupees } from '../../format.ts';
 import { affords, applyEffects } from '../../life/effects.ts';
 import { served } from '../../life/flights/arrival.ts';
 import { giveBack, move, moveFee, REBOOK, refundOf, STANDBY, tomorrowInstead } from '../../life/flights/fares.ts';
-import { gateShuts, lastEntry } from '../../life/flights/hall.ts';
+import { gateShuts, lastEntry, turnedAway } from '../../life/flights/hall.ts';
 import { goTo, ticketOf } from '../../life/flights/state.ts';
 import { advanceMinutes, formatClock, minutesUntil } from '../../simulation.ts';
 import type { SimState } from '../../types.ts';
@@ -35,11 +35,13 @@ export function missedIt(world: World, there: boolean, after: AfterMissing, over
   const ticket = ticketOf(state);
   if (!ticket) return over();
   const poor = !affords(state, { cash: -REBOOK });
+  // An empty seat is no use to somebody whom Mrs Lobo would have sent home.
+  const mayWait = there && !turnedAway(state);
   perform(world, farewell(world, there), () => world.menu({
     title: 'This one goes without me.',
     options: [
       { id: 'tomorrow', label: `Tomorrow’s plane · ${rupees(REBOOK)}`, icon: 'fly-plane', disabled: poor },
-      ...(there ? [{ id: 'standby', label: `Sleep here and wait for an empty seat · free · ${Math.round(STANDBY * 100)} in 100`, icon: 'fly-seat' as const }] : []),
+      ...(mayWait ? [{ id: 'standby', label: `Sleep here and wait for an empty seat · free · ${Math.round(STANDBY * 100)} in 100`, icon: 'fly-seat' as const }] : []),
       { id: 'refund', label: `Give it back · +${rupees(refundOf(ticket))}`, icon: 'cash' },
     ],
   }, id => {

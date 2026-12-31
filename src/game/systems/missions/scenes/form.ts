@@ -73,6 +73,7 @@ function stamps(run: Run): void {
 function counter(run: Run): void {
   shutter(run);
   run.spot('counter', 'Hand it in', COUNTER, () => {
+    if (run.recall('paid')) return bought(run);
     if (run.recall('told')) return choose(run);
     if (left(run)) return news(run);
     run.note('late', 1);
@@ -100,9 +101,16 @@ function choose(run: Run): void {
       ['clerk', 'With ginger. Nobody asks that. They ask when I will be back from it.'], ['clerk', 'Here. It is a sample of a form. It may as well be a form.']])) },
     { id: 'lifted', label: 'Hold the glass up while Savitri slides it out', run: () => run.work({ work: { verb: 'creep', seconds: 3 }, done: () => end(run, 'lifted', [
       ['savitri', 'Thirty-four years I have wanted to do that.'], ['clerk', 'Did somebody move my tea?']]) }) },
-    { id: 'paid', label: 'Buy one from the man at the gate · ₹200', disabled: balanceInr < CARD, run: () => run.spend(2, () => end(run, 'paid', [
-      ['savitri', 'He sells the forms that this office gives away. He has a better chair than the officer.'], ['savitri', 'It will work. I would rather that it did not.']]), { cash: -CARD }) },
+    { id: 'paid', label: 'Buy one from the man at the gate · ₹200', disabled: balanceInr < CARD, run: () => run.spend(2, () => bought(run), { cash: -CARD }) },
   ], 'Let him finish his tea');
+}
+
+/** The money has gone, and is not asked for twice. */
+function bought(run: Run): void {
+  run.note('paid', 1);
+  end(run, 'paid', [
+    ['savitri', 'He sells the forms that this office gives away. He has a better chair than the officer.'], ['savitri', 'It will work. I would rather that it did not.'],
+  ]);
 }
 
 function end(run: Run, choice: string, lines: Parameters<Run['talk']>[0]): void {

@@ -89,13 +89,13 @@ export class Weave implements Act {
     const { stage, lane } = this;
     if (event === 'end') return stage.end({ quality: lane.quality, score: Math.round(lane.quality * 100), words: lane.cake > 60 ? 'All three floors' : lane.cake > 0 ? 'Still a cake' : 'It was a cake' });
     if (event === 'flutter') return stage.audio.cue('wings', { volume: 0.1 });
-    const thing = lane.things.filter(({ hit }) => hit).at(-1)!;
+    const cries = CRIES[lane.struck!.kind];
     stage.audio.cue(event === 'jolt' ? 'bounce' : 'groan', { volume: 0.09 });
     stage.shout(event === 'jolt' ? 'Icing' : 'Bump', 'bad');
     stage.scene.cameras.main.shake(180, 0.006);
     this.crumbs.emitParticleAt(AT - 18, this.y - TOP - 26, 9);
     this.nextWords = stage.clock + 5;
-    stage.say(CRIES[thing.kind][this.said++ % CRIES[thing.kind].length], AT + 100, this.y - TOP - 34, 2);
+    stage.say(cries[this.said++ % cries.length], AT + 100, this.y - TOP - 34, 2);
   }
 
   private draw(): void {

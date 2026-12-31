@@ -208,7 +208,7 @@ export function clausesOf(listing: string): Clause[] {
 
 export function readAgreement(state: SimState, struck: string): SimState {
   const { deal } = propertyOf(state);
-  if (deal?.step !== 'papers' || deal.papers.includes('agreement')) return state;
+  if (deal?.step !== 'papers' || deal.papers.includes('agreement') || dealIs(state, 'seized')) return state;
   const next = patchDeal(state, { papers: [...deal.papers, 'agreement'] });
   return struck === trapIn(deal.listing) ? next : note(next, 'trap:' + deal.listing);
 }
@@ -232,7 +232,7 @@ export const witnesses = ({ papers }: Deal): string[] => papers.filter(id => id.
 
 export function askWitness(state: SimState, who: string): SimState {
   const { deal } = propertyOf(state);
-  if (deal?.step !== 'papers' || witnesses(deal).length >= 2 || witnesses(deal).includes(who)) return state;
+  if (deal?.step !== 'papers' || dealIs(state, 'seized') || witnesses(deal).length >= 2 || witnesses(deal).includes(who)) return state;
   const hired = who.startsWith('hired');
   if (hired ? state.balanceInr < WITNESS_PRICE : !willing(state).includes(who as FriendId)) return state;
   const next = patchDeal(hired ? money(state, -WITNESS_PRICE) : state, { papers: [...deal.papers, 'witness:' + who] });
@@ -264,13 +264,13 @@ export function office({ day, minuteOfDay }: SimState): Office {
 /** What has to be done next at the registry, or null when he is not there for that. */
 export function station(state: SimState): Station | null {
   const { deal } = propertyOf(state);
-  return deal?.step === 'registry' ? STATIONS.find(id => !deal.stamped.includes(id)) ?? null : null;
+  return deal?.step === 'registry' && !dealIs(state, 'seized') ? STATIONS.find(id => !deal.stamped.includes(id)) ?? null : null;
 }
 
 export function stampAt(state: SimState, id: Station, minutes: number, cost = 0): SimState {
   if (station(state) !== id || state.balanceInr < cost) return state;
   const { stamped } = propertyOf(state).deal!;
-  return patchDeal(money(advanceMinutes(state, minutes), -cost), { stamped: [...stamped, id] });
+  return patchDeal(advanceMinutes(money(state, -cost), minutes), { stamped: [...stamped, id] });
 }
 
 /** What the file needs to fall upwards, or null when nobody asks today. */
@@ -320,7 +320,7 @@ export function refund(state: SimState): SimState {
 /** Every morning of the wait. */
 export function build(state: SimState): SimState {
   const { deal } = propertyOf(state);
-  if (deal?.step !== 'wait') return state;
+  if (deal?.step !== 'wait' || dealIs(state, 'seized')) return state;
   if (state.day >= deal.readyOn) return patchDeal(state, { step: 'keys' });
   return deal.united ? money(state, INTEREST) : state;
 }
@@ -336,7 +336,7 @@ export function callOff(state: SimState): SimState {
 /** The keys are in his hand, and his name is on everything except the lift and the electricity. */
 export function takeKeys(state: SimState): SimState {
   const { deal, held } = propertyOf(state);
-  if (deal?.step !== 'keys') return state;
+  if (deal?.step !== 'keys' || dealIs(state, 'seized')) return state;
   const { home, listing, how, price, joint, startedOn } = deal;
   const faults = [...(listingOf(listing)?.faults ?? [])].filter(id => id !== 'pillar');
   // Only the flats have a society with a book to be written into.
@@ -345,10 +345,10 @@ export function takeKeys(state: SimState): SimState {
   return patchProperty(state, { deal: null, held: [...held, one] });
 }
 
-/** A bank that has lost patience does not wait for the keys. */
-export function dealLost(state: SimState): boolean {
+/** A bank that has lost patience does not wait for the keys. Until the auction the deal only stands still. */
+export function dealIs(state: SimState, how: 'seized' | 'lost'): boolean {
   const { deal } = propertyOf(state);
-  return !!deal && holding(state, deedOf(deal.home, deal.startedOn)) !== 'his';
+  return !!deal && holding(state, deedOf(deal.home, deal.startedOn)) === how;
 }
 
 // --- Selling ---

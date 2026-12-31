@@ -93,7 +93,7 @@ export class Guest {
     if (uses(state, land, moment) >= FLUENT) {
       world.apply(s => sayWord(s, land, moment));
       world.speak(word.say + '.', 1500);
-      world.scene.time.delayedCall(700, then);
+      this.settle(700, then);
       return;
     }
     const known = shuffled(MOMENTS).map(one => ({ one, word: wordOf(land, one) }));
@@ -101,6 +101,16 @@ export class Guest {
       id: one, label: say, run: () => this.tried(one === moment, moment, from, then),
     })), from, 'Only nod', () => {
       this.nodded.add(this.greeting(from, moment));
+      then();
+    });
+  }
+
+  /** While a word sinks in he stands still, so that E does not begin the same talk twice. */
+  private settle(ms: number, then: () => void): void {
+    const { world } = this;
+    world.occupy(true);
+    world.scene.time.delayedCall(ms, () => {
+      world.occupy(false);
       then();
     });
   }
@@ -122,7 +132,7 @@ export class Guest {
     if (!right) {
       world.audio.cue('error', { volume: 0.06 });
       this.say(ODD[Math.floor(Math.random() * ODD.length)]);
-      world.scene.time.delayedCall(1600, then);
+      this.settle(1600, then);
       return;
     }
     world.apply(state => sayWord(state, land, moment));
@@ -130,7 +140,7 @@ export class Guest {
     const fluent = uses(this.state, land, moment) === FLUENT;
     world.shout(fluent ? 'You sound as if you had an uncle here.' : 'Oh! Very good. Again tomorrow.', from.at, from.name, 1900);
     if (fluent) world.toast(`“${wordOf(land, moment).say}” comes by itself now`, { icon: 'stars', tone: 'gold' });
-    world.scene.time.delayedCall(1300, then);
+    this.settle(1300, then);
   }
 
   // --- Their manners ---

@@ -136,7 +136,7 @@ export function createStyling(world: World) {
   function alter(): void {
     if (world.state.balanceInr < TAILOR.price) return world.speak('"Cloth is patient. Come back with sixty rupees."', 3200);
     const wide = tight(world.state);
-    world.apply(state => alterClothes(money(advanceMinutes(state, TAILOR.minutes), -TAILOR.price)));
+    world.apply(state => alterClothes(advanceMinutes(money(state, -TAILOR.price), TAILOR.minutes)));
     world.audio.cue('coin');
     world.float(`−₹${TAILOR.price}`, 'bad');
     world.speak(wide ? '"Two fingers of room. Cloth should follow a man, not hold him."' : '"There. Now the shirt knows where you end."', 3800);

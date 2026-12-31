@@ -33,7 +33,7 @@ function hearing(run: Run): void {
   const ticket = TICKETS[index];
   run.put('picture', 'ticket', { x: 286, y: 1404 }, { frame: index, over: true });
   run.task(`Ticket ${index + 1} of 3 · ${ticket.charge}`, index / 3);
-  run.decide('Answer the ticket', SEAT, () => run.ask('savitri', `${ticket.charge}. What do you say?`,
+  run.decide('Answer the ticket', SEAT, () => run.recall('paid') ? owned(run) : run.ask('savitri', `${ticket.charge}. What do you say?`,
     (Object.keys(PAPERS) as Paper[]).map(id => ({ id, label: PAPERS[id], run: () => reply(run, ticket, id) })), 'Look at the picture again'));
 }
 
@@ -58,13 +58,19 @@ function third(run: Run): void {
   ], () => verdict(run));
 }
 
+/** The money has gone, and is not asked for twice. */
+function owned(run: Run): void {
+  run.note('paid', 1);
+  run.talk([
+    ['savitri', 'I will correct the date for them, then. In red. Otherwise your money goes to last century.'],
+    ['savitri', 'Do you know how many people have paid the third one? I am trying to remember. I am enjoying that it takes so long.'],
+  ], () => finish(run, 'owned'));
+}
+
 function verdict(run: Run): void {
   const { balanceInr } = run.world.state;
   run.ask('savitri', 'So. Do we fight the third one as well?', [
-    { id: 'owned', label: 'Pay it. It was me · ₹500', disabled: balanceInr < 500, run: () => run.spend(3, () => run.talk([
-      ['savitri', 'I will correct the date for them, then. In red. Otherwise your money goes to last century.'],
-      ['savitri', 'Do you know how many people have paid the third one? I am trying to remember. I am enjoying that it takes so long.'],
-    ], () => finish(run, 'owned')), { cash: -500 }) },
+    { id: 'owned', label: 'Pay it. It was me · ₹500', disabled: balanceInr < 500, run: () => run.spend(3, () => owned(run), { cash: -500 }) },
     { id: 'fought', label: 'Fight it. The date is wrong, after all', run: () => run.talk([
       ['savitri', 'It is wrong. It will be cancelled. You are quite right.'], ['me', 'She says “quite” as if it were a small room.'],
     ], () => finish(run, 'fought')) },

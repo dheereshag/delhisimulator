@@ -4,6 +4,7 @@ import { SHOP_HOURS } from './config.ts';
 import { gameOver } from './finance.ts';
 import { applyEffects } from './life/effects.ts';
 import { owns } from './life/flat.ts';
+import { track } from './life/stats.ts';
 import { advanceMinutes, hasPower } from './simulation.ts';
 import type { Menu, SimState } from './types.ts';
 
@@ -128,7 +129,8 @@ function wash(state: SimState, stock: Hygiene, task: ReturnType<typeof routines>
   else {
     hygiene.cleanUntil = finish + (task.id === 'shampoo' ? 20 : 14) * 60;
     hygiene.scentUntil = 0;
-    if (owns(state, 'geyser') && hasPower(state)) return hotWater(later);
+    const washed = track(later, 'showers');
+    return owns(state, 'geyser') && hasPower(state) ? hotWater(washed) : washed;
   }
   return later;
 }

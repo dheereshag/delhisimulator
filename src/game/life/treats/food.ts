@@ -3,7 +3,7 @@ import { advanceMinutes, isSunday } from '../../simulation.ts';
 import type { SimState } from '../../types.ts';
 import { dayRoll, raining } from '../../weather.ts';
 import { appetite, eat, type Plate } from '../body.ts';
-import { applyEffects } from '../effects.ts';
+import { applyEffects, money } from '../effects.ts';
 import { awayOn, SELLERS, type StallId } from './away.ts';
 import { patchToday, patchTreats, todayOf, treatsOf } from './state.ts';
 
@@ -204,8 +204,8 @@ export function order(state: SimState, { dish, spice = 0, free = false }: Order,
     first: !before.tried.includes(dish), all: false,
   };
   meal.card = meal.stamped && before.stamps + 1 === STAMPS;
-  let next = advanceMinutes(state, minutes + waitFor(queueAt(state, stall)));
-  next = applyEffects(eat(next, plate), { cash: -cost, hp: meal.hp, energy: meal.energy, fun: meal.fun, stats: { streetFood: 1, golgappas: puffs } });
+  let next = advanceMinutes(money(state, -cost), minutes + waitFor(queueAt(state, stall)));
+  next = applyEffects(eat(next, plate), { hp: meal.hp, energy: meal.energy, fun: meal.fun, stats: { streetFood: 1, golgappas: puffs } });
   // The plate belongs to the day he ordered it on, even if the queue took him past midnight.
   next = patchTreats(next, {
     today: { ...today, eaten: { ...today.eaten, [dish]: (today.eaten[dish] ?? 0) + 1 }, full: today.full + fill, puffs: eaten },

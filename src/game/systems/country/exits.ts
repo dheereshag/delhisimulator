@@ -1,7 +1,6 @@
 import { place, SPOTS } from '../../art/country/plan.ts';
 import { WORLD_WIDTH } from '../../config.ts';
-import { applyEffects } from '../../life/effects.ts';
-import { advanceMinutes } from '../../simulation.ts';
+import { advanceMinutes, takeTime } from '../../simulation.ts';
 import { MARKET_ROAD } from '../../surface.ts';
 import type { SimState } from '../../types.ts';
 import type { World } from '../world.ts';
@@ -82,7 +81,7 @@ export class Exits {
   ride(to: 'village' | 'city'): void {
     const { world } = this;
     const { x, y } = to === 'village' ? place(SPOTS.busStop) : CITY_STOP;
-    world.pass(state => applyEffects(advanceMinutes(state, BUS.minutes), { cash: -Math.min(BUS.fare, Math.max(0, state.balanceInr)) }), () => {
+    world.pass(state => takeTime(state, BUS.minutes, { cash: -Math.min(BUS.fare, Math.max(0, state.balanceInr)) }), () => {
       world.teleport(x, y);
       this.arrive();
     });

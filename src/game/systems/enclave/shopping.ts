@@ -1,7 +1,7 @@
 import { rupees } from '../../format.ts';
 import { did, didIt, enclaveOf, isJacketDay } from '../../life/enclave.ts';
 import {
-  assetOf, beginSuit, buyInParts, buyPiece, copiesWorn, fit, FITTINGS, fittingToday, hasPiece, inWardrobe, LANE_SUIT, ON_LOAN, PIECES, priceOf, type PieceId,
+  assetOf, beginSuit, buyInParts, buyPiece, copiesWorn, fit, FITTINGS, fittingToday, forSale, hasPiece, inWardrobe, LANE_SUIT, ON_LOAN, PIECES, priceOf, type PieceId,
 } from '../../life/enclave/wardrobe.ts';
 import { applyEffects, affords } from '../../life/effects.ts';
 import { buyOnLoan, quotes } from '../../life/loans.ts';
@@ -61,12 +61,12 @@ export class Shopping {
     const inHand = (state: SimState, maker: 'shop' | 'lane'): boolean => enclaveOf(state).suit?.maker === maker;
     talk.offer(
       { id: 'rack', who: 'ambika', label: () => 'Try something on', run: by => this.rack(by) },
-      { id: 'suit', who: 'ambika', icon: 'scissors', label: state => `Have a suit made, ${rupees(priceOf(state, 'suit'))}`, when: state => !enclaveOf(state).suit && hasPiece(state, 'suit') !== 'real', run: by => this.order(by) },
+      { id: 'suit', who: 'ambika', icon: 'scissors', label: state => `Have a suit made, ${rupees(priceOf(state, 'suit'))}`, when: state => !enclaveOf(state).suit && forSale(state, 'suit'), run: by => this.order(by) },
       { id: 'fitting', who: 'ambika', icon: 'scissors', label: state => `Fitting ${enclaveOf(state).suit!.fitting + 1} of ${FITTINGS}`, when: state => inHand(state, 'shop') && fittingToday(state), run: by => this.fitting(by) },
-      { id: 'lanesuit', who: 'qadir', icon: 'scissors', label: () => `Order a suit, ${rupees(LANE_SUIT)}`, when: state => sewsForHim(state) && !enclaveOf(state).suit && hasPiece(state, 'suit') !== 'real', run: by => this.orderAtHome(by) },
+      { id: 'lanesuit', who: 'qadir', icon: 'scissors', label: () => `Order a suit, ${rupees(LANE_SUIT)}`, when: state => sewsForHim(state) && !enclaveOf(state).suit && forSale(state, 'suit'), run: by => this.orderAtHome(by) },
       { id: 'lanefit', who: 'qadir', icon: 'scissors', label: state => `Fitting ${enclaveOf(state).suit!.fitting + 1} of ${FITTINGS}`, when: state => inHand(state, 'lane') && fittingToday(state) && isJacketDay(state.day), run: by => this.fitting(by) },
-      { id: 'shoes', who: 'shopgirl', icon: 'shoe', label: state => `Hand-stitched shoes, ${rupees(priceOf(state, 'shoes'))}`, when: state => hasPiece(state, 'shoes') !== 'real', run: by => this.price('shoes', by) },
-      { id: 'watch', who: 'watchman', icon: 'wristwatch', label: state => `The Meridian, ${rupees(priceOf(state, 'watch'))}`, when: state => hasPiece(state, 'watch') !== 'real', run: by => this.price('watch', by) },
+      { id: 'shoes', who: 'shopgirl', icon: 'shoe', label: state => `Hand-stitched shoes, ${rupees(priceOf(state, 'shoes'))}`, when: state => forSale(state, 'shoes'), run: by => this.price('shoes', by) },
+      { id: 'watch', who: 'watchman', icon: 'wristwatch', label: state => `The Meridian, ${rupees(priceOf(state, 'watch'))}`, when: state => forSale(state, 'watch'), run: by => this.price('watch', by) },
     );
     talk.first = (who, by) => this.notice(who, by);
     this.counterOfAir();
@@ -76,7 +76,7 @@ export class Shopping {
 
   private rack(by: Speaker): void {
     const { state } = this.world;
-    const options: MenuOption[] = RACK.map(id => ({ id, icon: id, label: `${PIECES[id].label}, ${hasPiece(state, id) === 'real' ? 'yours' : rupees(priceOf(state, id))}`, disabled: hasPiece(state, id) === 'real' }));
+    const options: MenuOption[] = RACK.map(id => ({ id, icon: id, label: `${PIECES[id].label}, ${hasPiece(state, id) === 'real' ? 'yours' : forSale(state, id) ? rupees(priceOf(state, id)) : 'held by the bank'}`, disabled: !forSale(state, id) }));
     this.world.menu({ title: 'Take whatever speaks to you. Most of it whispers.', options }, id => this.wear(id as PieceId & OutfitId, by), { from: { at: by.at, speaker: by.name } });
   }
 

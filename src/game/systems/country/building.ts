@@ -56,7 +56,7 @@ export function building(land: Land): Part {
     const { work, tarpaulin } = farmOf(world.state).house;
     if (!work) return;
     const next = HOUSE_STAGES[work.stage - 1];
-    const options: MenuOption[] = [{ id: 'push', label: canHelp(world.state) ? `${next.job} · an hour · one day sooner` : 'You have helped enough for today', disabled: !canHelp(world.state) }];
+    const options: MenuOption[] = [{ id: 'push', label: canHelp(world.state) ? `${next.job} · one day sooner` : work.readyOn <= world.state.day + 1 ? 'Nothing left that you could make quicker' : 'You have helped enough for today', disabled: !canHelp(world.state) }];
     if (!tarpaulin) options.push({ id: 'tarpaulin', label: `A blue sheet over the bricks · ${rupees(TARPAULIN)} · rain costs no more days`, disabled: world.state.balanceInr < TARPAULIN });
     talk.ask(by, `${next.name}, ready ${days(Math.max(1, work.readyOn - world.state.day))}. ${work.late ? 'The bricks were late, so they will not be early.' : 'Nobody has fallen off anything.'}`, options, id => {
       if (id === 'tarpaulin') {

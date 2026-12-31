@@ -1,7 +1,7 @@
-import { advanceMinutes } from '../../simulation.ts';
+import { takeTime } from '../../simulation.ts';
 import type { SimState } from '../../types.ts';
 import { eat, type DishId, type Plate } from '../body.ts';
-import { affords, applyEffects, type Effects } from '../effects.ts';
+import { affords, type Effects } from '../effects.ts';
 import type { HouseId } from '../gym.ts';
 import { hasRead } from './membership.ts';
 
@@ -32,6 +32,6 @@ export const canEat = (state: SimState, dish: Dish): boolean => affords(state, c
 
 export function eatAt(state: SimState, dish: Dish): SimState {
   if (!canEat(state, dish)) return state;
-  const next = applyEffects(advanceMinutes(state, dish.minutes), costOf(dish));
+  const next = takeTime(state, dish.minutes, costOf(dish));
   return dish.plate ? eat(next, dish.plate) : next;
 }

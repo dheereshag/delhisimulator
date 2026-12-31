@@ -261,6 +261,21 @@ test('something happens about every third day, and asking twice changes nothing'
   assert.ok(happened > 12 && happened < 34, String(happened));
 });
 
+const visited = (state: SimState, id: EventId): SimState => patchStall(state, { event: { id, day: state.day } });
+
+test('a helper who has been let go does not wait at the stall with a question', () => {
+  const asked = visited(hire(opened(), 'babloo'), 'helperAsks');
+  assert.equal(eventNow(asked)?.id, 'helperAsks');
+  assert.equal(eventNow(dismiss(asked)), null);
+  assert.equal(answer(dismiss(asked), 'sit'), null);
+  assert.equal(eventNow(dismiss(visited(asked, 'exam')))?.id, 'exam', 'everybody else still does');
+});
+
+test('eleven cups cannot take more milk than there is', () => {
+  const thirsty = visited(patchStall(opened(), { milk: 6, tea: 6 }), 'cricket');
+  for (const choice of ['runs', 'work']) assert.equal(stallOf(answer(thirsty, choice)!.state).milk, 0);
+});
+
 test('the painter can do capitals and digits', () => {
   assert.equal(paintable('  Aman’s chai & co! 24x7 forever'), 'AMANS CHAI C');
   assert.equal(paintable('???'), '');

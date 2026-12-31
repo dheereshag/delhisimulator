@@ -136,7 +136,7 @@ export class Moving {
       const price = TEMPO.price + Math.min(world.state.balanceInr - TEMPO.price, (extra?.behind ?? 0) * TEMPO.again);
       pass(world, state => {
         const helped = this.helpers().reduce((next, id) => befriend(next, id, 20), state);
-        return patchProperty(money(advanceMinutes(helped, TEMPO.minutes), -Math.min(helped.balanceInr, price)), { packed: true });
+        return patchProperty(advanceMinutes(money(helped, -Math.min(helped.balanceInr, price)), TEMPO.minutes), { packed: true });
       }, () => this.setOff(target, score));
     });
   }
@@ -275,7 +275,7 @@ export class Moving {
     const { home } = propertyOf(world.state);
     if (!world.free || homeAt(world.player.x, world.player.y) !== home) return world.speak('For that I have to stand in it, and look at the walls once more.', 3200);
     if (owedHere(world.state) || world.state.balanceInr < TEMPO.price || this.trip) return world.speak('The rent first, then the van, then the goodbye.', 3200);
-    pass(world, state => advanceMinutes(state, 90), () => world.settle(state => moveTo(handBack(money(state, -TEMPO.price), home), 'room'), ROOM_PACK));
+    pass(world, state => advanceMinutes(money(state, -TEMPO.price), 90), () => world.settle(state => moveTo(handBack(state, home), 'room'), ROOM_PACK));
   }
 
   destroy(): void {

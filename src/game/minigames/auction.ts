@@ -148,9 +148,10 @@ export class Auction extends Minigame {
     this.pause = PAUSE;
   }
 
-  /** The hammer is final. It is his from this moment, and not when the evening ends. */
+  /** The hammer is final. It is his from this moment, and not when the evening ends. It falls once, however often he gets up. */
   private take(price: number): void {
     const id = this.lots[this.index];
+    if (id in this.won) return;
     this.won[id] = price;
     (this.options.sold as (id: LotId, price: number) => void)(id, price);
   }

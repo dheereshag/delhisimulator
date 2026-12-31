@@ -1,7 +1,6 @@
 import { PLAN_IDS, type HouseId, type PlanId } from '../../game/life/gym.ts';
-import { NOTICE, bill, daysLeft, discounts, freezeProblem, memberOf, objectProblem, standing, yearQuotes } from '../../game/life/gym/membership.ts';
+import { NOTICE, bill, daysLeft, discounts, freezeProblem, joinProblem, memberOf, objectProblem, standing, yearQuotes } from '../../game/life/gym/membership.ts';
 import { HOUSES } from '../../game/life/gym/houses.ts';
-import { affords } from '../../game/life/effects.ts';
 import type { SimState } from '../../game/types.ts';
 import { el, rupees } from '../dom.ts';
 import type { SheetContext } from './sheet.ts';
@@ -32,10 +31,11 @@ export function receipt(state: SimState, house: HouseId, plan: PlanId): [string,
 
 export function payAct({ house, state, run }: SheetContext, plan: PlanId): Act {
   const total = priceOf(state(), house, plan);
+  const problem = joinProblem(state(), house, plan);
   const running = standing(state(), house) !== 'none' && memberOf(state(), house);
   return {
-    key: 'pay', label: `${running ? 'Add it' : 'Pay'} · ${rupees(total)}`, disabled: !affords(state(), { cash: -total }),
-    note: affords(state(), { cash: -total }) ? undefined : `You have ${rupees(state().balanceInr)}`, run: () => run('gym:join', `${house}:${plan}`),
+    key: 'pay', label: `${running ? 'Add it' : 'Pay'} · ${rupees(total)}`, disabled: !!problem,
+    note: problem ?? undefined, run: () => run('gym:join', `${house}:${plan}`),
   };
 }
 

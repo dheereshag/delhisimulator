@@ -4,6 +4,7 @@ import { bagSheet, jacketSheet, overlayFrame, pillionSheet, vestSprite } from '.
 import type { Sprite } from '../../art/pix.ts';
 import { figureOf } from '../../life/body.ts';
 import { owns } from '../../life/flat.ts';
+import { inCar, kickStarted } from '../../life/garage.ts';
 import { registerSprite } from '../../textures.ts';
 import type { Point, World } from '../world.ts';
 import { BELONGINGS, Bystander } from './bystander.ts';
@@ -37,7 +38,8 @@ export class Rig {
   /** From the skin outwards. */
   private layers(): Layer[] {
     const { passenger } = this;
-    const box = owns(this.world.state, 'box');
+    // It is bolted on to the old scooter. On anything newer he carries the bag.
+    const box = owns(this.world.state, 'box') && kickStarted(this.world.state);
     const figure = figureOf(this.world.state);
     return [
       { key: `zaldi-jacket-${figure.build}-${figure.look.height}${box ? '-box' : ''}`, art: () => jacketSheet(box, figure), shown: () => this.jacket },
@@ -73,7 +75,7 @@ export class Rig {
 
   private follow(): void {
     const { player, state } = this.world;
-    const riding = state.riding && player.visible;
+    const riding = state.riding && player.visible && !inCar(state);
     this.layers().forEach((layer, i) => this.wear(this.riding[i], layer, riding));
     this.dress(player.visible && !state.riding && !state.pushing && state.zone === 'street');
   }

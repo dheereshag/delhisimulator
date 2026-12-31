@@ -6,7 +6,8 @@ import { patchToday, todayOf } from './life/office/state.ts';
 import { available } from './jobs.ts';
 import { advanceMinutes, applyWork, createInitialState, isWorkTime, qualifiesToday } from './simulation.ts';
 import type { SimState } from './types.ts';
-import { finishTicket, IDLE_SHARE, idle, inTray, mayStay, nextTicket, overtime, skip, TICKET_MINUTES } from './work.ts';
+import { GRADES } from './life/office/tickets.ts';
+import { finishTicket, IDLE_SHARE, idle, inTray, mayStay, nextTicket, overtime, overtimePay, skip, TICKET_MINUTES } from './work.ts';
 
 function atDesk(company: CompanyId = 'base', day = 1): SimState {
   const state = createInitialState();
@@ -93,7 +94,7 @@ test('one more ticket after hours, once, and only for somebody who came', () => 
   assert.ok(mayStay(evening));
   const late = overtime(evening, 0, 10)!;
   assert.equal(late.state.minuteOfDay, 1085 + TICKET_MINUTES);
-  assert.ok(late.pay > 0);
+  assert.equal(late.pay, Math.round(overtimePay(evening) * GRADES[late.grade].share));
   assert.equal(mayStay({ ...late.state, minuteOfDay: 1100 }), false);
   assert.equal(mayStay({ ...evening, arrivedAt: null }), false);
   assert.equal(companyFor(evening).endMinute, 1080);

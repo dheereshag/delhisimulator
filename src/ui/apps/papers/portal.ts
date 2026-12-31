@@ -76,7 +76,7 @@ function clock(now: Session, thrownOut: () => void): { bar: HTMLElement; stay: H
 
 export function portal(context: AppContext): HTMLElement {
   const now = session!;
-  const field = fieldsFor(papersOf(context.state).thrown)[now.page];
+  const field = fieldsFor(papersOf(context.state).thrown, context.state.life.body.name)[now.page];
   const leave = (): void => {
     session = null;
     context.refresh();

@@ -3,7 +3,7 @@ import { isSunday } from '../../simulation.ts';
 import type { OutfitId, SimState } from '../../types.ts';
 import { enclaveOf, patchEnclave } from '../enclave.ts';
 import { applyEffects, affords } from '../effects.ts';
-import { buyOnLoan, holding } from '../loans.ts';
+import { buyOnLoan, holding, patchLoans } from '../loans.ts';
 
 export interface Piece {
   label: string;
@@ -44,6 +44,9 @@ export function hasPiece(state: SimState, id: PieceId): 'real' | 'copy' | null {
   return kind === 'real' && holding(state, assetOf(id)) !== 'his' ? null : kind;
 }
 
+/** Nobody sells him a second one, nor a copy to hang where the one that the bank is holding belongs. */
+export const forSale = (state: SimState, id: PieceId): boolean => hasPiece(state, id) !== 'real' && holding(state, assetOf(id)) !== 'seized';
+
 export const inWardrobe = (state: SimState, id: string): boolean => FIRST_FOUR.includes(id) || hasPiece(state, id as PieceId) !== null;
 export const wardrobe = (state: SimState): OutfitId[] => (Object.keys(OUTFITS) as OutfitId[]).filter(id => inWardrobe(state, id));
 
@@ -52,6 +55,13 @@ export function own(state: SimState, id: PieceId, kind: 'real' | 'copy'): SimSta
   const { owns, scentUntil } = enclaveOf(state);
   if (kind === 'copy' && hasPiece(state, id) === 'real') return state;
   return patchEnclave(state, { owns: { ...owns, [id]: kind }, scentUntil: id === 'perfume' ? state.day + SCENT_DAYS : scentUntil });
+}
+
+/** A new one is paid for, so the one that was auctioned no longer counts, and is not his again either while the new one is sewn. */
+function replaced(state: SimState, id: PieceId): SimState {
+  const { [id]: old, ...owns } = enclaveOf(state).owns;
+  const next = old === 'real' ? patchEnclave(state, { owns }) : state;
+  return patchLoans(next, { lost: next.life.loans.lost.filter(asset => asset !== assetOf(id)) });
 }
 
 /** Friends of the house pay a little less, and people who look as if they could pay more do not. */
@@ -66,18 +76,18 @@ export const copyPrice = (state: SimState, id: PieceId): number => Math.round(PI
 export const isBazaar = ({ day, minuteOfDay }: SimState): boolean => isSunday(day) && minuteOfDay >= 540 && minuteOfDay < 1200;
 
 export function buyPiece(state: SimState, id: PieceId, price = priceOf(state, id)): SimState {
-  return affords(state, { cash: -price }) ? own(applyEffects(state, { cash: -price }), id, 'real') : state;
+  return affords(state, { cash: -price }) ? own(replaced(applyEffects(state, { cash: -price }), id), id, 'real') : state;
 }
 
 export function buyCopy(state: SimState, id: PieceId): SimState {
   const cash = -copyPrice(state, id);
-  return affords(state, { cash }) ? own(applyEffects(state, { cash }), id, 'copy') : state;
+  return affords(state, { cash }) && forSale(state, id) ? own(applyEffects(state, { cash }), id, 'copy') : state;
 }
 
 export function buyInParts(state: SimState, id: PieceId, weeks: number): SimState {
   const price = priceOf(state, id);
   const next = buyOnLoan(state, { kind: 'goods', price, weeks, label: PIECES[id].label, asset: assetOf(id) });
-  return next === state ? state : own(next, id, 'real');
+  return next === state ? state : own(replaced(next, id), id, 'real');
 }
 
 const DRESSED_UP: readonly OutfitId[] = ['formal', 'suit', 'evening'];
@@ -101,7 +111,7 @@ export function copiesWorn(state: SimState): PieceId[] {
 export const FITTINGS = 3;
 
 export const beginSuit = (state: SimState, maker: 'shop' | 'lane'): SimState =>
-  patchEnclave(state, { suit: { fitting: 0, on: -1, maker } });
+  patchEnclave(replaced(state, 'suit'), { suit: { fitting: 0, on: -1, maker } });
 
 export const fittingToday = (state: SimState): boolean => {
   const { suit } = enclaveOf(state);

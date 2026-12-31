@@ -4,7 +4,7 @@ import { initialCareer, careerPayMultiplier } from './careerState.ts';
 import { initialHygiene } from './hygiene.ts';
 import { gameOver, isPayday, settleMidnight } from './finance.ts';
 import { appetite, eat, rest, settleBody } from './life/body.ts';
-import { applyEffects, money } from './life/effects.ts';
+import { applyEffects, money, type Effects } from './life/effects.ts';
 import { cosiness, owns, perk } from './life/flat.ts';
 import { wakingUp } from './life/flights/alarm.ts';
 import { keepSome } from './life/flat/pastimes.ts';
@@ -317,6 +317,12 @@ export function applySnooze(state: SimState): SimState {
   return { ...advanceMinutes({ ...state, phase: 'sleeping' }, 10), phase: 'alarm', alarmRinging: false };
 }
 
+/** Time passes and then the effects count. What he pays leaves his pocket first: a fine that comes meanwhile must not make a purchase fatal. */
+export function takeTime(state: SimState, minutes: number, { cash = 0, ...effects }: Effects): SimState {
+  const cost = Math.min(0, cash);
+  return applyEffects(advanceMinutes(money(state, cost), minutes), { ...effects, cash: cash - cost });
+}
+
 /** Nobody chose this bill, so it takes what he has and never ends the run. */
 export const atMost = ({ balanceInr }: Pick<SimState, 'balanceInr'>, bill: number): number => Math.min(bill, Math.max(0, balanceInr));
 
@@ -380,7 +386,9 @@ export function buyItem(state: SimState, shop: ShopId, item: ShopItemId): SimSta
   if (!canBuy(state, shop, item)) return state;
   const left = state.stock[shop][item]!;
   const { priceInr, hp, groceries, minutes } = SHOP_ITEMS[item];
-  let later = money(advanceMinutes(state, minutes), -priceInr);
+  // The clinic mends a leg for whatever he has. And he pays before the time passes, because a fine may come with it.
+  const price = item === 'cast' ? atMost(state, priceInr) : priceInr;
+  let later = advanceMinutes(money(state, -price), minutes);
   if (item === 'tea' || item === 'samosa') later = eat(track(later, item === 'tea' ? 'chaiDrunk' : 'streetFood'), item);
   return {
     ...later,
@@ -462,8 +470,7 @@ export function burnPetrol(state: SimState, distancePx: number): SimState {
 export function serviceScooter(state: SimState): SimState {
   const { cost, minutes } = serviceBill(currentOwned(state));
   if (!state.wear || state.balanceInr < cost) return state;
-  const later = advanceMinutes(state, minutes);
-  return { ...later, wear: 0, balanceInr: later.balanceInr - cost };
+  return { ...advanceMinutes({ ...state, balanceInr: state.balanceInr - cost }, minutes), wear: 0 };
 }
 
 // --- Traffic police ---

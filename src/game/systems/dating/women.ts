@@ -85,7 +85,8 @@ export class Women {
       const { x, y } = planSpot(state, plan);
       const aside = atNewHome(state, plan) ? AT_HIS_DOOR : ASIDE[planAt(plan)] ?? { x: BESIDE, y: 0 };
       const at = { x: x + aside.x, y: y + aside.y };
-      return { at, key: 'plan', make: () => new Woman(world, id, at, 'out', () => `${womanOf(id).name} · ${planName(plan.kind)}`, () => goOut(world, plan), true) };
+      // He may have written to her since she came, so the plan is read again when he is there.
+      return { at, key: 'plan', make: () => new Woman(world, id, at, 'out', () => `${womanOf(id).name} · ${planName(plan.kind)}`, () => goOut(world, datingOf(world.state).plan ?? plan), true) };
     }
     return (STREET_WOMEN as readonly WomanId[]).includes(id) ? this.usual(id as StreetWoman) : null;
   }

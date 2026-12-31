@@ -15,6 +15,7 @@ import {
   dailyStock,
   qualifiesToday,
   serviceScooter,
+  takeTime,
   canCook,
   createInitialState,
   daylight,
@@ -413,4 +414,28 @@ test('Sunday exempts naps, snoozes and absences and has no paid shift', () => {
 test('half a rupee off his wages does not keep a game from being saved', () => {
   const spot = { x: 100, y: 100 };
   assert.equal(parseSave(toSave({ ...createInitialState(), pendingDeductionInr: 12.5 }, spot, spot))?.pendingDeductionInr, 12.5);
+});
+
+test('a fine that arrives while he is being served cannot turn what he bought into the end of the run', () => {
+  const due = [awake().minuteOfDay + 5];
+  const served = serviceScooter(awake({ wear: 95, balanceInr: SCOOTER.serviceInr + 40, cameraDue: due }));
+  const seen = buyItem(awake({ balanceInr: 200, cameraDue: due, stock: dailyStock(1) }), 'clinic', 'checkup');
+  assert.deepEqual([served.balanceInr, seen.balanceInr], [0, 0]);
+  assert.deepEqual([served.cameraDue, seen.cameraDue], [[], []]);
+});
+
+test('a broken leg is mended for whatever he has', () => {
+  const healed = buyItem(awake({ brokenLeg: true, balanceInr: 50, stock: dailyStock(1) }), 'clinic', 'cast');
+  assert.equal(healed.brokenLeg, false);
+  assert.equal(healed.balanceInr, 0);
+});
+
+test('time that costs money is paid for first, and what it earns comes afterwards', () => {
+  const start = awake({ balanceInr: 100, cameraDue: [awake().minuteOfDay + 5] });
+  const spent = takeTime(start, 20, { cash: -80, fun: 4 });
+  assert.equal(spent.balanceInr, 0);
+  assert.equal(spent.life.stats.spent, 80);
+  const earned = takeTime(start, 20, { cash: 60 });
+  assert.equal(earned.balanceInr, 60);
+  assert.equal(earned.minuteOfDay, start.minuteOfDay + 20);
 });

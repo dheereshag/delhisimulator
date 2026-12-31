@@ -202,3 +202,11 @@ test('all of it is where he can stand', () => {
     assert.ok(Array.from({ length: 9 }, (_, i) => ({ x: at.x + (i % 3 - 1) * 8, y: at.y + (Math.floor(i / 3) - 1) * 8 })).some(near => open(near, 4)), `${at.x}, ${at.y}`);
   }
 });
+
+test('a last word from before the rain can be dearer than the new price, and nothing is saved then', () => {
+  const state = at({ day: 7, minuteOfDay: 12 * 60 });
+  const after = buyWare(state, waresAt(state, 'clothes')[0], { ask: 240, price: 280 });
+  assert.equal(after.balanceInr, state.balanceInr - 280);
+  assert.equal(treatsOf(after).bazaar.saved, 0);
+  assert.equal(after.life.skills.charm, state.life.skills.charm);
+});

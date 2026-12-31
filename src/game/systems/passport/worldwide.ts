@@ -192,7 +192,13 @@ export class Worldwide {
     if (!world.state.menu) return;
     sitting.left -= dt;
     this.count(sitting);
-    if (sitting.left <= 0) this.answer(false);
+    if (sitting.left <= 0) this.silence();
+  }
+
+  /** The question is taken back. After the last one no other menu would take its place. */
+  private silence(): void {
+    this.world.apply(state => ({ ...state, menu: null }));
+    this.answer(false);
   }
 
   /** The bar moves four times a second, which is often enough to be nervous. */

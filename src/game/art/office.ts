@@ -1,4 +1,4 @@
-import type { Pix, SpriteSet } from './pix.ts';
+import type { Pix, Sprite, SpriteSet } from './pix.ts';
 
 const WOOD = ['#b98a5c', '#d6ab7c', '#86603c'] as const;
 
@@ -18,6 +18,22 @@ function monitor(p: Pix, x: number, y: number, f: number): void {
   p.rect(x + 1, y + 1, 7, 4, '#23465c');
   for (let i = 0; i < 2; i++) p.rect(x + 2, y + 1 + i * 2, 2 + ((i * 2 + f * 2) % 4), 1, ['#7fe0c0', '#f0b04a'][i]);
   p.rect(x + 4, y + 6, 1, 1, '#4a5058');
+}
+
+const PLATE_LETTERS = 6;
+
+/** The sign over his desk. The company pays for six letters, and its font has no others than these. */
+export function namePlate(name: string): Sprite {
+  const [first] = name.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+  const letters = (first || 'NEW').slice(0, PLATE_LETTERS);
+  const w = letters.length * 4 + 1;
+  return {
+    w, h: 7,
+    draw: (p) => {
+      p.rect(0, 0, w, 7, '#d8b35e');
+      p.text(1, 1, letters, '#2a2426');
+    },
+  };
 }
 
 export const office: SpriteSet = {
@@ -104,13 +120,7 @@ export const office: SpriteSet = {
       p.rect(2, 10, 6, 1, '#6d747b');
     },
   },
-  'name-plate': {
-    w: 17, h: 7,
-    draw: (p) => {
-      p.rect(0, 0, 17, 7, '#d8b35e');
-      p.text(1, 1, 'AMAN', '#2a2426');
-    },
-  },
+  'name-plate': namePlate('Aman'),
   'reception-desk': {
     w: 36, h: 19, outline: true,
     draw: (p) => {

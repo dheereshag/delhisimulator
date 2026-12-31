@@ -1,0 +1,79 @@
+/*
+ * Dream Address Property, prop. Bittu. A flyer in his two colours, the purple of his jacket and the yellow of his
+ * shirt, around the only honest thing on it: the homes themselves, cut open.
+ */
+.homes { --jacket: #3b2b52; --shirt: #f4d03f; --flyer: #ece8f3; --pencil: #55506a; min-height: 100%; padding: 0 12px 18px; background: var(--flyer); color: var(--jacket); font-size: 12px; line-height: 1.4; }
+.homes :focus-visible { outline: 3px solid var(--jacket); outline-offset: 2px; }
+.homes h2 { margin: 12px 0 2px; font: 400 22px/1.1 var(--font-hud); letter-spacing: 0.01em; }
+.homes h3 { margin: 16px 0 6px; font-size: 14px; font-weight: 700; line-height: 1.25; }
+.homes canvas { display: block; width: 100%; image-rendering: pixelated; }
+
+.homes-tabs { position: sticky; top: 0; z-index: 2; display: flex; margin: 0 -12px 12px; background: var(--jacket); }
+.homes .homes-tabs button { flex: 1 1 auto; width: auto; margin: 0; padding: 10px 4px 9px; border: 0; border-radius: 0; background: none; color: #fff; font-size: 12px; text-align: center; }
+.homes .homes-tabs button:hover { background: #57427a; }
+.homes .homes-tabs button[aria-selected='true'] { background: var(--shirt); color: var(--jacket); }
+.homes .homes-tabs :focus-visible { outline-color: #fff; outline-offset: -4px; }
+
+/* One building, six floors, no front wall. The light is on where he lives. */
+.homes-tower { margin: 0 -4px; border: 5px solid #57424a; border-bottom: 0; }
+.homes-tower li + li { border-top: 5px solid #57424a; }
+.homes-tower button { display: block; width: 100%; background: #2a1f38; color: #fff; text-align: left; cursor: pointer; }
+.homes-tower button:disabled { cursor: default; }
+.homes-tower :is(canvas, .homes-painted) { display: block; height: 46px; object-fit: cover; filter: brightness(0.72) saturate(0.85); }
+.homes-painted.is-room { background: linear-gradient(#a8b48e 0 62%, #7d8a68 62% 68%, #9a8a78 68%); }
+.homes-painted.is-farmhouse { background: linear-gradient(#a9d3dc 0 60%, #8fae5c 60%); }
+.homes-tower button:not(:disabled):hover :is(canvas, .homes-painted) { filter: none; }
+.homes-tower button:not(:disabled):hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.homes-floor-text { display: block; padding: 6px 10px 8px; }
+.homes-floor-text > * { display: block; line-height: 1.3; }
+.homes-floor-text strong { font-size: 15px; }
+.homes-floor-text em { margin-top: 2px; color: #ffe37a; font-style: normal; font-weight: 700; }
+.homes-tower .is-lit { position: relative; z-index: 1; box-shadow: 0 0 0 3px var(--shirt), 0 0 18px 4px #f4d03f88; }
+.homes-tower .is-lit :is(canvas, .homes-painted) { filter: none; }
+.homes-pavement { margin: 0 -12px; padding: 7px 12px; background: #6b655f; color: #fff; font-size: 12px; }
+
+.homes-filter { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.homes .homes-filter button { width: auto; margin: 0; padding: 4px 9px; }
+.homes-filter [aria-pressed='true'] { background: var(--jacket); color: #fff; }
+
+.homes-advert { margin-bottom: 16px; padding: 7px 7px 9px; background: #fff; box-shadow: 0 2px 0 #b9b0ca; }
+.homes-advert h3 { margin: 9px 0 3px; font: 400 18px/1.15 var(--font-hud); }
+.homes-price b { padding: 0 5px; background: var(--shirt); font-size: 17px; }
+.homes-price { margin-top: 6px; }
+.homes-where { margin-top: 3px; color: var(--pencil); font-size: 12px; }
+.homes-pencil { margin-top: 5px; color: #35518a; font: 700 14px/1.3 'Bradley Hand', 'Segoe Print', 'Marker Felt', 'Comic Sans MS', cursive; }
+
+.homes-press { display: block; width: 100%; margin-top: 7px; padding: 7px 10px; border: 2px solid var(--jacket); border-radius: 4px; background: #fff; color: var(--jacket); font-size: 13px; font-weight: 700; line-height: 1.3; text-align: left; cursor: pointer; }
+.homes-press small { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; }
+.homes-press.is-strong { background: var(--shirt); }
+.homes-press:hover:not(:disabled) { background: #fbeaa0; }
+.homes-press:disabled { border-color: #8d86a0; background: #dcd7e6; color: #4e4762; cursor: default; }
+
+.homes-steps { display: flex; margin: 12px 0; font-size: 12px; }
+.homes-steps li { flex: 1; padding-top: 5px; border-top: 5px solid #c9c1da; }
+.homes-steps .is-done { border-color: var(--jacket); }
+.homes-steps [aria-current] { border-color: #d8a800; font-weight: 700; }
+
+.homes-bill { padding: 8px 10px; background: #fff; }
+.homes-line { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.homes-line b { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.homes-line.is-total { margin-top: 3px; border-top: 2px solid var(--jacket); font-weight: 700; }
+.homes-line.is-short b { color: #a8281c; }
+.homes-rule { margin: 6px 0; }
+.homes-said { margin: 8px 0 0; }
+.homes-said blockquote::before { content: '“'; }
+.homes-said blockquote::after { content: '”'; }
+.homes-said figcaption { color: var(--pencil); font-size: 12px; }
+
+.homes-deed { padding: 4px 10px 12px; background: #f7f3dc; box-shadow: inset 0 0 0 1px #c9bd8c; }
+.homes-deed ol { counter-reset: clause; }
+.homes-deed li { counter-increment: clause; display: flex; gap: 6px; align-items: baseline; border-top: 1px solid #d8cfa6; }
+.homes-deed li::before { content: counter(clause) '.'; }
+.homes-deed .homes-press { margin: 0; padding: 8px 2px; border: 0; background: none; font: 400 13px/1.4 'Courier New', monospace; }
+.homes-deed .homes-press:hover { background: none; text-decoration: line-through 2px #a8281c; }
+
+.homes-entry { display: flex; gap: 9px; padding: 5px 0; }
+.homes-entry :is(strong, span) { display: block; line-height: 1.3; }
+.homes-mine { margin-top: 18px; }
+.homes-late { margin-top: 10px; padding: 1px 10px 8px; background: #ffdfd6; }
+@media (prefers-reduced-motion: no-preference) { .homes-tower :is(canvas, .homes-painted) { transition: filter 160ms; } }

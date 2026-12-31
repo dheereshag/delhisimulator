@@ -3,6 +3,9 @@ import { WORLD_WIDTH } from './config.ts';
 
 type Point = { x: number; y: number };
 
+/** Nothing with horns comes nearer than this to the mouth of the lane and the stand, where he sets off half awake. */
+const CATTLE_WEST = 330;
+
 /** Wander between grazing spots on either pavement, away from the two traffic lanes. */
 export class Animal {
   readonly image: Phaser.GameObjects.Image;
@@ -26,7 +29,8 @@ export class Animal {
 
   private destination(): number {
     const x = Math.random() < 0.5 ? Math.random() * WORLD_WIDTH : this.image.x + Math.random() * 380 - 190;
-    return Math.max(21, Math.min(WORLD_WIDTH - 21, x));
+    const west = this.north && this.image.texture.key !== 'dog' ? CATTLE_WEST : 21;
+    return Math.max(west, Math.min(WORLD_WIDTH - 21, x));
   }
 
   private rest(): void {

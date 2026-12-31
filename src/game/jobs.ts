@@ -1,14 +1,15 @@
 import { gameOver } from './finance.ts';
 import { companyFor } from './companies.ts';
 import { SHOP_HOURS } from './config.ts';
+import { dressedUp } from './life/enclave/wardrobe.ts';
 import { advanceMinutes, applyWork, isWorkTime } from './simulation.ts';
 import type { SimState } from './types.ts';
 
 export const JOBS = {
-  pitch: { label: 'Present the deck · Formals & phone', minutes: 45, pay: 260 },
-  notes: { label: 'Take meeting minutes', minutes: 30, pay: 80 },
-  crates: { label: 'Unload ration crates · −8 HP', minutes: 40, pay: 160 },
-  orders: { label: 'Call customers · Working phone', minutes: 25, pay: 95 },
+  pitch: { label: 'Present the deck · Formals & phone', minutes: 45, pay: 110 },
+  notes: { label: 'Take meeting minutes', minutes: 30, pay: 35 },
+  crates: { label: 'Unload ration crates · −8 HP', minutes: 40, pay: 80 },
+  orders: { label: 'Call customers · Working phone', minutes: 25, pay: 45 },
 } as const;
 
 export type Task = keyof typeof JOBS;
@@ -19,7 +20,7 @@ export function available(state: SimState, task: Task): boolean {
   if (task === 'pitch' || task === 'notes') {
     if (state.zone !== 'office' || state.meetingDay === state.day) return false;
     if (!isWorkTime(state) || end > companyFor(state).endMinute) return false;
-    return task === 'notes' || (!state.brokenPhone && state.outfit === 'formal');
+    return task === 'notes' || (!state.brokenPhone && dressedUp(state));
   }
   if (state.zone !== 'street' || state.gigDay === state.day) return false;
   if (state.minuteOfDay < SHOP_HOURS.open || end > SHOP_HOURS.close) return false;

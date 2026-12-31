@@ -33,16 +33,8 @@ Who am I? What year is it? Is rent still due? Yes. Yes, it is.
 Shut. Now it's only my own smell in here.
 -> END
 
-=== main_gate_open ===
-{&Ah, fresh air. Just kidding.|I can taste the weather. Notes of diesel.}
--> END
-
-=== main_gate_close ===
-Gate closed. The smog will just climb over.
--> END
-
 === light_on ===
-Flicker... flicker... my own private disco.
+One bulb. It shows me exactly what I should have tidied.
 -> END
 
 === light_off ===
@@ -58,15 +50,11 @@ Off. Let the sweating begin.
 -> END
 
 === phone ===
-{&14% battery, 2 missed calls from Mom. I'm in danger.|37 good morning messages with roses. All from one uncle.|My bank texted. We both cried.}
+{&14% battery, 2 missed calls from Mum. I'm in danger.|37 good morning messages with roses. All from one uncle.|My bank texted. We both cried.}
 -> END
 
 === bucket ===
 {&Water comes for 40 minutes a day. My bath takes 38.|One bucket. Bath, laundry or hope. Pick one.}
--> END
-
-=== stairs ===
-Locked. The landlady says the terrace is for family. And pickles.
 -> END
 
 === water_drum ===
@@ -78,7 +66,7 @@ Three slippers. All left. I have questions.
 -> END
 
 === neighbor_door ===
-{&Mr. Sharma's TV is so loud, I follow the serial from my bed.|No answer. But I can hear him shushing the TV.}
+{&Mr. Sharma's TV is so loud, I follow the soap opera from my bed.|No answer. But I can hear him shushing the TV.}
 -> END
 
 === sleep_start ===
@@ -102,7 +90,7 @@ Off. Back to breathing for free.
 -> END
 
 === curtains_open ===
-Water tanks, washing, and a sun you can stare at. Five stars.
+A wall. And above it one whole strip of sky. I'm told it faces north.
 -> END
 
 === curtains_close ===
@@ -110,7 +98,7 @@ Closed. The neighbour's cinema is over for today.
 -> END
 
 === curtains_night ===
-Everyone's lights are on. Everyone's fighting about dinner.
+The wall across is so close, I know what they're having for dinner. Lentils.
 -> END
 
 === no_power ===
@@ -130,11 +118,11 @@ And there was light! And a fan! And hope!
 -> END
 
 === cook_start ===
-{&Lighting the gas with my eyes closed. As mother taught me.|One pinch of salt. One pinch of panic.}
+{&Lighting the gas with my eyes closed. Just as Mum taught me.|One pinch of salt. One pinch of panic.}
 -> END
 
 === cook_done ===
-{&Tastes like home, if home had burnt it a little.|I give it four stars. The smoke alarm gives it five.|Mom would be proud. Then she'd redo it.}
+{&Tastes like home, if home had burnt it a little.|I give it four stars. The smoke alarm gives it five.|Mum would be proud. Then she'd redo it.}
 -> END
 
 === gas_filled ===
@@ -142,15 +130,15 @@ New cylinder! I carried it like a bride.
 -> END
 
 === bought_tea ===
-{&Too hot to drink. Drinking it anyway.|Ten rupees of courage in a tiny glass.}
+{&Too hot to drink. Drinking it anyway.|Ten rupees of courage in a tiny glass.|Gone in three sips. Two of them were air.|The glass is older than me. It has held up better.}
 -> END
 
 === bought_groceries ===
-He gave me a toffee instead of change. We don't speak of it.
+{&He gave me a toffee instead of change. We don't speak of it.|One bag. By the time I am home it will be two onions and a bag.|He weighed it with his thumb on the scale. We both looked at the thumb.}
 -> END
 
 === bought_samosa ===
-{&Burnt my tongue. No regrets.|It's a vegetable. It has potato. I'm basically on a diet.}
+{&Burnt my tongue. No regrets.|It's a vegetable. It has potato. I'm basically on a diet.|The corner is the best part. It has three of them.}
 -> END
 
 === tea_made ===
@@ -170,7 +158,7 @@ The clinic opens at 8. Please schedule your illness.
 -> END
 
 === scooter_on ===
-{&Come on, darling. Don't embarrass me in front of the dog.|Dear God, it's me again. About the scooter.|Choke out, key on, prayers sent.}
+{&Come on, darling. Don't embarrass me in front of the dog.|Dear God, it's me again. About the scooter.|Choke out, key on, prayers sent.|Easy, old friend. Nobody has to get hurt.|Today we both start on the first try. Agreed?|She is only cold. I say that every time.}
 -> END
 
 === scooter_off ===
@@ -186,11 +174,11 @@ I'll leave you here. Think about what you've done.
 -> END
 
 === kick_failed ===
-{&Phut. Phut. That was a sigh, not an engine.|It coughed. We're all coughing, darling.|The dog is laughing. I saw it.}
+{&Phut. Phut. That was a sigh, not an engine.|It coughed. We're all coughing, darling.|The dog is laughing. I saw it.|It said something. It was not yes.|Nearly. In the way that Mumbai is nearly here.}
 -> END
 
 === kick_failed_again ===
-{&Leg day. Again. Thanks, scooter.|An uncle is coming over to give advice. Start. START.|I've kicked this thing more than any football.}
+{&Leg day. Again. Thanks, scooter.|An uncle is coming over to give advice. Start. START.|I've kicked this thing more than any football.|If I start pushing now, I can say it was the plan.}
 -> END
 
 === kick_first ===
@@ -198,11 +186,11 @@ I'll leave you here. Think about what you've done.
 -> END
 
 === kick_started ===
-It lives! Nobody touch anything.
+{&It lives! Nobody touch anything.|There she goes. Coughing, but there she goes.|Second try. For us that is a love story.}
 -> END
 
 === kick_finally ===
-FINALLY. I've already sweated through this shirt.
+{&FINALLY. I've already sweated through this shirt.|Three kicks. My leg would like to speak to a manager.|Running! Quick, before it thinks about it.}
 -> END
 
 === pothole ===
@@ -234,7 +222,7 @@ Full tank! For five minutes, I'm a rich man.
 -> END
 
 === police_stop ===
-{&"Hero! Where is the helmet? At home, enjoying the AC?"|"Nice hair. Shall we talk about it?"|"Licence, papers, helmet. You have... a smile. Interesting."}
+{&"Hero! Where is the helmet? At home, enjoying the fan?"|"Nice hair. Shall we talk about it?"|"Licence, papers, helmet. You have... a smile. Interesting."}
 -> END
 
 === police_bribe ===
@@ -266,11 +254,11 @@ I'm seeing stars. In Delhi. That can't be good.
 -> END
 
 === collapse ===
-I fainted. The clinic charged me ₹300 to say 'drink water'.
+I fainted. The clinic charged me ₹200 to say 'drink water'.
 -> END
 
 === door_blocked ===
-I'm in the doorway. The door and I are at an impasse.
+I'm in the doorway. Neither the door nor I will give way.
 -> END
 
 === rent_paid ===
@@ -290,7 +278,7 @@ Locked. First time I've ever been sad not to be at work.
 -> END
 
 === office_hello ===
-Free AC! I mean... good morning, colleagues.
+Free air conditioning! I mean... good morning, colleagues.
 -> END
 
 === work_start ===
@@ -362,11 +350,11 @@ Three hours here once. We decided to meet again.
 -> END
 
 === uncle ===
-{&"Government job, beta. Pension. Think about it."|"In my day we walked to school through REAL smog."|"Your scooter is older than my knees. Both make that noise."}
+{&"Government job, son. Pension. Think about it."|"In my day we walked to school through REAL smog."|"Your scooter is older than my knees. Both make that noise."}
 -> END
 
 === trash ===
-{&This pile was here before me. It'll be here after me.|I think it has its own pin code now.}
+{&This pile was here before me. It'll be here after me.|I think it has its own postcode now.}
 -> END
 
 === cow ===
@@ -382,7 +370,7 @@ Three hours here once. We decided to meet again.
 -> END
 
 === bought_pressing ===
-"Mind the crease, bhai. I spent ten whole minutes on it."
+"Mind the crease, brother. I spent ten whole minutes on it."
 -> END
 
 === bought_haircut ===
@@ -390,7 +378,7 @@ Three hours here once. We decided to meet again.
 -> END
 
 === bought_delivery ===
-Raju called the next gali. Two meals, delivered before I could finish complaining about the fee.
+Raju shouted into the next lane. Two meals, delivered before I could finish complaining about the fee.
 -> END
 
 === fracture ===
@@ -402,7 +390,7 @@ The screen looks like a map of the metro. Raju Mobile can replace it.
 -> END
 
 === bought_screen ===
-"New glass, bhai. Now stop testing it on the road."
+"New glass, brother. Now stop testing it on the road."
 -> END
 
 === bought_lamp ===

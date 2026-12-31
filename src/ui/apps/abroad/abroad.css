@@ -1,0 +1,49 @@
+/*
+ * A folded town map with things written on it: the colour of shallow sea, deep-water ink,
+ * and a yellow marker for whatever has been learnt. Red is only for the plane and for too much money.
+ */
+.guide { --sea: #d5e8e6; --deep: #16343d; --marker: #ffd84f; --red: #a3261c; min-height: 100%; padding: 0 14px 20px; color: var(--deep); background: var(--sea); font-size: 12px; line-height: 1.45; }
+.guide :focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; }
+.guide button { cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.guide-cover { margin: 0 -14px 12px; padding: 14px 14px 13px; background: var(--deep); color: #eef8f6; }
+.guide-cover h2 { font: 400 30px/1 var(--font-hud); letter-spacing: 0.01em; }
+.guide-cover p { margin-top: 7px; }
+.guide-clocks { display: flex; gap: 22px; margin-top: 4px; }
+.guide-clocks b { display: block; font-size: 19px; line-height: 1.15; }
+.guide .guide-soon { color: var(--marker); font-weight: 700; }
+
+.guide-press { display: block; margin: 10px 0; padding: 8px 14px; font-weight: 700; background: var(--marker); box-shadow: 0 3px 0 var(--deep); }
+.guide-press:hover { background: #ffe58a; }
+.guide-press:active { translate: 0 2px; box-shadow: 0 1px 0 var(--deep); }
+
+.guide h3 { margin: 20px 0 5px; font-size: 16px; font-weight: 700; line-height: 1.2; }
+.guide-plan li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px dashed rgb(22 52 61 / 0.4); }
+.guide-plan li b { font-weight: 600; }
+.guide-plan .is-done b { background: linear-gradient(transparent 12%, var(--marker) 12% 88%, transparent 88%); }
+.guide-plan + p { margin-top: 6px; }
+
+.guide meter { display: block; width: 100%; height: 12px; margin: 5px 0; appearance: none; background: #fff; border: 2px solid var(--deep); }
+.guide meter::-webkit-meter-bar { height: 100%; background: #fff; border: 0; border-radius: 0; }
+.guide meter::-webkit-meter-optimum-value { background: var(--deep); }
+.guide meter::-moz-meter-bar { background: var(--deep); }
+.guide-over { color: var(--red); font-weight: 700; }
+
+.guide-sum b { display: block; font: 400 28px/1.05 var(--font-hud); }
+.guide input[type='range'] { display: block; width: 100%; height: 26px; margin: 4px 0; accent-color: var(--deep); cursor: ew-resize; }
+.guide-plates { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 66px; align-content: flex-start; }
+.guide-plates span { padding-left: 4px; font-weight: 700; }
+
+.guide-words li { padding: 5px 0; }
+.guide-words b { font-size: 16px; }
+.guide-words span, .guide-words em { display: block; font-style: normal; }
+.guide-words .is-known b { background: linear-gradient(transparent 20%, var(--marker) 20% 92%, transparent 92%); }
+.guide .is-blank { color: #456067; }
+.guide-lines li { padding: 5px 0; }
+.guide-lines b { display: block; }
+
+.guide-shelf { margin-top: 6px; }
+.guide .guide-row { display: flex; align-items: baseline; justify-content: space-between; width: 100%; padding: 11px 2px; border-bottom: 1px dashed rgb(22 52 61 / 0.4); }
+.guide-row b { font: 400 21px/1.1 var(--font-hud); }
+.guide-row:hover b, .guide-row:focus-visible b { background: linear-gradient(transparent 20%, var(--marker) 20% 92%, transparent 92%); }
+@media (prefers-reduced-motion: reduce) { .guide-press:active { translate: none; } }
+.guide-press:disabled { opacity: 0.6; cursor: default; box-shadow: none; }

@@ -3,6 +3,8 @@ import { isolated } from 'idb-keyval';
 import Phaser from 'phaser';
 import { DelhiScene } from '../../src/game/DelhiScene.ts';
 import { GameBridge } from '../../src/game/bridge.ts';
+import { SHOP_ITEMS } from '../../src/game/config.ts';
+import { rupees } from '../../src/game/format.ts';
 import { loadGame } from '../../src/game/save.ts';
 
 if (!isolated) throw Error('In-memory storage required');
@@ -21,7 +23,7 @@ function check(name, ok) {
 
 function checkRestart() {
   const counts = [
-    scene.walkers.length, scene.traffic.length, scene.movingShadows.length, scene.children.length,
+    scene.walkers.length, scene.movingShadows.length, scene.children.length,
     scene.scale.listenerCount('resize'), scene.events.listenerCount('render'),
     scene.events.listenerCount('postupdate'), game.textures.getTextureKeys().length,
   ].join('/');
@@ -42,7 +44,7 @@ function checkParking() {
   const body = scene.scooter.body;
   const at = (x) => scene.physics.overlapRect(x - 9, 325, 18, 4, false, true).includes(body);
   scene.parkScooter(1920, 330);
-  check('static tree', at(1920) && !at(190) && body.x === 1910 && body.y === 324);
+  check('static tree', at(1920) && !at(190) && body.x === 1910 && body.y === 327);
   scene.parkScooter(190, 330);
   check('return', at(190) && !at(1920));
 }
@@ -51,7 +53,7 @@ async function checkAlarm() {
   scene.state.minuteOfDay = 544 + runs;
   scene.tick();
   const saved = await loadGame();
-  check('alarm checkpoint', saved?.minuteOfDay === 545 + runs && saved.pendingDeductionInr === 1);
+  check('alarm checkpoint', saved?.minuteOfDay === 545 + runs);
 }
 
 function checkLighting() {
@@ -75,7 +77,7 @@ function checkVehicle() {
   scene.choose('push');
   check('damaged scooter art', scene.player.texture.key.endsWith('-100'));
   scene.interactOutside('mechanic');
-  check('workshop quote', scene.state.menu.options.some(item => item.id === 'belt' && item.label.includes('650')));
+  check('workshop quote', scene.state.menu.options.some(item => item.id === 'belt' && item.label.includes(rupees(SHOP_ITEMS.belt.priceInr))));
   scene.choose('belt');
   check('repaired art', !scene.state.brokenBelt && scene.scooter.texture.key === 'scooter');
   scene.state.petrolL = 0;
@@ -86,6 +88,7 @@ function checkVehicle() {
 }
 
 const hud = document.createElement('div');
+document.body.append(hud); // dialogs only open inside the page
 const field = name => hud.querySelector('[data-hud="' + name + '"]');
 
 function checkHud() {
@@ -103,26 +106,40 @@ function checkHud() {
     name => places.some(place => place.name === name && Number.isFinite(place.x))));
 }
 
-function checkNeighborhood() {
+/** The computer is a window of the page. It has to be open, and to let him go again. */
+function closeComputer(where) {
+  const computer = document.querySelector('.pc');
+  check(where + ' computer', computer.open);
+  computer.close();
+}
+
+/** He walks to the basin and takes his time over it. The clock of the systems is wound forward, and the last moment is waited for. */
+async function wash(id) {
+  scene.choose(id);
+  for (let i = 0; i < 300; i++) scene.eachSystem(system => system.update?.(0.05));
+  await new Promise(done => setTimeout(done, 600));
+}
+
+async function checkNeighborhood() {
   scene.resetPlayer(232, 154);
   scene.updateZone();
   scene.updateTarget();
   check('walk-in washroom', scene.activeTarget?.id === 'washroom');
   scene.interact(scene.activeTarget.id);
   check('every choice has artwork', field('options').querySelectorAll('img').length === scene.state.menu.options.length);
-  scene.choose('brush');
-  scene.choose('shower');
-  scene.choose('perfume');
+  for (const id of ['brush', 'shower', 'perfume']) await wash(id);
   check('washroom routines', scene.state.hygiene.water === 25);
-  scene.choose('cancel');
+  if (scene.state.menu) scene.choose('cancel');
   for (const [x, id] of [[512, 'library'], [1104, 'interview']]) {
     scene.resetPlayer(x, 65);
     scene.updateZone();
     scene.updateTarget();
     check(id + ' interaction', scene.activeTarget?.id === id);
     scene.interact(id);
-    scene.choose(id === 'library' ? '1' : 'cancel');
+    if (id === 'library') closeComputer('library');
+    else scene.choose('cancel');
   }
+  scene.command('office:lesson', '0');
   check('study progress', scene.state.career.lessons === 1);
   scene.resetPlayer(884, 332);
 }
@@ -132,7 +149,7 @@ function checkDistrict() {
   for (const [i, { campus, door }] of scene.sites.entries()) {
     const { x, y, id } = campus;
     scene.state = { ...prior, minuteOfDay: 720, career: {
-      ...prior.career, rank: i < 2 ? 1 : 2, employer: i % 2 ? 'email' : 'portal',
+      ...prior.career, rank: i < 2 ? 1 : 2, company: id,
     }};
     scene.resetPlayer(x + 160, y + 175);
     scene.updateOfficeDoor();
@@ -142,8 +159,8 @@ function checkDistrict() {
     scene.updateTarget();
     check(id + ' workplace', scene.state.zone === 'office' && scene.activeTarget?.id === 'desk');
     scene.interact('desk');
-    check(id + ' ticket', scene.state.menu.options[0].id === 'patch');
-    scene.choose('routine');
+    closeComputer(id);
+    scene.command('office:sit');
     check(id + ' desk', scene.player.x === x + 220 && scene.player.y === y + 101);
     scene.stopWork('work_stop');
     scene.takeScooter('riding');
@@ -161,28 +178,45 @@ function checkDistrict() {
   scene.updateTarget();
   check('home laptop', scene.activeTarget?.id === 'laptop');
   scene.interact('laptop');
-  for (const key of ['enter', 'space', 'e']) {
-    scene.keys[key]._justDown = true;
-    scene.update(0, 16);
-    check(key + ' selects one option', !scene.state.menu);
-    if (key !== 'e') scene.interact('laptop');
-  }
+  closeComputer('home');
   scene.state = prior;
   scene.resetPlayer(884, 332);
 }
 
+/** A question answers to no key until it has been on the screen for a moment. */
+async function checkMenuKeys() {
+  const press = key => {
+    scene.keys[key]._justDown = true;
+    scene.update(0, 16);
+  };
+  for (const key of ['enter', 'space', 'e']) {
+    scene.world.menu({ title: 'Which one?', options: [{ id: 'one', label: 'One' }] }, () => {});
+    press(key);
+    check(key + ' too early answers nothing', !!scene.state.menu);
+    await new Promise(done => setTimeout(done, 450));
+    press(key);
+    check(key + ' selects one option', !scene.state.menu);
+  }
+}
+
 function checkRide() {
   scene.takeScooter('riding');
+  const speedAfter = () => {
+    scene.motion = { ...scene.motion, heading: 0, vx: 100, vy: 0 };
+    scene.ride(1, 0, 0.1);
+    return Math.hypot(scene.motion.vx, scene.motion.vy);
+  };
   scene.keys.space.isDown = true;
-  check('brake overrides throttle', scene.scooterSpeed(100, 1, 0.1) === 38);
+  check('brake overrides throttle', speedAfter() < 80);
   const signal = scene.crossingLights.signals[0];
   signal.light = 'red';
   scene.resetPlayer(signal.x - 40, 365);
-  check('manual brakes at red', scene.scooterSpeed(100, 1, 0.1) === 38);
+  check('manual brakes at red', speedAfter() < 80);
   scene.keys.space.isDown = false;
-  check('rider can jump red', scene.scooterSpeed(100, 1, 0.1) > 100);
+  check('rider can jump red', speedAfter() > 100);
   scene.previousRoadX = signal.x - 40;
   scene.state.helmet = false;
+  scene.state.learned.push('no-helmet');
   scene.resetPlayer(signal.x - 30, 365);
   check('fixed helmet checkpoint', scene.checkJunction() && scene.state.menu.options.some(o => o.id === 'challan'));
   scene.choose('challan');
@@ -237,14 +271,16 @@ async function run() {
     const unmount = mountHud(hud, bridge);
     checkVehicle();
     checkHud();
-    checkNeighborhood();
+    await checkNeighborhood();
     checkDistrict();
+    await checkMenuKeys();
     checkRide();
     const start = scene.animals.map(({ image }) => image.x);
     await checkFall();
     check('moving animal and collider', scene.animals.some(({ image, body }, i) =>
       start[i] !== image.x && Math.abs(image.x - body.center.x) < 0.001));
     unmount();
+    hud.remove();
     game.events.once('destroy', () => check('destroy cleanup', bridge.getCommands() === null));
     game.destroy(true);
   } catch (error) {

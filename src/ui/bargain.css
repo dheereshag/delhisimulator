@@ -1,0 +1,32 @@
+/* Oilcloth in green checks, a calculator the size of a brick, and biscuits instead of a patience bar. */
+.haggle { position: fixed; inset: 0; width: min(820px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 22px; border: 3px solid #1d3b33; border-radius: 6px; overflow-y: auto; color: #1c2b28;
+  background: repeating-linear-gradient(0deg, #2e7a5e66 0 26px, transparent 26px 52px), repeating-linear-gradient(90deg, #2e7a5e66 0 26px, transparent 26px 52px), #dfeee2; }
+.haggle[open] { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 24px; align-items: start; }
+.haggle::backdrop { background: #0f1a1a99; }
+.haggle:focus { outline: none; }
+.haggle button:focus-visible { outline: 3px solid #1c2b28; outline-offset: 2px; }
+
+.haggle-calculator { padding: 14px; border-radius: 14px; background: #3a3f48; box-shadow: inset 0 3px 0 #6b727e, inset 0 -5px 0 #22252c, 6px 10px 0 #0003; transform: rotate(-1.5deg); }
+.haggle-calculator h2 { color: #e4e8ee; font-size: 13px; font-weight: 700; }
+.haggle-screen { margin: 10px 0 14px; padding: 10px 12px; border-radius: 5px; background: #b9c9a8; box-shadow: inset 0 3px 5px #0005; color: #1b2418; text-align: right; }
+.haggle-digits { display: block; font: 700 38px/1.1 'Courier New', ui-monospace, monospace; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.haggle-screen span { font-size: 13px; }
+.haggle-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.haggle-keys i { padding: 7px 0; border-radius: 5px; background: #e8e4d8; box-shadow: 0 3px 0 #9a958a; font-style: normal; font-weight: 700; text-align: center; }
+.haggle-keys i:nth-child(4n) { background: #e08a3c; box-shadow: 0 3px 0 #96551c; }
+
+.haggle-said { padding: 11px 14px; border: 3px solid #1c2b28; border-radius: 10px; background: #fff; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.haggle-said figcaption { margin-top: 4px; font-size: 13px; font-weight: 400; }
+.haggle-plate { display: flex; gap: 7px; width: fit-content; margin: 12px 0 10px; padding: 9px 18px; border-radius: 999px; background: #f7f7f2; box-shadow: inset 0 0 0 3px #b4c3cf, 0 4px 0 #0002; }
+.haggle-plate i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle, #8a5a2c 0 1.5px, transparent 2px) 0 0/9px 9px, #d9a45c; box-shadow: inset 0 -3px 0 #a8743a; }
+.haggle-plate .is-eaten { background: radial-gradient(circle, #d9a45c 0 1.5px, transparent 2px) 0 0/8px 11px; box-shadow: none; }
+.haggle-tell { margin-bottom: 10px; padding: 7px 11px; border-radius: 5px; background: #1c2b28; color: #fff; font-size: 14px; line-height: 1.4; }
+
+.haggle-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.haggle-moves button { display: flex; align-items: center; gap: 9px; padding: 7px 11px; border: 2px solid #1c2b28; border-radius: 5px; background: #fff; font-size: 14px; font-weight: 700; line-height: 1.25; text-align: left; cursor: pointer; }
+.haggle-moves button:hover { background: #f3f8e6; }
+.haggle-moves small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 400; }
+.haggle-moves kbd { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border: 2px solid #1c2b2888; border-radius: 4px; font: 13px var(--font-sans); }
+.haggle-moves .is-note { background: #fdf0a6; }
+.haggle-moves .is-strong { background: #f0a13c; }
+@media (max-width: 720px) { .haggle[open] { grid-template-columns: 1fr; } .haggle-keys { display: none; } .haggle-moves { grid-template-columns: 1fr; } }

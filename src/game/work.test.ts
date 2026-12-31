@@ -1,51 +1,31 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { companies, companyFor, type CompanyId } from './companies.ts';
-import { careerChoice, careerMenu, type Career } from './career.ts';
+import { COMPANIES, companies, companyFor, COMPANY_IDS, type CompanyId } from './companies.ts';
+import { nextPart } from './life/office/day.ts';
+import { patchToday, todayOf } from './life/office/state.ts';
 import { available } from './jobs.ts';
-import { parseSave, restoreState, toSave } from './save.ts';
 import { advanceMinutes, applyWork, createInitialState, isWorkTime, qualifiesToday } from './simulation.ts';
 import type { SimState } from './types.ts';
-import { workChoice, workMenu } from './work.ts';
+import { GRADES } from './life/office/tickets.ts';
+import { finishTicket, IDLE_SHARE, idle, inTray, mayStay, nextTicket, overtime, overtimePay, skip, TICKET_MINUTES, waitForWork } from './work.ts';
 
-const jobs: [CompanyId, Career['rank'], Career['employer']][] = [
-  ['base', 0, null], ['chai', 1, 'portal'], ['metro', 1, 'email'], ['sector', 2, 'portal'], ['bharat', 2, 'email'],
-];
-
-function atDesk([id, rank, employer]: typeof jobs[number], day = 1): SimState {
+function atDesk(company: CompanyId = 'base', day = 1): SimState {
   const state = createInitialState();
-  return {
-    ...state, zone: 'office', phase: 'exploring', day, minuteOfDay: companies[id].startMinute,
-    career: { ...state.career, rank, employer },
-  };
+  return { ...state, zone: 'office', phase: 'exploring', day, minuteOfDay: COMPANIES[company].startMinute, career: { ...state.career, company } };
 }
 
-function reload(state: SimState): SimState {
-  const point = { x: 2000, y: 220 };
-  return restoreState(parseSave(toSave(state, point, point))!);
-}
-
-test('every employer has a distinct shift, culture and assignment, including on a saved switch day', () => {
-  for (const key of ['startMinute', 'culture', 'duty'] as const) {
-    assert.equal(new Set(Object.values(companies).map(company => company[key])).size, jobs.length);
+test('every employer has a shift, a culture and a duty of its own', () => {
+  for (const key of ['culture', 'duty', 'perk', 'smallPrint'] as const) {
+    assert.equal(new Set(COMPANY_IDS.map((id) => COMPANIES[id][key])).size, COMPANY_IDS.length);
   }
-  const metro = atDesk(jobs[2]);
-  metro.career.portal = { result: 'offer', day: 1 };
-  const offer = careerMenu(metro, 'sign-portal');
-  assert.match(offer.title, /Sector 9 Logistics.*8:00 AM/);
-  assert.match(offer.options[0].label, /truck/);
-  const signed = reload(careerChoice(metro, 'sign-portal', 'accept').state);
-  assert.equal(companyFor(signed).id, 'metro');
-  assert.equal(applyWork(signed, 60).monthPay, 180);
-  const next = { ...signed, day: 2, minuteOfDay: 480 };
-  assert.equal(companyFor(next).id, 'sector');
-  assert.equal(applyWork(next, 60).monthPay, 300);
+  assert.ok(COMPANY_IDS.length >= 8 + 1);
+  for (const id of COMPANY_IDS) assert.ok(COMPANIES[id].endMinute - COMPANIES[id].startMinute >= COMPANIES[id].targetMinutes, id);
 });
 
 test('shift boundaries govern meetings, missed minutes, reviews and Sundays', () => {
-  for (const job of jobs) {
-    const state = atDesk(job);
-    const { startMinute, endMinute, targetMinutes, lateMinute } = companies[job[0]];
+  for (const id of Object.keys(companies) as (keyof typeof companies)[]) {
+    const state = { ...atDesk(id), arrivedAt: companies[id].startMinute };
+    const { startMinute, endMinute, targetMinutes, lateMinute } = companies[id];
     assert.ok(isWorkTime(state));
     assert.equal(isWorkTime({ ...state, minuteOfDay: startMinute - 1 }), false);
     assert.equal(isWorkTime({ ...state, minuteOfDay: endMinute }), false);
@@ -56,53 +36,84 @@ test('shift boundaries govern meetings, missed minutes, reviews and Sundays', ()
     const done = { ...state, workedToday: targetMinutes, arrivedAt: lateMinute };
     assert.ok(qualifiesToday(done));
     assert.equal(qualifiesToday({ ...done, arrivedAt: lateMinute + 1 }), false);
-    assert.equal(workMenu({ ...state, day: 7 }).options.length, 0);
+    assert.equal(nextTicket({ ...state, day: 7 }), -1);
   }
 });
 
-test('daily engineering patches run both cases, cost paid time and only award a bonus once', () => {
-  for (const job of jobs) {
-    for (const day of [1, 2, 3]) {
-      const state = atDesk(job, day);
-      const patch = workChoice(state, 'desk', 'patch');
-      assert.equal(patch.page, 'patch');
-      const menu = workMenu(state, patch.page!);
-      const runs = menu.options.map(option => workChoice(state, 'patch', option.id));
-      const successes = runs.filter(run => run.state.ticketBonus);
-      assert.equal(successes.length, 1, menu.title);
-      if (day === 3) assert.match(successes[0].message!, /Bug reproduced/);
-      for (const run of runs) {
-        assert.equal(run.state.workedToday, 30);
-        assert.equal(run.state.balanceInr, state.balanceInr);
-        assert.equal(run.state.monthPay, applyWork(state, 30).monthPay + run.state.ticketBonus);
-        if (!run.state.ticketBonus) assert.match(run.message!, /expected/);
-      }
-      const solved = reload(successes[0].state);
-      assert.equal(workChoice(solved, 'desk', 'patch').page, null);
-      assert.equal(advanceMinutes(solved, 1440 - solved.minuteOfDay).ticketBonus, 0);
-    }
+test('three tickets pay in full, two more pay little, and a sixth does not exist', () => {
+  let state = atDesk('base', 2);
+  const pays: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const result = finishTicket(state, 1, 30)!;
+    assert.equal(result.grade, 'fine');
+    assert.equal(result.state.monthPay - state.monthPay, applyWork(state, TICKET_MINUTES).monthPay - state.monthPay + result.pay);
+    pays.push(result.pay);
+    state = result.state;
   }
+  assert.equal(pays[0], pays[2]);
+  assert.ok(pays[3] < pays[0] / 2);
+  assert.equal(state.workedToday, 5 * TICKET_MINUTES);
+  assert.equal(finishTicket(state, 0, 10), null);
+  assert.ok(inTray({ ...state, day: 3 }).every(({ done }) => !done), 'a new day, a new tray');
 });
 
-test('fast-forward matches routine pay, stops at collapse or insolvency and cannot be used on the street', () => {
-  const state = atDesk(jobs[4]);
-  assert.ok(workChoice(state, 'desk', 'routine').routine);
-  const finish = (s: SimState) => workChoice(s, 'desk', 'finish').state;
-  assert.deepEqual(finish(state), applyWork(state, 540));
-  assert.equal(finish(state).minuteOfDay, 1200);
-  assert.equal(finish({ ...state, health: 0.01 }).workedToday, 1);
-  const fined = finish({ ...state, balanceInr: 1, cameraDue: [state.minuteOfDay + 5] });
-  assert.equal(fined.workedToday, 5);
-  assert.equal(fined.monthPay, 25);
+test('clean work pays more than rough work, and the rung raises both', () => {
+  const pay = (state: SimState, mistakes: number) => finishTicket(state, mistakes, 10)!.pay;
+  assert.ok(pay(atDesk(), 0) > pay(atDesk(), 1));
+  assert.ok(pay(atDesk(), 1) > pay(atDesk(), 4));
+  const lead = atDesk();
+  assert.ok(pay({ ...lead, career: { ...lead.career, rank: 2 } }, 1) > pay(lead, 1) * 1.5);
+});
+
+test('skipping earns visibly less, stops at the next part of the day and at collapse, but not for a fine', () => {
+  const state = patchToday({ ...atDesk('bharat', 2), arrivedAt: 660 }, {});
+  const hour = idle(state, 60);
+  assert.equal(hour.monthPay, Math.round(applyWork(state, 60).monthPay * IDLE_SHARE));
+  assert.equal(todayOf(hour).idled, 60);
+  const first = skip(state).state;
+  assert.equal(first.minuteOfDay, nextPart(state));
+  assert.equal(skip({ ...state, health: 0.001 }).state.workedToday, 1);
+  const fined = skip({ ...state, balanceInr: 1, cameraDue: [1440 + state.minuteOfDay + 5] }).state;
+  assert.equal(fined.balanceInr, 0);
+  assert.equal(fined.minuteOfDay, nextPart(state));
   const street = { ...state, zone: 'street' as const };
-  assert.equal(finish(street), street);
+  assert.equal(skip(street).state, street);
 });
 
 test('skip pauses for a scheduled interview once so the player can still travel there', () => {
-  const state = atDesk(jobs[0]);
-  state.career.portal = { day: 1, result: 'invite' };
-  const until = workChoice(state, 'desk', 'finish');
+  const state = atDesk('base', 2);
+  state.career = { ...state.career, applications: [{ company: 'chai', rank: 0, route: 'portal', result: 'invite', day: 2, minute: 660, raise: 0, settled: false }] };
+  const until = skip(state);
   assert.equal(until.state.minuteOfDay, 600);
-  assert.match(until.message!, /11 AM/);
-  assert.equal(workChoice(until.state, 'desk', 'finish').state.minuteOfDay, companies.base.endMinute);
+  assert.match(until.message!, /ChaiCart, 11:00 AM/);
+  assert.ok(skip(until.state).state.minuteOfDay > 600);
+});
+
+test('one more ticket after hours, once, and only for somebody who came', () => {
+  const evening = { ...atDesk('base', 2), minuteOfDay: 1085, arrivedAt: 560 };
+  assert.ok(mayStay(evening));
+  const late = overtime(evening, 0, 10)!;
+  assert.equal(late.state.minuteOfDay, 1085 + TICKET_MINUTES);
+  assert.equal(late.pay, Math.round(overtimePay(evening) * GRADES[late.grade].share));
+  assert.equal(mayStay({ ...late.state, minuteOfDay: 1100 }), false);
+  assert.equal(mayStay({ ...evening, arrivedAt: null }), false);
+  assert.equal(companyFor(evening).endMinute, 1080);
+});
+
+test('any open ticket may be next, and a closed one stays closed', () => {
+  const picked = finishTicket(atDesk('base', 2), 0, 10, 3)!.state;
+  assert.deepEqual(inTray(picked).map(({ done }) => done), [false, false, false, true, false]);
+  assert.equal(finishTicket(picked, 0, 10, 3), null);
+  assert.equal(nextTicket(picked), 0);
+  const older = patchToday(atDesk('base', 2), { tickets: 2 });
+  assert.deepEqual(inTray(older).map(({ done }) => done), [true, true, false, false, false]);
+});
+
+test('early at his desk he can let the clock run until the system wakes up, and only there', () => {
+  const { startMinute } = COMPANIES.base;
+  const early = { ...atDesk(), minuteOfDay: startMinute - 25 };
+  const started = waitForWork(early);
+  assert.equal(started.minuteOfDay, startMinute);
+  assert.equal(waitForWork(started), started);
+  for (const elsewhere of [{ ...early, zone: 'street' as const }, { ...early, day: 7 }]) assert.equal(waitForWork(elsewhere), elsewhere);
 });

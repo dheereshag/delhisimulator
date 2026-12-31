@@ -69,8 +69,8 @@ export function paintNorthRoad(c: CanvasRenderingContext2D): void {
     p.rect(x, 99, 16, 3, '#2d2937');
   }
   const signs = [
-    'PG FOR RENT', 'XEROX', '', '', 'IAS 99%', 'CV IN 5 MIN', 'CHAI BREAK', 'BATCH FULL',
-    'AIR COOLER', 'FREE DEMO', 'ID PHOTOS', '', '', 'HR ON LEAVE', 'TO LET', 'TYPING',
+    'ROOM TO LET', 'COPIES', '', '', 'EXAM CLASSES', 'CV IN 5 MIN', 'CHAI BREAK', 'CLASS FULL',
+    'AIR COOLER', 'FREE DEMO', 'ID PHOTOS', '', '', 'BOSS ON LEAVE', 'TO LET', 'TYPING',
   ];
   for (const [i, sign] of signs.entries()) {
     const x = 352 + i * 64;

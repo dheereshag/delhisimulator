@@ -1,110 +1,119 @@
+import { cement } from './gali/indoors.ts';
+import { bare, chance, damp, INK, stain, WASH } from './gali/masonry.ts';
 import type { Pix, Sprite } from './pix.ts';
 
-const grout = '#688a88';
-const porcelain = '#eee9d4';
-const steel = '#535e61';
-const shadow = '#273a46';
+const [STEEL, LIT, WATER] = ['#8f9aa0', '#e3e7ea', '#8fc4d8'];
+/** Bought one box at a time, from whoever had some left over. */
+const TILES = ['#c9d2c4', '#d8cdb2', '#9fbfb8', '#c9d2c4', '#d0b8a8'];
 
-function tiles(p: Pix): void {
-  p.rect(0, 0, 80, 112, '#322b30');
-  p.rect(5, 2, 70, 103, grout);
-  for (let y = 0; y < 10; y++) {
-    for (let x = 0; x < 7; x++) {
-      const tone = y < 3 ? '#d6d5bb' : (x + y) % 2 ? '#90b6ad' : '#9fbfb2';
-      p.box(6 + x * 10, 3 + y * 10, 9, 10, tone, '#cad5c3', grout);
-    }
+/** Shared by eleven rooms, and cleaned by whoever lost. */
+function shell(p: Pix): void {
+  p.rect(0, 0, 80, 112, '#2a2426');
+  p.rect(6, 2, 68, 30, WASH.sea.base);
+  p.specks(6, 2, 68, 18, [WASH.sea.light, WASH.sea.dark], 60, 7, 0.35);
+  stain(p, 30, 10, 9, 5, '#3f5a50', 0.35, 3);
+  bare(p, 24, 6, 5, 4, WASH.sea, 4);
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 10; x++) {
+    if (chance(x, y, 5) < 0.12) p.rect(6 + x * 7, 18 + y * 7, 6, 6, '#8c847a');
+    else p.box(6 + x * 7, 18 + y * 7, 6, 6, TILES[Math.floor(chance(x, y) * TILES.length)], '#eef0e4', '#7f8a80');
   }
-  p.specks(6, 3, 68, 99, ['#40615f', '#86735e'], 86, 56, 0.4);
-  p.box(6, 19, 68, 4, '#277c80', '#73c0b5', '#32515a');
-  p.rect(6, 31, 68, 2, '#41676b');
-  for (let i = 0; i < 8; i++) {
-    p.rect(6 + i, 33 + i, 68 - i, 1, shadow, 0.35 - 0.04 * i);
-    p.rect(6 + i, 33 + i, 1, 70 - i, shadow, 0.26 - 0.03 * i);
-  }
-  p.rect(28, 103, 24, 9, '#a89478');
-  p.box(28, 103, 24, 4, '#8b8979', '#dccaa3', '#645658');
-  p.box(27, 92, 26, 10, '#9c4745', '#db8670', '#6f3b40');
-  for (let y = 94; y < 102; y += 4) p.rect(28, y, 24, 1, '#e3be7c');
+  damp(p, 6, 32, 68, 10, 5);
+  cement(p, 6, 32, 68, 72, 21);
+  p.rect(6, 32, 2, 72, INK, 0.3);
+  p.rect(72, 32, 2, 72, INK, 0.25);
+  p.rect(28, 104, 24, 8, '#8b8378');
+  p.rect(28, 104, 24, 1, '#c9bda8');
 }
 
-function shower(p: Pix): void {
-  p.rect(8, 34, 25, 24, '#518d94', 0.42);
-  p.box(8, 57, 26, 3, '#969d8f', porcelain, steel);
-  p.rect(32, 34, 2, 23, porcelain);
-  p.box(18, 49, 6, 5, steel, porcelain, shadow);
-  for (const x of [19, 21, 23]) p.rect(x, 50, 1, 3, '#91978d');
-  p.rect(17, 6, 2, 22, steel);
-  p.line(18, 6, 23, 6, steel);
-  p.line(18, 7, 18, 27, '#e7e5cb');
-  p.oval(23, 9, 4, 2, '#c5cbc3');
-  p.rect(19, 10, 9, 1, steel);
-  for (const x of [20, 23, 26]) p.dot(x, 11, shadow);
-  p.box(14, 25, 8, 3, '#849795', porcelain, steel);
-  p.dot(15, 26, '#c54238');
-  p.dot(20, 26, '#3571a5');
-  // A bundled curtain hanging from little rings.
-  p.rect(7, 3, 24, 1, steel);
-  for (const x of [7, 10, 13]) {
-    p.rect(x, 4, 3, 33 - x % 3, '#bc5d44');
-    p.rect(x, 5, 1, 30, '#ef9661');
-    p.dot(x + 1, 4, porcelain);
-    p.rect(x, 30, 2, 2, '#f0d594');
-  }
+/** The tap is at knee height, because that is how high a bucket is. */
+function bathing(p: Pix): void {
+  p.rect(7, 33, 27, 27, '#6f7f7c', 0.45);
+  p.rect(7, 59, 29, 3, '#9d9385');
+  p.rect(7, 59, 29, 1, '#c9bda8');
+  p.rect(34, 33, 2, 27, '#9d9385');
+  p.rect(17, 14, 2, 14, STEEL);
+  p.rect(17, 14, 1, 14, LIT);
+  p.rect(16, 27, 5, 2, STEEL);
+  p.rect(19, 29, 2, 2, STEEL);
+  p.rect(16, 25, 3, 2, '#c43c33');
+  p.rect(20, 31, 1, 7, WATER);
+  p.oval(20, 46, 8, 2, INK, 0.35);
+  p.box(13, 37, 14, 10, '#3a78a8', '#7fb0dc', '#1f4a72');
+  p.oval(20, 38, 6, 2, WATER);
+  p.oval(19, 38, 3, 1, '#d6eef4');
+  p.box(26, 41, 5, 5, '#c43c33', '#f0786a', '#7a2320');
+  p.rect(30, 42, 2, 1, '#c43c33');
+  p.rect(12, 54, 6, 3, '#3a3335');
+  for (const x of [13, 15, 17]) p.rect(x, 54, 1, 3, STEEL);
+  p.box(8, 21, 6, 2, '#9d9385', '#c9bda8', '#5e564e');
+  p.rect(9, 19, 4, 2, '#d86a8a');
 }
 
+/** The part of the mirror that still shows something. The hero's reflection goes here. */
+export const GLASS = { x: 40, y: 6, w: 15, h: 9 } as const;
+
+/** Half a mirror. The other half went with a tenant, by agreement. */
 function basin(p: Pix): void {
-  p.rect(37, 5, 20, 20, '#61504a');
-  p.box(38, 6, 18, 18, '#89b6bf', '#f2ead2', '#517887');
-  p.line(39, 14, 46, 7, '#d0e1d9');
-  p.line(39, 17, 49, 7, '#b2d3d3');
-  p.line(51, 22, 54, 19, '#d0e1d9');
-  p.rect(37, 33, 35, 9, shadow, 0.45);
-  p.box(37, 28, 35, 11, '#8b7465', '#e5dabe', '#4e4d4b');
-  p.oval(47, 32, 8, 4, porcelain);
-  p.oval(47, 32, 6, 2, '#9baead');
-  p.dot(47, 33, steel);
-  p.box(46, 25, 3, 6, steel, porcelain, '#37393d');
-  p.rect(47, 26, 1, 4, '#c1d4d6');
-  p.box(56, 26, 5, 6, '#2a8881', '#82ccb4', '#315760');
-  for (const x of [56, 59]) {
-    p.rect(x, 20, 1, 7, x === 56 ? '#cd3a46' : '#266da2');
-    p.rect(x + 1, 20, 1, 3, porcelain);
-  }
-  for (const [x, color] of [[62, '#f3aa41'], [67, '#b64e71']] as const) {
-    p.box(x, 25, 4, 8, color, porcelain, steel);
-    p.rect(x + 1, 23, 2, 2, steel);
-    p.rect(x + 1, 28, 2, 2, porcelain);
-  }
+  p.rect(39, 5, 17, 17, '#4a3226');
+  p.rect(40, 6, 15, 15, '#7fa4ad');
+  p.line(41, 15, 49, 7, '#cfe4e4');
+  p.line(41, 18, 52, 7, '#b2d3d3');
+  p.line(55, 11, 47, 21, '#2a2426');
+  for (let i = 0; i < 7; i++) p.rect(55 - i, 14 + i, i + 1, 1, WASH.sea.base);
+  p.rect(38, 39, 34, 3, INK, 0.4);
+  p.box(37, 29, 35, 10, '#7a7f82', '#b1b6b8', '#4c5053');
+  for (const x of [40, 64]) p.rect(x, 39, 5, 3, '#a4614a');
+  p.oval(50, 33, 8, 3, '#d8d2c0');
+  p.oval(50, 33, 6, 2, '#a9b4b2');
+  p.dot(50, 33, INK);
+  p.rect(49, 24, 2, 6, STEEL);
+  p.rect(49, 24, 1, 6, LIT);
+  p.box(61, 25, 5, 7, '#c9cfd4', '#ffffff', '#858c92');
+  for (const [x, c] of [[62, '#c43c33'], [64, '#3f7d96']] as const) p.rect(x, 21, 1, 5, c);
+  p.rect(67, 27, 3, 5, '#d8a13f');
+  p.rect(68, 25, 1, 2, '#7a5a38');
 }
 
-function utilities(p: Pix): void {
-  p.oval(65, 73, 9, 6, shadow, 0.44);
-  p.box(59, 49, 13, 13, '#c3cebd', porcelain, steel);
-  p.rect(67, 51, 3, 1, steel);
-  p.oval(65, 67, 7, 8, '#84999a');
-  p.oval(65, 65, 7, 7, porcelain);
-  p.oval(65, 65, 4, 5, grout);
-  p.oval(65, 66, 3, 3, '#81b1b6');
-  p.oval(17, 76, 8, 3, shadow, 0.4);
-  p.box(11, 66, 12, 10, '#2c729b', '#91bcca', steel);
-  p.oval(17, 66, 6, 3, '#5eb0c7');
-  p.oval(17, 66, 5, 2, '#255a7c');
-  p.rect(12, 68, 2, 6, '#4591ac');
-  p.box(19, 64, 5, 5, '#d97343', '#e8c985', '#834b3f');
-  p.rect(24, 65, 2, 1, '#d97343');
-  p.box(60, 6, 12, 2, '#849795', porcelain, steel);
-  p.box(62, 7, 8, 13, '#df9b41', '#f6d286', '#926644');
-  p.rect(62, 16, 8, 1, '#f9d7a4');
-  p.rect(63, 7, 1, 13, '#ad6a40');
+/** A pan in a step, and a can beside it. */
+function pan(p: Pix): void {
+  p.rect(57, 60, 17, 20, INK, 0.3);
+  p.box(56, 57, 18, 20, '#a89e90', '#d4c9b6', '#6d655c');
+  p.oval(65, 67, 5, 7, '#eee9d4');
+  p.oval(65, 67, 3, 5, '#c4c9c0');
+  p.oval(65, 70, 1, 2, INK);
+  for (const x of [58, 70]) for (let y = 63; y < 71; y += 2) p.rect(x, y, 3, 1, '#d8d2c0');
+  p.box(58, 79, 7, 6, '#5f8658', '#94bd86', '#38543a');
+  p.rect(65, 80, 2, 1, '#5f8658');
+}
+
+function manners(p: Pix): void {
+  p.text(58, 4, 'BE', '#f1ead6');
+  p.text(58, 11, 'FAST', '#f1ead6');
+  p.rect(9, 5, 1, 2, STEEL);
+  p.rect(7, 7, 8, 12, '#df9b41');
+  p.rect(7, 7, 8, 1, '#f6d286');
+  p.rect(7, 15, 8, 1, '#f9d7a4');
+  p.rect(14, 8, 1, 11, INK, 0.3);
+  p.rect(35, 0, 1, 7, INK);
+  p.rect(34, 7, 3, 3, '#ffe29a');
+}
+
+function doorstep(p: Pix): void {
+  p.rect(28, 93, 24, 10, INK, 0.3);
+  p.rect(28, 92, 24, 10, '#a48a5c');
+  for (let y = 0; y < 10; y++) for (let x = y % 2; x < 24; x += 3) p.dot(28 + x, 92 + y, '#8a7248');
+  for (const [x, c] of [[10, '#5487b8'], [14, '#5487b8'], [60, '#b5563f'], [64, '#b5563f']] as const) p.rect(x, 95, 3, 5, c);
 }
 
 export const washroom: Sprite = {
   w: 80,
   h: 112,
   draw(p) {
-    tiles(p);
-    shower(p);
+    shell(p);
+    bathing(p);
     basin(p);
-    utilities(p);
+    pan(p);
+    manners(p);
+    doorstep(p);
   },
 };

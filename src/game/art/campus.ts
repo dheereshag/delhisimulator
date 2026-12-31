@@ -58,7 +58,7 @@ function chai(p: Pix): void {
     p.line(x + 2, 20, x, 17, cream, 0.7);
   }
   p.text(140, 21, 'MASALA CHAI    RS 15', '#ffcc5f');
-  p.text(140, 32, 'UNPAID OT      FREE', cream);
+  p.text(140, 32, 'STAY LATE      FREE', cream);
   for (const x of [73, 87, 232, 246]) {
     p.rect(x, 6, 1, x % 3 + 14, ink);
     p.oval(x, 22, 6, 6, '#ffe76c', 0.24);

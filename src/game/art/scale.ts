@@ -8,8 +8,6 @@ export const PX_PER_M = 13;
  */
 export const REAL_SIZE_M: Record<string, readonly [w: number, h: number]> = {
   person: [0.75, 1.65],
-  ride: [1.85, 1.85],
-  push: [2.7, 1.7],
 
   // Home
   'door-room': [2.45, 3.7], // both doorways include the wall around and above them
@@ -22,14 +20,14 @@ export const REAL_SIZE_M: Record<string, readonly [w: number, h: number]> = {
   bed: [1.2, 2.3],
   'side-table': [0.6, 0.7],
   phone: [0.2, 0.3],
-  wardrobe: [1.5, 2.1],
+  wardrobe: [2, 2.1],
   kitchen: [2.3, 1.45],
   flame: [0.4, 0.2],
   pot: [0.45, 0.35],
   cylinder: [0.38, 0.68],
   purifier: [0.5, 0.75],
   fan: [1.35, 1.2],
-  tubelight: [1.3, 0.2],
+  tubelight: [0.25, 0.75],
   switch: [0.2, 0.3],
   calendar: [0.4, 0.55],
   poster: [0.65, 0.95],
@@ -44,7 +42,6 @@ export const REAL_SIZE_M: Record<string, readonly [w: number, h: number]> = {
   'water-tank': [1.15, 1.35],
 
   // Street. A storey is 3.2 m; the shop floor is 3.8 m.
-  scooter: [1.8, 1.15],
   'shop-general': [7.4, 12],
   'shop-salon': [6.2, 12],
   'shop-mobile': [7.4, 15.2],

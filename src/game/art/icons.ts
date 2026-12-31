@@ -1,5 +1,29 @@
 import { OUTFITS } from '../config.ts';
 import type { Pix } from './pix.ts';
+import { abroadIcons } from './icons/abroad.ts';
+import { bankIcons } from './icons/bank.ts';
+import { bodyIcons } from './icons/body.ts';
+import { cityIcons } from './icons/city.ts';
+import { datingIcons } from './icons/dating.ts';
+import { enclaveIcons } from './icons/enclave.ts';
+import { farmIcons } from './icons/farm.ts';
+import { festivalsIcons } from './icons/festivals.ts';
+import { floraIcons } from './icons/flora.ts';
+import { flightsIcons } from './icons/flights.ts';
+import { flatIcons } from './icons/flat.ts';
+import { garageIcons } from './icons/garage.ts';
+import { gigIcons } from './icons/gig.ts';
+import { gymIcons } from './icons/gym.ts';
+import { missionsIcons } from './icons/missions.ts';
+import { outingsIcons } from './icons/outings.ts';
+import { papersIcons } from './icons/papers.ts';
+import { propertyIcons } from './icons/property.ts';
+import { questsIcons } from './icons/quests.ts';
+import { radioIcons } from './icons/radio.ts';
+import { recordsIcons } from './icons/records.ts';
+import { socialIcons } from './icons/social.ts';
+import { stallIcons } from './icons/stall.ts';
+import { weatherIcons } from './icons/weather.ts';
 
 function bottle(color: string, cap: string) {
   return (p: Pix): void => {
@@ -22,17 +46,15 @@ const drawn = {
       p.rect(x - 1, 12, 1, 2, '#479dcc');
     }
   },
+  /** A brushing kit: the tube and what it goes on. */
   brush: (p: Pix) => {
-    p.box(1, 8, 14, 3, '#338f8c', '#75dfc7', '#225861');
-    p.rect(2, 9, 5, 1, '#fff6e1');
-    for (const x of [9, 11, 13]) p.rect(x, 5, 1, 3, '#fff6e1');
-    p.rect(9, 4, 5, 1, '#87d6ff');
-  },
-  toothpaste: (p: Pix) => {
-    p.box(4, 1, 8, 11, '#fff6e1', '#adc8d9', '#c6c6b4');
-    p.rect(4, 4, 8, 5, '#dc4138');
-    p.line(5, 8, 10, 5, '#fff6e1');
-    p.rect(6, 12, 4, 3, '#4278af');
+    p.box(2, 2, 6, 9, '#fff6e1', '#ffffff', '#c6c6b4');
+    p.rect(2, 4, 6, 4, '#dc4138');
+    p.line(3, 7, 6, 4, '#fff6e1');
+    p.rect(3, 11, 4, 3, '#4278af');
+    p.box(10, 1, 3, 14, '#338f8c', '#75dfc7', '#225861');
+    p.rect(13, 2, 2, 5, '#fff6e1');
+    for (const y of [3, 5]) p.rect(13, y, 2, 1, '#bcd2da');
   },
   shampoo: bottle('#8865be', '#452e7c'),
   gel: bottle('#288aa0', '#134450'),
@@ -271,10 +293,15 @@ const outfit = (shirt: string, pants: string) => (p: Pix): void => {
   p.rect(9, 11, 2, 4, pants);
 };
 
-export type IconId = keyof typeof drawn | keyof typeof OUTFITS;
+const features = {
+  ...abroadIcons, ...bankIcons, ...bodyIcons, ...cityIcons, ...datingIcons, ...enclaveIcons, ...farmIcons, ...festivalsIcons, ...flatIcons, ...floraIcons, ...flightsIcons, ...garageIcons, ...gigIcons, ...gymIcons, ...missionsIcons, ...outingsIcons, ...papersIcons, ...propertyIcons, ...questsIcons, ...radioIcons, ...recordsIcons, ...socialIcons, ...stallIcons, ...weatherIcons,
+};
+
+export type IconId = keyof typeof drawn | keyof typeof features | keyof typeof OUTFITS;
 
 export const icons = {
   ...drawn,
+  ...features,
   ...Object.fromEntries(Object.entries(OUTFITS).map(([id, { shirt, pants }]) => [id, outfit(shirt, pants)])),
 } as Record<IconId, (p: Pix) => void>;
 

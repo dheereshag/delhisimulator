@@ -1,0 +1,28 @@
+/*
+ * What is said across a table is written on what lies on it: a paper napkin with a ring where a cup has stood.
+ * The ring is also the clock of a silence.
+ */
+.napkin { --napkin: #eef3f4; --print: #24344a; position: absolute; inset: auto 0 14px; z-index: 15; margin-inline: auto; width: min(94vw, 560px); min-height: 104px; padding: 11px 20px 13px; background: var(--napkin); color: var(--print); pointer-events: auto; font-size: 13px; line-height: 1.4; font-weight: 500; box-shadow: 0 5px 0 rgb(20 14 26 / 0.35); overflow: hidden; }
+.napkin::before { content: ''; position: absolute; inset: 5px; pointer-events: none; border: 2px dotted rgb(36 52 74 / 0.2); }
+.napkin-ring { position: absolute; right: 18px; bottom: -20px; width: 84px; height: 84px; rotate: -90deg; }
+.napkin-ring circle { fill: none; stroke: #b8743a; stroke-width: 5; opacity: 0.3; }
+.napkin-ring .is-left { opacity: 0.85; }
+.napkin > :not(svg) { position: relative; }
+.napkin-name { display: inline-block; margin-bottom: 3px; font-size: 12px; font-weight: 800; border-bottom: 3px solid var(--hers); }
+.napkin-words { max-width: 58ch; text-wrap: pretty; }
+.napkin.is-note .napkin-words { padding-top: 12px; font-style: italic; }
+.napkin-next { position: absolute !important; right: 16px; bottom: 8px; font-size: 11px; font-weight: 700; }
+.napkin-replies { display: grid; gap: 1px; margin-top: 5px; }
+.napkin-replies button { display: grid; grid-template-columns: 18px 1fr; gap: 6px; padding: 2px 8px 2px 4px; text-align: left; font-size: 12px; line-height: 1.35; font-weight: 600; cursor: pointer; border-radius: 3px; }
+.napkin-replies button:hover { background: rgb(36 52 74 / 0.08); }
+.napkin-replies button[aria-current='true'] { background: var(--print); color: var(--napkin); }
+.napkin-replies button:focus-visible { outline: 3px solid var(--color-amber); }
+@media (prefers-reduced-motion: no-preference) {
+  .napkin { animation: napkin-in 220ms ease-out; }
+  .napkin-words { animation: napkin-words 180ms ease-out; }
+}
+@keyframes napkin-in { from { transform: translateY(30px); opacity: 0; } }
+@keyframes napkin-words { from { opacity: 0; } }
+
+/* News can wait until they have finished speaking. */
+:has(> .napkin:not([hidden])) > [role='status'] { visibility: hidden; }

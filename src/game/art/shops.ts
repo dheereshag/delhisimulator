@@ -134,7 +134,7 @@ function stairway(p: Pix, x: number, y: number): void {
   for (let i = 0; i < 6; i++) p.rect(x + 2 + i, y + 46 - i * 4, 11 - i, 3, i % 2 ? '#6f655d' : '#7d736a');
   p.rect(x + 10, y + 21, 3, 4, '#9aa1a5');
   p.box(x + 1, y + 4, 13, 9, '#3f6f94', '#7fb0c8', '#294b66');
-  p.text(x + 4, y + 6, 'PG', '#ffffff');
+  p.text(x + 4, y + 6, 'UP', '#ffffff');
 }
 
 function shutter(p: Pix, x: number, y: number, w: number, color: string, dark: string): void {
@@ -198,7 +198,7 @@ function crate(p: Pix, x: number, y: number, color: string): void {
 /** Gupta's: two shutters, sachets overhead, jars on the counter, sacks and crates on the pavement. */
 const generalStore: Building['ground'] = (p, w, y, shut) => {
   const s = w - 19;
-  sign(p, 2, y, s, '#b03a30', 'GUPTA GENERAL STORE', 'ATTA RICE MILK EGG');
+  sign(p, 2, y, s, '#b03a30', 'GUPTA GENERAL STORE', 'FLOUR RICE MILK EGG');
   stairway(p, w - 16, y);
   if (shut) {
     shutter(p, 2, y + 17, 36, '#5f8a96', '#48707b');
@@ -208,7 +208,7 @@ const generalStore: Building['ground'] = (p, w, y, shut) => {
       opening(p, x, y + 17, width, '#33261f');
       shelves(p, x + 1, y + 24, width - 2, 2);
     }
-    keeper(p, 51, y + 25, '#e8e2d0', '#5a5350');
+    keeper(p, 51, y + 25, '#e8e2d0', '#211b1a');
     sachets(p, 3, y + 21, 34);
     sachets(p, 43, y + 21, 7);
     sachets(p, 63, y + 21, 14);
@@ -250,7 +250,7 @@ const salon: Building['ground'] = (p, w, y, shut) => {
 /** Phone repair: a wall of covers, a lit counter of handsets, a man bent over a circuit board. */
 const mobileShop: Building['ground'] = (p, w, y, shut) => {
   const s = w - 19;
-  sign(p, 2, y, s, '#f0b92e', 'RAJU MOBILE REPAIR', 'RECHARGE SIM COVER', '#7a1f1b', '#1f4f9a');
+  sign(p, 2, y, s, '#f0b92e', 'RAJU MOBILE REPAIR', 'TOP UP SIM COVER', '#7a1f1b', '#1f4f9a');
   stairway(p, w - 16, y);
   if (shut) return shutter(p, 2, y + 17, s, '#c9a24a', '#a5812f');
   opening(p, 2, y + 17, s, '#26303a');
@@ -280,7 +280,7 @@ const mobileShop: Building['ground'] = (p, w, y, shut) => {
 /** A sweet shop: draped maroon cloth, lit glass cases, and a big pan of jalebi frying in front. */
 const sweetShop: Building['ground'] = (p, w, y, shut) => {
   const s = w - 19;
-  sign(p, 2, y, s, '#c2266a', 'SHREE SWEETS', 'SAMOSA JALEBI LADDU', '#fff3b0', '#ffe27a');
+  sign(p, 2, y, s, '#c2266a', 'SHREE SWEETS', 'SAMOSAS AND CAKES', '#fff3b0', '#ffe27a');
   stairway(p, w - 16, y);
   if (shut) return shutter(p, 2, y + 17, s, '#b0757f', '#8c5660');
   opening(p, 2, y + 17, s, '#7a4a2a');
@@ -464,12 +464,12 @@ function salonFront(p: Pix, y: number): void {
   // Glass door with two haircut posters
   p.rect(45, y + 17, 2, 33, '#8d949b');
   p.rect(48, y + 19, 13, 30, '#a9cdd4');
-  for (const [i, hair] of ['#211b1a', '#5a3420'].entries()) {
+  for (const i of [0, 1]) {
     const py = y + 20 + i * 12;
     p.rect(50, py, 9, 11, i ? '#f0c04a' : '#e8e2d0');
     p.rect(52, py + 3, 5, 6, '#b97f56');
-    p.rect(52, py + 1, 5, 3, hair);
-    p.rect(i ? 56 : 52, py + 1, 1, 5, hair);
+    p.rect(52, py + 1, 5, 3, '#211b1a');
+    p.rect(i ? 56 : 52, py + 1, 1, 5, '#211b1a');
   }
   p.rect(59, y + 32, 1, 7, '#ffffff');
   // Barber stripe

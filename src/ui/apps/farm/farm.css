@@ -1,0 +1,92 @@
+/*
+ * An almanac from the seed shop: green newsprint, printed in two passes by a man who never lined them up.
+ * Dark green does the reading, mustard yellow is the second pass, and red is kept for the pencil.
+ */
+.farm { min-height: 100%; padding: 0 12px 18px; background: var(--color-husk); color: var(--color-leaf); font-size: 12px; line-height: 1.4; }
+.farm :focus-visible { outline: 3px solid var(--color-leaf); outline-offset: 2px; }
+.farm button { cursor: pointer; font: inherit; color: inherit; }
+.farm canvas { display: block; max-width: 100%; image-rendering: pixelated; }
+
+.farm-tabs { position: sticky; top: 0; z-index: 1; display: flex; margin: 0 -12px 12px; background: var(--color-leaf); }
+.farm .farm-tabs button { flex: 1; padding: 9px 2px 8px; color: #f3f7dc; font-size: 12px; font-weight: 700; }
+.farm .farm-tabs button:hover { background: #356b43; }
+.farm .farm-tabs button[aria-selected='true'] { background: var(--color-husk); color: var(--color-leaf); }
+.farm-tabs :focus-visible { outline-color: var(--color-mustard); outline-offset: -4px; }
+
+.farm h2 { font: 700 25px/1.05 var(--font-almanac); text-shadow: 2px 2px 0 var(--color-mustard); }
+.farm h2 small { display: block; margin-top: 6px; font: 400 13px/1.4 var(--font-sans); text-shadow: none; }
+.farm h3 { margin: 18px 0 6px; font: 700 16px/1.2 var(--font-almanac); }
+.farm-note { margin-top: 10px; }
+
+.farm-strip { margin-top: 12px; }
+.farm-strip canvas { width: 100%; }
+.farm-strip figcaption { padding-top: 5px; line-height: 1.3; }
+.farm-strip figcaption > * { display: block; }
+
+.farm-entry { display: flex; gap: 9px; padding: 5px 0; }
+.farm-entry strong, .farm-entry span { display: block; line-height: 1.3; }
+
+/* One line for each strip: what stands there, how long still, and how wet its feet are. */
+.farm h3 small { margin-left: 7px; font: 400 11px var(--font-sans); }
+.farm-row, .farm-line { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 27px; border-bottom: 1px solid #b9c795; text-align: left; font-size: 11.5px; line-height: 1.2; }
+.farm .farm-row:hover, .farm-row[aria-expanded='true'] { background: #cbd5a6; }
+.farm-words { flex: 1; min-width: 0; font-weight: 700; }
+.farm .farm-do { flex: none; padding: 3px 7px; background: var(--color-leaf); color: #f3f7dc; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.farm .farm-do:hover:not(:disabled) { background: #356b43; }
+.farm .farm-do:disabled { cursor: default; opacity: 0.5; }
+.farm-gauge { position: relative; flex: none; width: 62px; height: 9px; background: #d9b98a; box-shadow: 0 0 0 1px var(--color-leaf); }
+.farm-gauge b { position: absolute; inset: 0 auto 0 0; background: #3f7fa8; }
+.farm-gauge i { position: absolute; z-index: 1; inset-block: -3px; border: solid var(--color-leaf); border-width: 0 2px; }
+.farm-gauge.is-dry b { background: var(--color-chilli); }
+.farm-gauge.is-thirsty b { background: #c98a1e; }
+.farm-gauge.is-soaked b { background: #22408a; }
+.farm-dial { display: flex; gap: 2px; }
+.farm .farm-dial .farm-do { padding: 3px 5px; background: #cbd5a6; color: var(--color-leaf); }
+.farm .farm-dial .farm-do[aria-pressed='true'] { background: var(--color-mustard); }
+
+/* One year in fifty-six days. The bands are when each seed may go into the ground. */
+.farm-year { position: relative; padding-bottom: 4px; --names: 66px; --waits: 76px; }
+.farm-seasons { display: flex; margin: 0 var(--waits) 4px var(--names); font-size: 12px; line-height: 13px; }
+.farm-seasons span { flex: 1 1 0; min-width: 0; min-height: 13px; border-left: 1px solid var(--color-leaf); padding-left: 3px; white-space: nowrap; }
+.farm-year li { display: grid; grid-template-columns: var(--names) 1fr var(--waits); align-items: center; padding: 1px 0; font-size: 12px; }
+.farm-year li div { position: relative; height: 11px; background: #cbd5a6; }
+.farm-year li i { position: absolute; inset-block: 0; background: #8fa765; }
+.farm-year li i.is-open { background: var(--color-mustard); }
+.farm-year li span { padding-left: 7px; white-space: nowrap; }
+.farm-today { position: absolute; top: 0; bottom: 0; left: calc(var(--names) + (100% - var(--names) - var(--waits)) * var(--day)); width: 2px; margin-left: -1px; background: var(--color-chilli); }
+
+/* Three papers on one table, and a red pencil. */
+.farm-papers { width: 100%; margin-top: 12px; border-collapse: collapse; background: #f4f6e4; font-size: 12px; line-height: 1.25; }
+.farm-papers :is(td, th) { padding: 7px 5px; border: 1px solid #9fb27c; text-align: left; vertical-align: top; }
+.farm-papers thead :is(td, th) { background: #cbd5a6; }
+.farm-papers small { display: block; font-weight: 400; }
+.farm-papers tbody th { padding: 0; }
+.farm-papers button { width: 100%; padding: 7px 5px; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.farm-papers button:hover:not(:disabled) { background: var(--color-mustard); }
+.farm-papers button:disabled { cursor: default; text-decoration: none; }
+.farm-papers .is-marked td { box-shadow: inset 0 0 0 2px var(--color-chilli); font-weight: 700; }
+
+/* A school exercise book: blue lines, a red margin, pencil. */
+.farm-holes { margin-top: 12px; padding-left: 26px; border-left: 0; background: linear-gradient(90deg, transparent 20px, #c9503f 20px 21px, transparent 21px), repeating-linear-gradient(#f8faf0 0 27px, #a9c4d8 27px 28px); color: #35414a; }
+.farm-holes li { display: grid; grid-template-columns: 1fr 1.25fr auto; gap: 6px; height: 28px; padding-right: 7px; font-size: 12px; line-height: 28px; white-space: nowrap; }
+.farm-holes li:not(.is-seen) i { color: #a3281c; }
+.farm-holes i { font-style: normal; }
+.farm-signed { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 18px; }
+.farm-signed span { height: 26px; border-bottom: 1px solid var(--color-leaf); color: #4c6b45; line-height: 28px; }
+.farm-signed .is-signed { color: var(--color-biro); font: italic 700 16px/28px var(--font-almanac); }
+
+.farm-portrait { display: grid; place-items: center; margin-top: 12px; padding: 14px 0 0; background: linear-gradient(#a9d3dc 0 74%, #7f9f55 74%); }
+.farm-stages { margin-top: 12px; border-left: 4px solid #a9ba85; }
+.farm-stages li { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 5px 0 6px 12px; }
+.farm-stages li::before { content: ''; position: absolute; top: 0; bottom: 0; left: -4px; width: 4px; }
+.farm-stages .is-done::before { background: var(--color-leaf); }
+.farm-stages .is-now::before { background: var(--color-mustard); }
+.farm-stages small { grid-column: 1 / -1; font-size: 12px; }
+.farm-name { display: flex; gap: 6px; }
+.farm-name input { flex: 1; min-width: 0; padding: 7px 9px; border: 2px solid var(--color-leaf); background: #f8faf0; font: 700 15px var(--font-almanac); }
+.farm-name button { padding: 7px 12px; background: var(--color-leaf); color: #f3f7dc; font-weight: 700; }
+
+.farm-people { margin-top: 10px; }
+.farm-people li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid #a9ba85; }
+.farm-people small, .farm-people em { grid-column: 1 / -1; font-size: 12px; }
+.farm-people em { justify-self: start; margin-top: 3px; padding: 1px 7px; background: var(--color-mustard); font-style: normal; font-weight: 700; }

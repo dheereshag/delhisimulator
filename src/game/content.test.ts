@@ -180,7 +180,7 @@ test('night lighting aligns with the window bars above open and closed shops', (
 
 test('every sprite is drawn at its real size', () => {
   for (const [name, sprite] of Object.entries({ ...people, ...home, ...street, ...shops, ...office })) {
-    const size = REAL_SIZE_M[name.replace(/^(person|aman)-.*/, 'person').replace(/^ride-.*/, 'ride').replace(/^push-.*/, 'push').replace(/-shut$/, '')];
+    const size = REAL_SIZE_M[name.replace(/^(person|aman)-.*/, 'person').replace(/-shut$/, '')];
     assert.ok(size, `${name} is missing from scale.ts`);
     // Measure the first frame, without its outline.
     const pix = render({ ...sprite, frames: 1, outline: false });

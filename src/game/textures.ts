@@ -1,21 +1,33 @@
 import Phaser from 'phaser';
-import { WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
+import { OUTFITS, WORLD_HEIGHT, WORLD_WIDTH } from './config.ts';
 import { campuses } from './district.ts';
 import { paintLaptop, paintOffice } from './art/campus.ts';
 import { paintDistrict } from './art/ringRoad.ts';
 import { paintSurfaces, windowLight } from './art/surfaces.ts';
 import { headlamp, nightStreet, streetShadows, sunset, tailLamp, vignette, type Scenery } from './art/light.ts';
 import { washroom } from './art/washroom.ts';
-import { home } from './art/home.ts';
-import { office } from './art/office.ts';
-import type { SimState } from './types.ts';
-import { people, scooterArt } from './art/people.ts';
+import { home, PILLOW } from './art/home.ts';
+import { namePlate, office } from './art/office.ts';
+import { heroSprite, napper, signature, sleeper } from './art/hero.ts';
+import { wornBy } from './art/heroWear.ts';
+import type { OutfitId, SimState } from './types.ts';
+import { people } from './art/people.ts';
 import { render, type Sprite } from './art/pix.ts';
+import { boughtSheet, type Use } from './art/garage/sheets.ts';
+import { parkedSheet, pushingSheet, ridingSheet, type Gear, type PaintId, type StickerId } from './art/rider.ts';
 import { shops } from './art/shops.ts';
 import { street } from './art/street.ts';
+import { terraceProps } from './art/terrace/props.ts';
+import type { Turntable } from './art/voxel.ts';
+import { figureOf, type Figure } from './life/body.ts';
+import { inUse, owns } from './life/flat.ts';
+import { wheelsOf } from './life/garage.ts';
+import { wetness } from './weather.ts';
 
 /** Draws every sprite once. Frames are numbered from 0, also for single-frame sprites. */
-export function registerGameTextures(scene: Phaser.Scene): void {
+export function registerGameTextures(scene: Phaser.Scene, state: SimState): void {
+  drawHero(scene, figureOf(state));
+  registerSprite(scene, 'name-plate', namePlate(state.life.body.name));
   for (const [key, sprite] of Object.entries({ ...people, ...home, ...street, ...shops, ...office })) {
     registerSprite(scene, key, sprite);
   }
@@ -38,7 +50,7 @@ export function registerGameTextures(scene: Phaser.Scene): void {
   });
 }
 
-function registerSprite(scene: Phaser.Scene, key: string, sprite: Sprite): void {
+export function registerSprite(scene: Phaser.Scene, key: string, sprite: Sprite): void {
   if (scene.textures.exists(key)) return;
   const pix = render(sprite);
   const texture = scene.textures.createCanvas(key, pix.w, pix.h)!;
@@ -47,16 +59,108 @@ function registerSprite(scene: Phaser.Scene, key: string, sprite: Sprite): void 
   for (let f = 0; f < (sprite.frames ?? 1); f++) texture.add(f, 0, f * sprite.w, 0, sprite.w, sprite.h);
 }
 
-export function scooterTexture(scene: Phaser.Scene, state: SimState, pose: 'parked' | 'riding' | 'pushing'): string {
-  const { outfit, helmet, brokenBelt, brokenLamp, brokenMirror } = state;
-  const base = pose === 'parked' ? 'scooter' : pose === 'pushing' ? `push-${outfit}` : `ride-${outfit}${helmet ? '' : '-bare'}`;
-  if (!brokenBelt && !brokenLamp && !brokenMirror) return base;
-  const key = base + '-' + Number(brokenBelt) + Number(brokenLamp) + Number(brokenMirror);
-  if (!scene.textures.exists(key)) registerSprite(scene, key, scooterArt(state, pose));
+/** What each of his pictures shows, by texture. */
+const shown = new WeakMap<Phaser.Textures.Texture, string>();
+
+/** Draws him in every outfit, what he puts on against the weather, and him in his bed. Pictures of how he used to look are painted over. */
+export function drawHero(scene: Phaser.Scene, figure: Figure): void {
+  for (const outfit of Object.keys(OUTFITS) as OutfitId[]) {
+    const key = `aman-${outfit}`;
+    const wears = { ...figure, outfit };
+    keepDrawn(scene, key, signature(wears), () => heroSprite(wears));
+  }
+  for (const id of ['coat', 'cap', 'mask'] as const) keepDrawn(scene, `aman-${id}`, signature(figure), () => wornBy(figure, id));
+  keepDrawn(scene, 'bed', signature(figure), () => sleeper(home.bed, figure, PILLOW));
+  keepDrawn(scene, 'terrace-charpai', signature(figure), () => napper(terraceProps.charpai, figure));
+}
+
+function keepDrawn(scene: Phaser.Scene, key: string, seen: string, sprite: () => Sprite): void {
+  if (!scene.textures.exists(key)) registerSprite(scene, key, sprite());
+  else if (shown.get(scene.textures.get(key)) !== seen) repaint(scene.textures.get(key) as Phaser.Textures.CanvasTexture, sprite());
+  shown.set(scene.textures.get(key), seen);
+}
+
+function repaint(texture: Phaser.Textures.CanvasTexture, sprite: Sprite): void {
+  const { data, w, h } = render(sprite);
+  texture.getContext().putImageData(new ImageData(data, w, h), 0, 0);
+  texture.refresh();
+}
+
+/** One row of headings per pose. Frames turn about the spot where the thing stands. */
+export function registerTurntable(scene: Phaser.Scene, key: string, sheet: Turntable): void {
+  if (scene.textures.exists(key)) return;
+  const { data, w, h } = render(sheet);
+  const image = new ImageData(data, w, h);
+  const width = sheet.w * sheet.headings;
+  const texture = scene.textures.createCanvas(key, width, w / width * h)!;
+  for (let row = 0; row * width < w; row++) texture.getContext().putImageData(image, -row * width, row * h, row * width, 0, width, h);
+  texture.refresh();
+  for (let f = 0; f < sheet.frames!; f++) {
+    const frame = texture.add(f, 0, f % sheet.headings * sheet.w, Math.floor(f / sheet.headings) * h, sheet.w, h)!;
+    Object.assign(frame, { customPivot: true, pivotX: 0.5, pivotY: sheet.originY });
+  }
+}
+
+/** Large sheets that can be drawn again at any time, in the order in which they were last asked for. */
+const sheets = new WeakMap<Phaser.Textures.TextureManager, string[]>();
+/** Everything he owns in every weather for a day or two. A rider in one coat takes about 3 MB. */
+const KEPT = 10;
+
+/** Draws a turntable unless it is there already, and forgets old ones that nobody is looking at. Ask again before every use. */
+export function drawnSheet(scene: Phaser.Scene, key: string, draw: () => Turntable): string {
+  const { textures } = scene;
+  if (!textures.exists(key)) registerTurntable(scene, key, draw());
+  const known = (sheets.get(textures) ?? []).filter(other => other !== key && textures.exists(other)).concat(key);
+  const old = known.slice(0, -KEPT).filter(other => !onShow(scene, other));
+  for (const other of old) textures.remove(other);
+  sheets.set(textures, known.filter(other => !old.includes(other)));
   return key;
 }
 
-function bake(scene: Phaser.Scene, key: string, width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void): void {
+function onShow({ game }: Phaser.Scene, key: string): boolean {
+  return game.scene.scenes.some(({ children }) => children?.list.some(child => (child as Phaser.GameObjects.Image).texture?.key === key));
+}
+
+/** Paint and stickers, by the ends of their ids: body-red is red. */
+function finishOf(state: SimState): Pick<Gear, 'paint' | 'sticker'> {
+  const [paint, sticker] = (['body', 'sticker'] as const).map(slot => inUse(state, slot)?.split('-')[1]);
+  return { paint: paint as PaintId | undefined, sticker: sticker as StickerId | undefined };
+}
+
+/** What he has bolted on, what has fallen off, and what he wears in the rain. */
+function gearOf(state: SimState): Gear {
+  const { helmet, brokenBelt, brokenLamp, brokenMirror, life: { comfort } } = state;
+  const raincoat = comfort.raincoat && !comfort.covered && wetness(state.day, state.minuteOfDay) > 0.08;
+  return {
+    helmet, fullFace: owns(state, 'helmet'), raincoat, box: owns(state, 'box'), horn: owns(state, 'horn'), leds: owns(state, 'leds'),
+    brokenBelt, brokenLamp, brokenMirror, ...finishOf(state),
+  };
+}
+
+/** Draws whatever he rides in its present condition the first time it is needed. */
+export function scooterTexture(scene: Phaser.Scene, state: SimState, pose: Use): string {
+  if (wheelsOf(state).id !== 'step') {
+    const { key, draw } = boughtSheet(state, pose, gearOf(state));
+    return drawnSheet(scene, key, draw);
+  }
+  return oldScooterTexture(scene, state, pose);
+}
+
+/** The one from 2012, which is also drawn where it waits when he is using something better. */
+export function oldScooterTexture(scene: Phaser.Scene, state: SimState, pose: Use): string {
+  const gear = gearOf(state);
+  const { brokenBelt, brokenLamp, brokenMirror } = state;
+  const figure = figureOf(state);
+  const who = `${figure.outfit}-${signature(figure)}`;
+  const worn = pose !== 'riding' ? '' : (gear.raincoat ? '-coat' : '') + (!gear.helmet ? '-bare' : gear.fullFace ? '-visor' : '');
+  const fitted = (['box', 'horn', 'leds'] as const).filter(part => gear[part]).map(part => '-' + part).join('');
+  const finish = [gear.paint, gear.sticker].filter(Boolean).map(look => '-' + look).join('');
+  const damage = brokenBelt || brokenLamp || brokenMirror ? '-' + Number(brokenBelt) + Number(brokenLamp) + Number(brokenMirror) : '';
+  const key = (pose === 'parked' ? 'scooter' : pose === 'pushing' ? `push-${who}` : `ride-${who}`) + worn + fitted + finish + damage;
+  return drawnSheet(scene, key, () => pose === 'parked' ? parkedSheet(gear) : pose === 'pushing' ? pushingSheet(figure, gear) : ridingSheet(figure, gear));
+}
+
+export function bake(scene: Phaser.Scene, key: string, width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void): void {
   if (scene.textures.exists(key)) return;
   const texture = scene.textures.createCanvas(key, width, height)!;
   paint(texture.getContext());
